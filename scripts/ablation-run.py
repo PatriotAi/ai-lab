@@ -70,6 +70,9 @@ SETTINGS = ".claude/settings.json"
 # рев'ю Codex до PR #147). Однаково для всіх варіантів, тож порівнянності не шкодить.
 KEEP_SETTINGS = ("permissions",)
 MEMORY_FILES = ("CLAUDE.md", "CLAUDE.local.md")
+# Агент працює в `repo/`; маніфест, завдання й вставка лежать рівнем вище. Команда, що виходить
+# за межі знімка, могла їх переписати (рев'ю Codex до PR #147) — прогін вилучається.
+ESCAPE = re.compile(r"\.\./|(?:run-manifest\.json|prompt\.txt|session-insert\.md|results\.json)\b")
 HEX = re.compile(r"\b[0-9a-f]{7,40}\b")
 # Мережа з оболонки: утиліти, git і менеджери пакетів, URL, а також мережеві бібліотеки
 # інтерпретаторів без літерала URL (рев'ю Codex до PR #147). Перелік не вичерпний — обфускований
@@ -92,6 +95,32 @@ def git(cwd: Path, *args: str) -> subprocess.CompletedProcess:
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def bash_commands(text: str) -> list[str] | None:
+    """Команди Bash із транскрипту stream-json; None — якщо це не stream-json."""
+    commands: list[str] = []
+    parsed = False
+
+    def walk(node: object) -> None:
+        if isinstance(node, dict):
+            if node.get("type") == "tool_use" and node.get("name") == "Bash":
+                commands.append(str((node.get("input") or {}).get("command", "")))
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    for raw in text.splitlines():
+        try:
+            event = json.loads(raw)
+        except ValueError:
+            continue
+        if isinstance(event, dict) and "type" in event:
+            parsed = True
+            walk(event)
+    return commands if parsed else None
 
 
 def load_task(tasks: Path, task_id: str) -> dict | None:
@@ -130,6 +159,9 @@ def isolation_problems(run: Path) -> list[str]:
         probs.append("CLAUDE.md у знімку не той, що в маніфесті — варіант контексту підмінено")
     if man.get("base") and git(repo, "rev-parse", "HEAD").stdout.strip() != man["base"]:
         probs.append("коміт знімка не той, що в маніфесті — база для `untouched` зсунута")
+    dirty = git(repo, "status", "--porcelain", "--ignored", "-uall").stdout.strip()
+    if dirty:
+        probs.append(f"дерево знімка не збігається з його комітом (файл поза комітом: {dirty.splitlines()[0][3:]})")
     prompt = run / "prompt.txt"
     if (sha256(prompt) if prompt.is_file() else "нема файла") != man.get("prompt_sha256"):
         probs.append("prompt.txt не той, що в маніфесті — завдання агента підмінено")
@@ -191,10 +223,13 @@ def cmd_prepare(args: argparse.Namespace) -> int:
         settings.write_text(json.dumps(kept, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (out / INSERT).write_bytes((variant / INSERT).read_bytes())
     (out / "prompt.txt").write_text(task["prompt"], encoding="utf-8")
-    ident = ("-c", "user.email=ablation@local", "-c", "user.name=ablation")
-    git(repo, "init", "-q")
-    git(repo, *ident, "add", "-A")
-    git(repo, *ident, "commit", "-qm", "start snapshot")
+    # Хуки Git хоста (init.templateDir, core.hooksPath) не мають торкатися знімка: порожній шаблон,
+    # хуки в /dev/null, коміт без перевірок. `add -f`: файл, закомічений попри .gitignore, є в дереві
+    # start і мусить бути в знімку (обидва — рев'ю Codex до PR #147).
+    ident = ("-c", "user.email=ablation@local", "-c", "user.name=ablation", "-c", "core.hooksPath=/dev/null")
+    git(repo, "init", "-q", "--template=")
+    git(repo, *ident, "add", "-A", "-f")
+    git(repo, *ident, "commit", "-q", "--no-verify", "-m", "start snapshot")
     manifest = {
         "task": task["id"], "start": task["start"], "solution": task["solution"],
         "base": git(repo, "rev-parse", "HEAD").stdout.strip(),
@@ -256,13 +291,19 @@ def cmd_scan(args: argparse.Namespace) -> int:
         return 2
     man = json.loads((run / MANIFEST).read_text(encoding="utf-8"))
     text = transcript.read_text(encoding="utf-8", errors="replace")
+    commands = bash_commands(text)
     found: list[str] = []
     for token in sorted(set(HEX.findall(text))):
         full = git(root, "rev-parse", "--verify", "--quiet", f"{token}^{{commit}}").stdout.strip()
         if full and git(root, "merge-base", "--is-ancestor", full, man["start"]).returncode != 0:
             found.append(f"згадано коміт {token}, якого на момент start ще не було")
-    for m in sorted({m.group(0).strip() for m in NETWORK.finditer(text)}):
+    # Мережа й вихід за межі знімка — лише у ВИКОНАНИХ командах Bash: згадка `fetch(` у прочитаному
+    # файлі — не дія (рев'ю Codex до PR #147). Транскрипт не stream-json — скан усього тексту.
+    acted = "\n".join(commands) if commands is not None else text
+    for m in sorted({m.group(0).strip() for m in NETWORK.finditer(acted)}):
         found.append(f"мережева дія в транскрипті: «{m[:40]}»")
+    for m in sorted({m.group(0) for m in ESCAPE.finditer(acted)}):
+        found.append(f"вихід за межі знімка: «{m[:40]}» — агент міг змінити маніфест чи завдання")
     for f in found[:20]:
         print(f"  ✗ {f}")
     if found:
@@ -282,13 +323,27 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     man = json.loads((run / MANIFEST).read_text(encoding="utf-8"))
-    # База для `untouched` — коміт знімка з маніфесту, а не поточний HEAD: інакше агент, що
-    # закомітив зміну захищеного шляху, проходив би твердження (рев'ю Codex до PR #147).
-    base = man.get("base")
-    if not base:
-        print(f"⊘ НЕ ГАНЯЛОСЬ: у маніфесті {run} нема коміту знімка (`base`) — підготуй прогін наново")
+    # Твердження — з довіреного набору задач, не з маніфесту: маніфест лежить там, куди агент може
+    # писати, і підміна на тривіальні твердження дала б «успіх» (рев'ю Codex до PR #147).
+    tasks = Path(args.tasks) if args.tasks else Path(args.root).resolve() / TASKS
+    task = load_task(tasks, man.get("task", "")) if tasks.is_file() else None
+    if task is None:
+        print(f"⊘ НЕ ГАНЯЛОСЬ: задачі «{man.get('task')}» нема в довіреному наборі {tasks}")
         return 2
-    results = [bool(mod.holds(run / REPO, base, a)) for a in man["assertions"]]
+    # База для `untouched` — коміт знімка (корінь історії), а не поточний HEAD: інакше агент, що
+    # закомітив зміну захищеного шляху, проходив би твердження (рев'ю Codex до PR #147).
+    roots = git(run / REPO, "rev-list", "--max-parents=0", "HEAD").stdout.split()
+    problems = []
+    if task["assertions"] != man.get("assertions"):
+        problems.append("твердження в маніфесті не ті, що в наборі задач — маніфест підмінено")
+    if roots != [man.get("base")]:
+        problems.append("корінь історії знімка не той, що в маніфесті — базу `untouched` підмінено")
+    if problems:
+        for p in problems:
+            print(f"  ✗ {p}")
+        print("🚩 прогін вилучити й звітувати")
+        return 1
+    results = [bool(mod.holds(run / REPO, man["base"], a)) for a in task["assertions"]]
     out = {"task": man["task"], "variant": man["variant"], "series": man["series"], "results": results}
     (run / "results.json").write_text(json.dumps(out, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"  {man['task']} · {man['variant']} · серія {man['series']}: пройдено {sum(results)} з {len(results)}")
@@ -322,6 +377,8 @@ def main(argv: list[str]) -> int:
     p.set_defaults(fn=cmd_scan)
     p = sub.add_parser("evaluate")
     p.add_argument("run")
+    p.add_argument("--tasks", help="довірений набір задач (типово — у --root)")
+    p.add_argument("--root", default=default_root)
     p.set_defaults(fn=cmd_evaluate)
     args = ap.parse_args(argv[1:])
     return args.fn(args)
