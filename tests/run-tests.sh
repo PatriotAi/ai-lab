@@ -3103,9 +3103,9 @@ ar_out=$(python3 "$REPO/tests/archive-ready-canary.py" 2>&1); ar_rc=$?
   && ok "check-archive-ready: чистий пакет — ГОТОВА; кожна з умов A1–A9 і 26 форм (зокрема 16 з рев'ю #155) — НЕ ГОТОВА; --append у таблицю активних згод; поганий вхід — 2" \
   || bad "check-archive-ready канарки" "код 0, 35/35" "код $ar_rc · ${ar_out:0:300}"
 br_out=$(python3 "$REPO/tests/bridge-canary.py" 2>&1); br_rc=$?
-[[ $br_rc -eq 0 && "$br_out" == *"bridge: 17/17"* ]] \
-  && ok "bridge: чиста скринька — 0; 12 зламаних форм (шапка, id, напрям, статус, reply_to, ін'єкція, невидимі символи, зайве поле) — 1; new/pending наскрізно" \
-  || bad "bridge канарки" "код 0, 17/17" "код $br_rc · ${br_out:0:300}"
+[[ $br_rc -eq 0 && "$br_out" == *"bridge: 32/32"* ]] \
+  && ok "bridge: чиста скринька — 0; 23 зламані форми (шапка, коментар #, id, дата, напрям, статус, reply_to, ін'єкція у шапці й тілі, корінь, .gitkeep, перетин id) — 1; pending не ховає запитів; new/pending наскрізно" \
+  || bad "bridge канарки" "код 0, 32/32" "код $br_rc · ${br_out:0:300}"
 # RH05: у .gitignore лише `.env` — `.env.local` відкритий; `.env.*` закриває (рев'ю Codex ai-lab#108)
 for v in only star; do G="$RHT/env-$v"; rh_init "$G"; echo r > "$G/README.md"
   if [[ $v == only ]]; then printf '.env\n' > "$G/.gitignore"; else printf '.env\n.env.*\n' > "$G/.gitignore"; fi; rh_commit "$G"; done
