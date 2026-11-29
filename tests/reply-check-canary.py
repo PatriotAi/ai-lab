@@ -55,8 +55,37 @@ def main() -> int:
         r.append(("хук: stop_hook_active → мовчить", hook_out([U, a(bad)], tmp, active=True) == ""))
         r.append(("хук: старе порушення до повідомлення власника не рахується",
                   hook_out([a(bad), U, a(GOOD)], tmp) == ""))
-        r.append(("хук: tool_result не обриває хід (порушення до інструмента ловиться)",
-                  '"decision"' in hook_out([U, a(bad), TR, a("готово")], tmp)))
+        r.append(("хук: проміжне повідомлення (до інструмента) не перевіряється — його вже не виправиш",
+                  hook_out([U, a(bad), TR, a("готово")], tmp) == ""))
+        r.append(("хук: останнє повідомлення після tool_result перевіряється",
+                  '"decision"' in hook_out([U, a("думаю"), TR, a(bad)], tmp)))
+        meta = {"type": "user", "isMeta": True, "message": {"content": [{"type": "text", "text": "skill"}]}}
+        r.append(("хук: isMeta-запис не є межею ходу", '"decision"' in hook_out([U, a(bad), meta], tmp)))
+        side = {"type": "assistant", "isSidechain": True, "message": {"content": [{"type": "text", "text": bad}]}}
+        r.append(("хук: запис субагента (isSidechain) ігнорується", hook_out([U, a(GOOD), side], tmp) == ""))
+        tp = tmp / "junk.jsonl"
+        tp.write_text('[1,2]\n"рядок"\n' + json.dumps(a(bad), ensure_ascii=False), encoding="utf-8")
+        out = subprocess.run([sys.executable, str(HOOK)], input=json.dumps({"transcript_path": str(tp)}),
+                             capture_output=True, text=True, check=False)
+        r.append(("хук: не-об'єкти в JSONL не валять хук", out.returncode == 0 and '"decision"' in out.stdout))
+        # форми з незалежного рецензування #159
+        r.append(("картка без маркера згоди (шаблон) → 0",
+                  text_rc(f"{F}\n**<Назва дії>**\n- Що зміниться: …\n{F}\n", tmp) == 0))
+        r.append(("дерево тек / лог без маркера → 0", text_rc(f"{F}\nautomations/\n  reply-check/\n{F}\n", tmp) == 0))
+        r.append(("обхід мовою ```text → 1", text_rc(f"Що потрібно від вас\n{F}text\nПогоджую злиття\n{F}\n", tmp) == 1))
+        r.append(("обхід ```markdown → 1", text_rc(f"Що потрібно від вас\n{F}markdown\nПогоджую злиття\n{F}\n", tmp) == 1))
+        r.append(("відступ без пункту «- » вище → 1", text_rc(f"Що потрібно від вас\n{F}\n  Погоджую злиття\n{F}\n", tmp) == 1))
+        r.append(("продовження пункту табом → 0",
+                  text_rc(f"Що потрібно від вас\n{F}\n- Погоджую злиття\n\tдеталь\n{F}\n", tmp) == 0))
+        r.append(("блок ~~~ теж перевіряється → 1", text_rc("Що потрібно від вас\n~~~\nПогоджую злиття\n~~~\n", tmp) == 1))
+        r.append(("блок із відступом у нумерованому пункті → 0 (хибне з реального корпусу)",
+                  text_rc(f"Що потрібно від вас:\n1. Злиття:\n   {F}\n   - Погоджую злиття ai-lab#1\n   {F}\n", tmp) == 0))
+        r.append(("текст для чату, що починається «Так,», — не вибір → 0",
+                  text_rc(f"{F}\nТак, варіант 1, але з таким вмістом.\n---\nid: 1\n{F}\n", tmp) == 0))
+        r.append(("вибір «- так» усередині блоку без підсумку → 1",
+                  text_rc(f"{F}\n- так, план затверджую\nдеталь без пункту\n{F}\n", tmp) == 1))
+        r.append(("«що потрібно від вас» малими → 0",
+                  text_rc(f"що потрібно від вас:\n{F}\n- Погоджую злиття\n{F}\n", tmp) == 0))
         r.append(("хук: сміття на вході → мовчить, код 0",
                   subprocess.run([sys.executable, str(HOOK)], input="не json", capture_output=True,
                                  text=True, check=False).returncode == 0))
