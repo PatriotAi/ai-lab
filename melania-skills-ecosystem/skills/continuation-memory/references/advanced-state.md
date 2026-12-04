@@ -74,3 +74,49 @@
 | **L3 STENO** | Однорядковий маркер позиції | ~30 ток |
 
 Вибирай рівень за частотою оновлень: часті → L3, рідкі → L1.
+
+---
+
+## Приклади шаблонів сесійного стану (`STENO`, `memory_user_edits`, `QSS`, `Typed-Handoff`, `Idempotent Tracker`)
+
+### `STENO` (однорядковий маркер позиції)
+```text
+STENO:[phase]:[current_file]:[last_completed_step]:[next_step]:[blockers]
+
+Приклад:
+STENO:BUILD:ai-core-runtime/SKILL.md:STEP3_VALIDATION:STEP4_OUTPUT:none
+```
+
+### `memory_user_edits` (міжсесійна пам'ять)
+```text
+# У чаті:
+"Запам'ятай: проект X, фаза BUILD, останній файл auth.py, крок 3/5"
+# → Claude викликає memory_user_edits tool → зберігається між сесіями
+
+# Для відновлення в новій сесії:
+"Що ти памʼятаєш про проект X?"
+```
+
+### `QSS` (`Quick State Snapshot`)
+```text
+⚡ QSS | proj:[назва] | phase:[фаза] | file:[поточний файл]
+       | done:[крок N/M] | next:[що далі] | block:[блокери або none]
+
+Приклад:
+⚡ QSS | proj:skill_ecosystem | phase:BUILD | file:n8n-orchestrator/SKILL.md
+       | done:4/17 | next:validation-mesh | block:none
+```
+
+### `Typed-Context Handoff Object` (для `P-28`)
+```json
+{ "domain": "youtube-production", "stage": "video-draft",
+  "entities": ["topic-id", "block-refs"],
+  "decisions": ["затверджений outline", "формат 9:16"],
+  "artifacts_refs": ["pipeline-state.json#item-42"] }
+```
+
+### `Idempotent Sync Tracker` (механіка `P-27`)
+```json
+{ "id": "<skill-id>", "version": "<версія>", "md5": "<хеш>",
+  "last_validated": "<дата>", "last_synced": "<дата>", "status": "valid" }
+```
