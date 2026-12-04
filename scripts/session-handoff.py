@@ -40,6 +40,14 @@ REQUIRED = {
     "наступний крок": re.compile(r"^Далі:\s*\S", re.M),
     "ціль": re.compile(r"^Ціль:\s*\S", re.M),
 }
+# Формат 2 (рішення власника 2026-12-04): обов'язковий розділ «Вхідні матеріали» — завантажені
+# файли, чернетки скретчпаду, артефакти. Привід: текст QPTE і чернетки не дожили до нової сесії,
+# бо пакет їх не перелічував. Старі пакети (до дати впровадження, без позначки) лишаються валідними.
+FORMAT_MARK = "Формат пакета: 2"
+INPUTS_SINCE = "2026-12-05"
+INPUTS_HEAD = re.compile(r"^## Вхідні матеріали\s*$", re.M)
+# Кожен пункт мусить казати, ДЕ матеріал тепер: шлях у репо (`…`), посилання або «суть: …».
+INPUT_WHERE = re.compile(r"`[^`]+`|https?://|суть:", re.I)
 
 
 def git(repo: Path, *args: str) -> str:
@@ -201,6 +209,11 @@ def cmd_pack(a, hin) -> int:
     branches = [b for b in git(repo, "branch", "-r", "--no-merged", "origin/main",
                                "--format=%(refname:short)").splitlines() if "/claude/" in b or b.startswith("origin/claude")]
     branches = [safe_ref(b) for b in branches]
+    untracked = [safe_ref(l[3:]) for l in git(repo, "status", "--porcelain", "--untracked-files=all").splitlines()
+                 if l.startswith("??")]
+    untracked_hint = ("- підказка скрипта: незакомічені нові файли в репо — " +
+                      ", ".join(f"`{u}`" for u in untracked[:15]) + " (закоміть потрібні або поясни)\n"
+                      ) if untracked else ""
     t = find_transcript(None, hin)
     used = measure(t) if t else None
     trig = {"context": f"поріг контексту (≈{(used or 0) // 1000} тис. токенів)",
@@ -213,7 +226,11 @@ def cmd_pack(a, hin) -> int:
 Далі: {PLACEHOLDER}: перший конкретний крок нової сесії -->
 Попередня сесія: `{sid}` — НЕ видалена й не архівована [C: стан на момент запису пакета; звірити `get_session`]; дочитувати її лише найдешевшим виконавцем-читачем (`list_events` з `kinds`), підсумок ≤500 токенів. Архівація — за постійним правилом (`security/consent.md` § «Постійні правила»): лише після `scripts/check-archive-ready.py` 9/9 і коли нова сесія стоїть.
 Привід переходу: {trig}.
+{FORMAT_MARK} (розділ «Вхідні матеріали» обов'язковий).
 
+## Вхідні матеріали
+{PLACEHOLDER}: усе, що нова сесія НЕ побачить сама: завантажені файли, чернетки скретчпаду, артефакти, вставлені тексти. Кожен пункт — «- назва — `шлях/у/репо`» (закомічено), посилання або «суть: …» (переказ, якщо зберегти не можна). Нічого — один рядок «- немає». -->
+{untracked_hint}
 ## Живий стан (зібрано скриптом, без моделі)
 - гілка `{branch}` @ `{head}` · main попереду на {behind} · незбережених файлів: {dirty}
 - незлиті гілки claude/*: {', '.join(f'`{b}`' for b in branches[:12]) or 'немає'}
@@ -246,8 +263,32 @@ def cmd_pack(a, hin) -> int:
     return 0
 
 
-def validate_text(text: str) -> list[str]:
-    errs = [f"бракує: {name}" for name, rx in REQUIRED.items() if not rx.search(text)]
+def inputs_errors(text: str, name: str = "") -> list[str]:
+    """Розділ «Вхідні матеріали»: є, не порожній, кожен пункт каже, де матеріал (або «немає»)."""
+    m_date = re.search(r"(\d{4}-\d{2}-\d{2})", Path(name).name)
+    if FORMAT_MARK not in text and not (m_date and m_date.group(1) >= INPUTS_SINCE):
+        return []  # старий формат — історичні пакети не ламаємо
+    head = INPUTS_HEAD.search(text)
+    if not head:
+        return ["бракує: розділ «## Вхідні матеріали»"]
+    body = text[head.end():]
+    nxt = re.search(r"^## ", body, re.M)
+    body = body[:nxt.start()] if nxt else body
+    items = [l.strip() for l in body.splitlines() if l.strip().startswith("- ")
+             and not l.strip().startswith("- підказка скрипта:")]
+    if PLACEHOLDER in body:
+        return []  # недописане місце вже рахується окремо
+    if not items:
+        return ["розділ «Вхідні матеріали» порожній (якщо нічого — «- немає»)"]
+    if len(items) == 1 and re.fullmatch(r"-\s*немає\.?", items[0], re.I):
+        return []
+    bad = [i for i in items if not INPUT_WHERE.search(i) and not re.fullmatch(r"-\s*немає\.?", i, re.I)]
+    return [f"вхідний матеріал без місця збереження (шлях `…`, посилання або «суть: …»): {b[:60]}" for b in bad]
+
+
+def validate_text(text: str, name: str = "") -> list[str]:
+    errs = [f"бракує: {name_}" for name_, rx in REQUIRED.items() if not rx.search(text)]
+    errs += inputs_errors(text, name)
     left = text.count(PLACEHOLDER)
     if left:
         errs.append(f"не дописано місць моделі: {left}")
@@ -255,7 +296,7 @@ def validate_text(text: str) -> list[str]:
 
 
 def cmd_validate(a, _hin) -> int:
-    errs = validate_text(Path(a.file).read_text(encoding="utf-8"))
+    errs = validate_text(Path(a.file).read_text(encoding="utf-8"), a.file)
     for e in errs:
         print(f"❌ {e}")
     if not errs:

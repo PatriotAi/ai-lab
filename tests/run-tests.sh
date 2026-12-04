@@ -1489,6 +1489,8 @@ python3 "$REPO/scripts/token-ledger.py" --validate >/dev/null 2>&1
 check "token-ledger: самотест" "0" "$?"
 python3 "$REPO/scripts/handoff-threshold-sim.py" --validate >/dev/null 2>&1
 check "handoff-threshold-sim: самотест (вкл. зламану модель)" "0" "$?"
+python3 "$REPO/scripts/startup-weight.py" --validate >/dev/null 2>&1
+check "startup-weight: самотест (хибні ставки, дублі журналу)" "0" "$?"
 
 python3 "$REPO/scripts/native-instructions.py" --validate >/dev/null 2>&1
 check "native-instructions: самотест" "0" "$?"
@@ -2937,7 +2939,7 @@ git -C "$SH" init -q -b main 2>/dev/null; git -C "$SH" -c user.email=t@e -c user
 CLAUDE_CODE_REMOTE_SESSION_ID=cse_TESTsession0001 python3 "$REPO/scripts/session-handoff.py" pack --trigger wave --topic Тест-t --repo "$SH" >/dev/null
 sh_pack=$(ls "$SH"/docs/continuation/*.md 2>/dev/null | head -1)
 python3 "$REPO/scripts/session-handoff.py" validate "$sh_pack" >/dev/null; sh_v_skel=$?
-sed 's/<!-- ДОПИСУЄ МОДЕЛЬ[^>]*-->/заповнено/' "$sh_pack" > "$SH/full.md"
+sed 's/<!-- ДОПИСУЄ МОДЕЛЬ[^>]*-->/заповнено/' "$sh_pack" | sed '/^## Вхідні матеріали/{n;s/^заповнено$/- немає/}' > "$SH/full.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/full.md" >/dev/null; sh_v_full=$?
 grep -v '^Попередня сесія:' "$SH/full.md" > "$SH/noid.md"
 sh_noid=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/noid.md"); sh_v_noid=$?
@@ -2946,6 +2948,21 @@ python3 "$REPO/scripts/session-handoff.py" validate "$REPO/docs/continuation/202
 [[ $sh_v_skel -eq 1 && $sh_v_full -eq 0 && $sh_v_noid -eq 1 && "$sh_noid" == *"id попередньої сесії"* && $sh_v_real -eq 0 && "$sh_same" -ge 1 ]] \
   && ok "session-handoff: недописаний скелет і пакет без id старої сесії — провал; повний і реальний пакет — проходять" \
   || bad "session-handoff validate" "skel=1 full=0 noid=1 real=0" "skel=$sh_v_skel full=$sh_v_full noid=$sh_v_noid real=$sh_v_real same=$sh_same"
+# Формат 2 (рішення власника 2026-12-04): розділ «Вхідні матеріали» — інцидент QPTE (завантажений
+# файл і чернетки скретчпаду не дожили до нової сесії). Зламані стани: розділ прибрано; пункт без
+# місця збереження; позначку формату стерто в пакеті нової дати — validate падає.
+grep -q '^## Вхідні матеріали' "$sh_pack"; in_skel=$?
+grep -v '^## Вхідні матеріали' "$SH/full.md" > "$SH/nosec.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/nosec.md" >/dev/null; in_nosec=$?
+sed 's/^- немає$/- QPTE — суть: 4 тези економії\n- чернетка — `docs\/x.md`\n- просто файл/' "$SH/full.md" | sed 's/\\n/\n/g' > "$SH/nowhere.md"
+in_nowhere=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/nowhere.md"); in_nowhere_rc=$?
+sed 's/^- немає$/- QPTE — суть: 4 тези економії/' "$SH/full.md" > "$SH/where.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/where.md" >/dev/null; in_where=$?
+grep -v -e '^Формат пакета' -e '^- немає$' "$SH/full.md" > "$SH/2026-12-06-nomark.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-06-nomark.md" >/dev/null; in_nomark=$?
+[[ $in_skel -eq 0 && $in_nosec -eq 1 && $in_nowhere_rc -eq 1 && "$in_nowhere" == *"просто файл"* && "$in_nowhere" != *"QPTE"* && $in_where -eq 0 && $in_nomark -eq 1 ]] \
+  && ok "session-handoff: «Вхідні матеріали» — у скелеті; без розділу, пункт без місця, стерта позначка — провал; «суть:»/шлях — проходять" \
+  || bad "session-handoff вхідні матеріали" "skel=0 nosec=1 nowhere=1 where=0 nomark=1" "skel=$in_skel nosec=$in_nosec nowhere=$in_nowhere_rc where=$in_where nomark=$in_nomark"
 # Рев'ю #153: українські теми одного дня не зливаються в один файл; id-заглушка «невідомо» не
 # проходить validate; нові файли рахуються навіть за showUntrackedFiles=no; compact просить підсумок.
 SU="$(mktemp -d "$TMPROOT/su-XXXXXX")"; git -C "$SU" init -q -b main; git -C "$SU" -c user.email=t@e -c user.name=t commit -q --allow-empty -m 0
