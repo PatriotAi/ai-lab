@@ -64,10 +64,30 @@ def main() -> int:
     ok = '"deny"' in out
     bad += not ok
     print(f"{'OK' if ok else 'BAD'}\tнезворотне MCP лишається deny\t{out[:80]}")
-    out = gate("mcp__NoSuchServer__list_things", {})
-    ok = out == ""
-    bad += not ok
-    print(f"{'OK' if ok else 'BAD'}\tчитання неоголошеним конектором не зупиняється (warn)\t{out[:80]}")
+    scope_file = REPO / ".claude" / "task-scope.json"
+    saved = scope_file.read_text(encoding="utf-8") if scope_file.exists() else None
+    try:
+        scope_file.unlink(missing_ok=True)
+        out = gate("mcp__NoSuchServer__list_things", {})
+        ok = out == ""
+        bad += not ok
+        print(f"{'OK' if ok else 'BAD'}\tбез оголошення — тиша й без рішення\t{out[:80]}")
+        # Через міст хуку (stderr глушиться, рев'ю #172): попередження мусить бути в stdout
+        # як systemMessage і БЕЗ permissionDecision.
+        scope_file.parent.mkdir(parents=True, exist_ok=True)
+        scope_file.write_text(json.dumps({"connectors": ["github"]}), encoding="utf-8")
+        r = subprocess.run(["bash", str(REPO / "security" / "hooks" / "pre-tool-use.sh")],
+                           input=json.dumps({"tool_name": "mcp__NoSuchServer__list_things", "tool_input": {}}),
+                           capture_output=True, text=True, cwd=REPO)
+        out = r.stdout.strip()
+        ok = '"systemMessage"' in out and "permissionDecision" not in out and "NoSuchServer" in out
+        bad += not ok
+        print(f"{'OK' if ok else 'BAD'}\tнеоголошений через міст хуку — видиме systemMessage, рішення не змінено\t{out[:80]}")
+    finally:
+        if saved is None:
+            scope_file.unlink(missing_ok=True)
+        else:
+            scope_file.write_text(saved, encoding="utf-8")
     return 1 if bad else 0
 
 

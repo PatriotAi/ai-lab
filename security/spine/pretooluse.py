@@ -161,8 +161,6 @@ def main() -> int:
         hit = None
     if hit:
         record({"tool": tool_name, "level": verdict.level, "decision": hit[0], "reason": hit[1][:300]})
-        if hit[0] == "scope-warn":
-            print(hit[1], file=sys.stderr)
 
     behaviour = policy.get("behaviour", {})
     action = behaviour.get("on_R4", "deny") if verdict.level == "R4" else "allow"
@@ -228,7 +226,11 @@ def main() -> int:
               "(не блокується за рішенням власника)", file=sys.stderr)
 
     if action == "allow":
-        # Тиша = не втручаємось. Жодного зайвого токена в контекст.
+        # Тиша = не втручаємось. Жодного зайвого токена в контекст. Виняток — попередження
+        # про неоголошений конектор: stderr міст хуку глушить (рев'ю #172), тож — у stdout
+        # як `systemMessage` (видно людині), без `permissionDecision`: рішення не змінюється.
+        if hit and hit[0] == "scope-warn":
+            print(json.dumps({"systemMessage": hit[1]}, ensure_ascii=False))
         return 0
 
     message = explain.render(verdict, tool_name, action)

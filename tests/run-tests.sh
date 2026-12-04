@@ -3182,8 +3182,8 @@ rl_ok=$(grep -c '^✅' <<<"$rl_out")
 # Дозвіл конекторів під завдання (`[mcp.scope]`, режим warn, рішення власника 2026-12-04).
 cs_out=$(python3 "$REPO/tests/connector-scope-canary.py" 2>&1); cs_rc=$?
 cs_ok=$(grep -c '^OK' <<<"$cs_out")
-[[ $cs_rc -eq 0 && $cs_ok -eq 11 ]] && ok "connector-scope: 11 канарок (неоголошений/UUID — попередження; оголошений, always, off — тиша; рішення гейта не змінюється)" \
-  || bad "connector-scope канарки" "код 0, 11 OK" "код $cs_rc, $cs_ok OK: $(grep '^BAD' <<<"$cs_out" | head -2)"
+[[ $cs_rc -eq 0 && $cs_ok -eq 12 ]] && ok "connector-scope: 12 канарок (неоголошений/UUID — попередження, видиме через міст хуку; оголошений, always, off — тиша; рішення гейта не змінюється)" \
+  || bad "connector-scope канарки" "код 0, 12 OK" "код $cs_rc, $cs_ok OK: $(grep '^BAD' <<<"$cs_out" | head -2)"
 ar_out=$(python3 "$REPO/tests/archive-ready-canary.py" 2>&1); ar_rc=$?
 [[ $ar_rc -eq 0 && "$ar_out" == *"archive-ready: 35/35"* ]] \
   && ok "check-archive-ready: чистий пакет — ГОТОВА; кожна з умов A1–A9 і 26 форм (зокрема 16 з рев'ю #155) — НЕ ГОТОВА; --append у таблицю активних згод; поганий вхід — 2" \
