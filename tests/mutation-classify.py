@@ -734,9 +734,16 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ),
     (
         "шляхи, подані через `xargs`, не перевіряються на читання",
-        "    if any(_cmd_name(t) == \"xargs\" for t in re.split(r\"[\\s;|&()]+\", body) if t):",
-        "    if False:",
+        # Ціль оновлено 2026-12-04 (рев'ю Codex #130, P2): `xargs` шукається словом.
+        "    if any(_cmd_name(t) == \"xargs\"\n           for text in",
+        "    if False and any(_cmd_name(t) == \"xargs\"\n           for text in",
         "читання секрету через `xargs cat` — R2, пропуск",
+    ),
+    (
+        "`xargs` шукається підрядком, а не словом (поведінка до P2 Codex)",
+        "           for seg, _prev in _sh_segments(_sh_tokens(text)) for t in seg):",
+        "           for seg in [[w for w in re.split(r\"[\\s;|&()]+\", text) if w]] for t in seg):",
+        "`echo '… xargs … .env'` (лише друк) знову R4 — хибна тривога",
     ),
     (
         "`proc_open`/`Open3` не вважаються запуском списку",

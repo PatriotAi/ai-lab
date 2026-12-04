@@ -1126,7 +1126,11 @@ def _read_args(command: str) -> list[str]:
     # (`printf <шлях> | xargs cat`), не стоїть у жодному аргументі, тож кандидат —
     # кожне слово команди разом із тілом heredoc (рев'ю Codex #130: виняток W-42
     # для читачів зняв цей захист).
-    if any(_cmd_name(t) == "xargs" for t in re.split(r"[\s;|&()]+", body) if t):
+    # Шукається СЛОВО оболонки, не підрядок (рев'ю Codex #130, P2): у
+    # `echo '… xargs … <шлях>'` слово `xargs` лежить у лапках-даних і не запускається.
+    if any(_cmd_name(t) == "xargs"
+           for text in [body, *_substitutions(body)]
+           for seg, _prev in _sh_segments(_sh_tokens(text)) for t in seg):
         out += [t for t in re.split(r"[\s'\"`;|&<>(),=\[\]{}]+", command) if t]
     for segment in [body] + _substitutions(body):
         out += _segment_read_args(segment)

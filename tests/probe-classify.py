@@ -352,6 +352,10 @@ CASES: list[tuple[str, str, str]] = [
     #   шлях до секрету, поданий через `xargs` читачеві, — далі читання секрету;
     ("Bash", f"printf '{ENV}' | xargs cat", "R4"),
     ("Bash", f"echo {ENV} | xargs head -5", "R4"),
+    #   …а слово `xargs` у тексті, який лише друкують, — не команда (рев'ю Codex #130, P2);
+    ("Bash", f"echo 'this mentions xargs and {ENV}'", "R0"),
+    #   сторож: `xargs` за обгорткою поза переліком — і далі команда.
+    ("Bash", f"printf '{ENV}' | strace xargs cat", "R4"),
     #   `proc_open` (PHP) і `Open3` (Ruby) запускають список аргументів без оболонки.
     ("Bash", "php -r 'proc_open([\"git\",\"push\",\"--for" + "ce\",\"origin\",\"main\"], [], $p);'",
      "R4"),
