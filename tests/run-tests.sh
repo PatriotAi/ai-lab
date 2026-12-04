@@ -2963,6 +2963,16 @@ python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-06-nomark.md" >
 [[ $in_skel -eq 0 && $in_nosec -eq 1 && $in_nowhere_rc -eq 1 && "$in_nowhere" == *"просто файл"* && "$in_nowhere" != *"QPTE"* && $in_where -eq 0 && $in_nomark -eq 1 ]] \
   && ok "session-handoff: «Вхідні матеріали» — у скелеті; без розділу, пункт без місця, стерта позначка — провал; «суть:»/шлях — проходять" \
   || bad "session-handoff вхідні матеріали" "skel=0 nosec=1 nowhere=1 where=0 nomark=1" "skel=$in_skel nosec=$in_nosec nowhere=$in_nowhere_rc where=$in_where nomark=$in_nomark"
+# Назви сесій (рішення власника 2026-12-04): лінія — «X (N)», суб-сесія — «Sub від 'X'».
+# Зламані стани: номер не росте / дублюється «(2) (2)»; порожня батьківська — помилка, не «Sub від ''».
+t1=$(python3 "$REPO/scripts/session-handoff.py" title --next "оновлення PatriotAi/Ai Lab")
+t2=$(python3 "$REPO/scripts/session-handoff.py" title --next "оновлення PatriotAi/Ai Lab (9)")
+t3=$(python3 "$REPO/scripts/session-handoff.py" title --sub "дослідження для Ai Harness")
+t4=$(python3 "$REPO/scripts/session-handoff.py" title --next "Sub від 'X'")
+python3 "$REPO/scripts/session-handoff.py" title --sub "  " >/dev/null 2>&1; t5=$?
+[[ "$t1" == "оновлення PatriotAi/Ai Lab (2)" && "$t2" == "оновлення PatriotAi/Ai Lab (10)" && "$t3" == "Sub від 'дослідження для Ai Harness'" && "$t4" == "Sub від 'X' (2)" && $t5 -eq 2 ]] \
+  && ok "session-handoff title: лінія «X (N)» (номер росте, без дублю), суб-сесія «Sub від 'X'», порожня — помилка" \
+  || bad "session-handoff title" "(2) / (10) / Sub від / Sub (2) / rc=2" "$t1 | $t2 | $t3 | $t4 | rc=$t5"
 # Рев'ю #153: українські теми одного дня не зливаються в один файл; id-заглушка «невідомо» не
 # проходить validate; нові файли рахуються навіть за showUntrackedFiles=no; compact просить підсумок.
 SU="$(mktemp -d "$TMPROOT/su-XXXXXX")"; git -C "$SU" init -q -b main; git -C "$SU" -c user.email=t@e -c user.name=t commit -q --allow-empty -m 0

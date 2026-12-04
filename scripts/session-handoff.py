@@ -12,6 +12,7 @@
   session-handoff.py pack    --trigger context|compact|wave|rules [--topic T] [--repo D] [--hook-input -]
                                                           # пише скелет пакета з живого стану git
   session-handoff.py validate FILE                       # exit 1, якщо пакет неповний
+  session-handoff.py title --next "НАЗВА" | --sub "НАЗВА"  # назва наступної / суб-сесії
 
 Розмір контексту = input + cache_read + cache_creation останньої відповіді основного ланцюжка
 журналу розмови (`transcript_path` із входу хука; інакше — найсвіжіший *.jsonl проєкту). Документація
@@ -244,7 +245,9 @@ def cmd_pack(a, hin) -> int:
 
 ## Перехід (робить модель, MCP)
 1. `validate` цього файлу → коміт і пуш.
-2. `create_session` (та сама гілка/репо) з промптом: «прочитай цей пакет першим кроком».
+2. `create_session` (та сама гілка/репо) з промптом «прочитай цей пакет першим кроком» і назвою з
+   `session-handoff.py title --next "<назва цієї сесії>"` (продовження лінії → «… (N)»);
+   суб-сесія для частини роботи — `title --sub "<назва батьківської>"` → «Sub від '…'».
 3. Перенести підписки PR; у старій сесії — останнє повідомлення з посиланням на нову.
 4. Ланцюг нащадків обмежений (`get_session` → `lineage.limit`): біля межі — нову сесію відкриває власник.
 """
@@ -304,6 +307,37 @@ def cmd_validate(a, _hin) -> int:
     return 1 if errs else 0
 
 
+# Назви сесій (рішення власника 2026-12-04): основна лінія зберігає назву й додає номер «(N)»;
+# суб-сесія починається з «Sub від '<назва батьківської>'», щоб одразу видно, чия вона.
+NUM_SUFFIX = re.compile(r"\s*\((\d+)\)\s*$")
+
+
+def next_title(current: str) -> str:
+    """Наступна сесія тієї ж лінії: «X» → «X (2)», «X (2)» → «X (3)»."""
+    cur = " ".join(current.split())
+    m = NUM_SUFFIX.search(cur)
+    if m:
+        return f"{cur[:m.start()]} ({int(m.group(1)) + 1})"
+    return f"{cur} (2)"
+
+
+def sub_title(parent: str) -> str:
+    """Суб-сесія: «Sub від 'назва батьківської'» (номер батьківської лишається — видно, якої саме)."""
+    par = " ".join(parent.split()).replace("'", "’")
+    if not par:
+        raise ValueError("порожня назва батьківської сесії")
+    return f"Sub від '{par}'"
+
+
+def cmd_title(a, _hin) -> int:
+    try:
+        print(next_title(a.next) if a.next is not None else sub_title(a.sub))
+    except ValueError as e:
+        print(f"❌ {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -321,10 +355,14 @@ def main(argv: list[str]) -> int:
     pk.add_argument("--repo")
     pk.add_argument("--force", action="store_true")
     sub.add_parser("validate").add_argument("file")
+    tl = sub.add_parser("title").add_mutually_exclusive_group(required=True)
+    tl.add_argument("--next", metavar="НАЗВА_ЦІЄЇ", help="назва наступної сесії тієї ж лінії")
+    tl.add_argument("--sub", metavar="НАЗВА_БАТЬКІВСЬКОЇ", help="назва суб-сесії")
     a = p.parse_args(argv)
     hin = hook_input(getattr(a, "hook_input", None))
-    fn = {"measure": cmd_measure, "check": cmd_check, "pack": cmd_pack, "validate": cmd_validate}[a.cmd]
-    if a.cmd == "validate" or not getattr(a, "hook_input", None):
+    fn = {"measure": cmd_measure, "check": cmd_check, "pack": cmd_pack, "validate": cmd_validate,
+          "title": cmd_title}[a.cmd]
+    if a.cmd in ("validate", "title") or not getattr(a, "hook_input", None):
         return fn(a, hin)
     try:  # у ролі хука — жодного traceback у розмову (рев'ю P1)
         return fn(a, hin)
