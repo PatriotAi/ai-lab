@@ -287,8 +287,13 @@ def inputs_errors(text: str, name: str = "", repo: Path | None = None) -> list[s
         return []  # недописане місце вже рахується окремо
     if not items:
         return ["розділ «Вхідні матеріали» порожній (якщо нічого — «- немає»)"]
-    if len(items) == 1 and re.fullmatch(r"-\s*немає\.?", items[0], re.I):
+    none_rx = r"-\s*немає\.?"
+    if len(items) == 1 and re.fullmatch(none_rx, items[0], re.I):
         return []
+    if any(re.fullmatch(none_rx, i, re.I) for i in items):
+        # «немає» поруч зі справжніми пунктами — взаємовиключні твердження: нова сесія може
+        # повірити «немає» й пропустити матеріал (рев'ю #167, раунд 3).
+        return ["«- немає» поруч з іншими пунктами: лиши або «немає» єдиним рядком, або лише матеріали"]
     bad = [i for i in items if not INPUT_WHERE.search(i) and not re.fullmatch(r"-\s*немає\.?", i, re.I)]
     errs = [f"вхідний матеріал без місця збереження (шлях `…`, посилання або «суть: …»): {b[:60]}" for b in bad]
     # Шлях до файлу (у лапках, з розширенням) мусить існувати в репо — інакше «збережено» лише на

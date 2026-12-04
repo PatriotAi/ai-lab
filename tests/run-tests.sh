@@ -2978,10 +2978,14 @@ sed 's/^- немає$/- звіт — `docs\/reviews\/untracked.md`/' "$SH/full.m
 ip_untr=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/untr.md"); ip_untr_rc=$?
 echo змінено >> "$SH/ip/docs/reviews/real.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/ok.md" >/dev/null; ip_dirty_rc=$?
+# «- немає» поруч зі справжнім пунктом — провал (рев'ю #167, раунд 3).
+sed 's/^- немає$/- немає\n- суть: важливий висновок/' "$SH/full.md" > "$SH/ip/docs/continuation/both.md"
+ip_both=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/both.md"); ip_both_rc=$?
 [[ $ip_ok -eq 0 && $ip_miss_rc -eq 1 && "$ip_miss" == *"does-not-exist"* && $ip_untr_rc -eq 1 \
+   && $ip_both_rc -eq 1 && "$ip_both" == *"поруч з іншими"* \
    && "$ip_untr" == *"не закомічено"* && $ip_dirty_rc -eq 1 ]] \
-  && ok "session-handoff: шлях вхідного матеріалу — у репо й закомічений (нема, лише на диску, змінений — провал; гілка — не чіпаємо)" \
-  || bad "session-handoff шлях матеріалу" "ok=0 miss=1 untr=1 dirty=1" "ok=$ip_ok miss=$ip_miss_rc untr=$ip_untr_rc dirty=$ip_dirty_rc"
+  && ok "session-handoff: шлях вхідного матеріалу — у репо й закомічений (нема, лише на диску, змінений, «немає» поруч із пунктом — провал; гілка — не чіпаємо)" \
+  || bad "session-handoff шлях матеріалу" "ok=0 miss=1 untr=1 dirty=1 both=1" "ok=$ip_ok miss=$ip_miss_rc untr=$ip_untr_rc dirty=$ip_dirty_rc both=$ip_both_rc"
 # Назви сесій (рішення власника 2026-12-04): лінія — «X (N)», суб-сесія — «Sub від 'X'».
 # Зламані стани: номер не росте / дублюється «(2) (2)»; порожня батьківська — помилка, не «Sub від ''».
 t1=$(python3 "$REPO/scripts/session-handoff.py" title --next "оновлення PatriotAi/Ai Lab")

@@ -208,21 +208,31 @@ def simulate(work: int, threshold: int | None, p: dict, price: dict,
     return {"cost": cost, "handoffs": handoffs, "compactions": compactions, "peak": peak}
 
 
-def analytic_optimum(p: dict, price: dict) -> float:
-    """Квадратно-кореневе правило (аналог EOQ): x* = √(2·g·H/p_eff), T* = B+R + x*.
+def segment_cost(p: dict, price: dict, x: float) -> float:
+    """Гладка середня ціна виклику на сегменті з робочою «кімнатою» x (модель з docstring нижче)."""
+    cr, cw = price["cr"] / 1e6, price["cw"] / 1e6
+    p_eff = cr + p["q"] * cw
+    start = p["B"] + p["R"]
+    h = (p["base_uncached"] * cw + p["k_re"] * p_eff * (p["B"] + p["R"] / 2)
+         + p["k_pack"] * p_eff * (start + x))
+    return p_eff * (start + x / 2) + p["g"] * h / x
 
-    Середня ціна виклику на сегменті = p_eff·(B+R + x/2) + H(T)·g/x; H(T) містить k_pack
-    викликів за контексту T, тому ітеруємо.
+
+def analytic_optimum(p: dict, price: dict) -> float:
+    """Квадратно-кореневе правило (аналог EOQ) з урахуванням того, що H залежить від T.
+
+    Середня ціна виклику на сегменті f(x) = p_eff·(S + x/2) + g·H(S+x)/x, де S = B+R, а
+    H(T) = A + k_pack·p_eff·T (A — частина, що від T не залежить). Тоді
+    g·H/x = g·(A + k_pack·p_eff·S)/x + g·k_pack·p_eff — останній доданок від x не залежить,
+    тож f'(x) = 0 дає x* = √(2·g·(A + k_pack·p_eff·S) / p_eff), T* = S + x*.
+    Підставляти повний H(T*) у звичайну формулу EOQ не можна: це завищує T* (рев'ю #167).
     """
     cr, cw = price["cr"] / 1e6, price["cw"] / 1e6
     p_eff = cr + p["q"] * cw
     start = p["B"] + p["R"]
-    t = start + 150_000
-    for _ in range(50):
-        h0 = p["base_uncached"] * cw + p["k_re"] * p_eff * (p["B"] + p["R"] / 2) + p["k_pack"] * p_eff * t
-        x = math.sqrt(2 * p["g"] * h0 / p_eff)
-        t = start + x
-    return t
+    a = p["base_uncached"] * cw + p["k_re"] * p_eff * (p["B"] + p["R"] / 2)
+    x = math.sqrt(2 * p["g"] * (a + p["k_pack"] * p_eff * start) / p_eff)
+    return start + x
 
 
 # ─────────────────────────────────── вивід ───────────────────────────────────
@@ -306,12 +316,20 @@ def _checks(sim) -> list[tuple[str, bool]]:
     free = dict(p, base_uncached=0, R=0, k_re=0, k_pack=0, pack_growth=0, pack_out=0, redo=0.0)
     lo, hi = sim(1000, THRESHOLDS[0], free, price)["cost"], sim(1000, THRESHOLDS[-2], free, price)["cost"]
     res.append(("безкоштовний перехід → низький поріг вигідніший", lo < hi))
-    # 4. Аналітичний оптимум близький до чисельного (сітка 25 тис.).
+    # 4. Аналітичний оптимум близький до чисельного (сітка 25 тис.). Крива симуляції — «пилка»
+    #    (дискретні кроки й переходи), тож допуск широкий; точність формули перевіряє 4б.
     grid = list(range(175_000, 800_000, 25_000))
     num = min(grid, key=lambda t: sim(3000, t, p, price, "fixed")["cost"])
     ana = analytic_optimum(p, price)
     res.append((f"аналітичний T*≈{ana / 1000:.0f} тис. ≈ чисельний {num / 1000:.0f} тис. (±20%)",
                 abs(num - ana) / ana < 0.20))
+    # 4б. Формула справді мінімізує гладку вартість сегмента f(x) (перебір із кроком 1 тис.).
+    #     Стара формула (повний H(T) у звичайному EOQ, рев'ю #167) давала +7…14 % — тут падає.
+    xs = range(10_000, 1_500_000, 1_000)
+    x_num = min(xs, key=lambda x: segment_cost(p, price, x))
+    x_ana = ana - p["B"] - p["R"]
+    res.append((f"формула T* мінімізує вартість сегмента (x*≈{x_ana / 1000:.0f} тис. ≈ перебір "
+                f"{x_num / 1000:.0f} тис., ±1%)", abs(x_num - x_ana) / x_ana < 0.01))
     # 5. Межова політика на довгій задачі не дорожча за фіксовану при тому самому T.
     worse = [t for t in THRESHOLDS[:-1]
              if sim(500, t, p, price, "boundary")["cost"] > sim(500, t, p, price, "fixed")["cost"] * 1.02]
