@@ -244,7 +244,9 @@ def cmd_pack(a, hin) -> int:
 {PLACEHOLDER}: номери, голови, стан CI/рев'ю. Підписки: у старій — unsubscribe, у новій — subscribe (події PR ідуть лише в одну сесію) -->
 
 ## Перехід (робить модель, MCP)
-1. `validate` цього файлу → коміт і пуш.
+1. `validate` цього файлу → коміт, пуш і **PR у main** (постійне правило власника 2026-12-04,
+   `security/consent.md`). Злиття — лише словом власника і лише з обґрунтуванням, що воно
+   справді потрібне (що саме розблоковує); інакше PR чекає.
 2. `create_session` (та сама гілка/репо) з промптом «прочитай цей пакет першим кроком» і назвою з
    `session-handoff.py title --next "<назва цієї сесії>"` (продовження лінії → «… (N)»);
    суб-сесія для частини роботи — `title --sub "<назва батьківської>"` → «Sub від '…'».
@@ -321,12 +323,22 @@ def next_title(current: str) -> str:
     return f"{cur} (2)"
 
 
+SUB_PREFIX = re.compile(r"^Sub(?:-(\d+))? від ")
+
+
 def sub_title(parent: str) -> str:
-    """Суб-сесія: «Sub від 'назва батьківської'» (номер батьківської лишається — видно, якої саме)."""
-    par = " ".join(parent.split()).replace("'", "’")
+    """Суб-сесія: «Sub від 'батьківська'»; суб-сесія суб-сесії — «Sub-2 від '…'», далі «Sub-3» …
+
+    Рівень видно одразу з першого слова; назва батьківської (з її номером) лишається в лапках —
+    видно, від якої саме гілки. Рішення власника 2026-12-04.
+    """
+    par = " ".join(parent.split()).replace("'", "’") if not SUB_PREFIX.match(" ".join(parent.split())) \
+        else " ".join(parent.split())
     if not par:
         raise ValueError("порожня назва батьківської сесії")
-    return f"Sub від '{par}'"
+    m = SUB_PREFIX.match(par)
+    level = (int(m.group(1) or 1) + 1) if m else 1
+    return f"Sub від '{par}'" if level == 1 else f"Sub-{level} від '{par}'"
 
 
 def cmd_title(a, _hin) -> int:

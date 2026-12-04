@@ -2970,9 +2970,11 @@ t2=$(python3 "$REPO/scripts/session-handoff.py" title --next "оновлення
 t3=$(python3 "$REPO/scripts/session-handoff.py" title --sub "дослідження для Ai Harness")
 t4=$(python3 "$REPO/scripts/session-handoff.py" title --next "Sub від 'X'")
 python3 "$REPO/scripts/session-handoff.py" title --sub "  " >/dev/null 2>&1; t5=$?
-[[ "$t1" == "оновлення PatriotAi/Ai Lab (2)" && "$t2" == "оновлення PatriotAi/Ai Lab (10)" && "$t3" == "Sub від 'дослідження для Ai Harness'" && "$t4" == "Sub від 'X' (2)" && $t5 -eq 2 ]] \
-  && ok "session-handoff title: лінія «X (N)» (номер росте, без дублю), суб-сесія «Sub від 'X'», порожня — помилка" \
-  || bad "session-handoff title" "(2) / (10) / Sub від / Sub (2) / rc=2" "$t1 | $t2 | $t3 | $t4 | rc=$t5"
+t6=$(python3 "$REPO/scripts/session-handoff.py" title --sub "Sub від 'X' (2)")
+t7=$(python3 "$REPO/scripts/session-handoff.py" title --sub "Sub-2 від 'Y'")
+[[ "$t1" == "оновлення PatriotAi/Ai Lab (2)" && "$t2" == "оновлення PatriotAi/Ai Lab (10)" && "$t3" == "Sub від 'дослідження для Ai Harness'" && "$t4" == "Sub від 'X' (2)" && $t5 -eq 2 && "$t6" == "Sub-2 від 'Sub від 'X' (2)'" && "$t7" == "Sub-3 від 'Sub-2 від 'Y''" ]] \
+  && ok "session-handoff title: лінія «X (N)» (номер росте, без дублю), суб-сесія «Sub від 'X'», рівні Sub-2/Sub-3, порожня — помилка" \
+  || bad "session-handoff title" "(2) / (10) / Sub від / Sub (2) / rc=2" "$t1 | $t2 | $t3 | $t4 | rc=$t5 | $t6 | $t7"
 # Рев'ю #153: українські теми одного дня не зливаються в один файл; id-заглушка «невідомо» не
 # проходить validate; нові файли рахуються навіть за showUntrackedFiles=no; compact просить підсумок.
 SU="$(mktemp -d "$TMPROOT/su-XXXXXX")"; git -C "$SU" init -q -b main; git -C "$SU" -c user.email=t@e -c user.name=t commit -q --allow-empty -m 0
