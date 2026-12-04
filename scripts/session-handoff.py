@@ -300,7 +300,23 @@ def inputs_errors(text: str, name: str = "", repo: Path | None = None) -> list[s
             for pth in re.findall(r"`([^`\s]+\.[A-Za-z0-9]{1,5})`", i):
                 if not (repo / pth).exists():
                     errs.append(f"вхідний матеріал: шляху немає в репо: {pth}")
+                elif not committed(repo, pth):
+                    # Файл лише на диску (новий або змінений) не переживе чистий checkout
+                    # нової сесії — «збережено» лише на папері (рев'ю #167, другий раунд).
+                    errs.append(f"вхідний матеріал не закомічено (або є незакомічені зміни): {pth}")
     return errs
+
+
+def committed(repo: Path, pth: str) -> bool:
+    """Файл відстежується git і не має незакомічених змін (ні в індексі, ні в робочій копії)."""
+    try:
+        tracked = subprocess.run(["git", "-C", str(repo), "ls-files", "--error-unmatch", "--", pth],
+                                 capture_output=True, text=True, timeout=20)
+        dirty = subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "--", pth],
+                               capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return False  # не змогли довести закоміченість — не вдаємо, що збережено
+    return tracked.returncode == 0 and dirty.returncode == 0 and not dirty.stdout.strip()
 
 
 def repo_of(file: str) -> Path | None:

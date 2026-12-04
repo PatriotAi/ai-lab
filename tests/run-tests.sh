@@ -2965,14 +2965,23 @@ python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-06-nomark.md" >
   || bad "session-handoff вхідні матеріали" "skel=0 nosec=1 nowhere=1 where=0 nomark=1" "skel=$in_skel nosec=$in_nosec nowhere=$in_nowhere_rc where=$in_where nomark=$in_nomark"
 # Шлях вхідного матеріалу мусить існувати в репо пакета (рев'ю #167): неіснуючий файл — провал,
 # наявний — проходить; назва гілки без розширення не перевіряється.
-mkdir -p "$SH/ip/.git" "$SH/ip/docs/continuation" "$SH/ip/docs/reviews"; : > "$SH/ip/docs/reviews/real.md"
+mkdir -p "$SH/ip/docs/continuation" "$SH/ip/docs/reviews"; : > "$SH/ip/docs/reviews/real.md"
+git -C "$SH/ip" init -q && git -C "$SH/ip" add docs/reviews/real.md \
+  && git -C "$SH/ip" -c user.name=t -c user.email=t@t commit -qm t
 sed 's/^- немає$/- звіт — `docs\/reviews\/real.md`, гілка `claude\/x-y`/' "$SH/full.md" > "$SH/ip/docs/continuation/ok.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/ok.md" >/dev/null; ip_ok=$?
 sed 's/^- немає$/- звіт — `docs\/does-not-exist.md`/' "$SH/full.md" > "$SH/ip/docs/continuation/miss.md"
 ip_miss=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/miss.md"); ip_miss_rc=$?
-[[ $ip_ok -eq 0 && $ip_miss_rc -eq 1 && "$ip_miss" == *"does-not-exist"* ]] \
-  && ok "session-handoff: шлях вхідного матеріалу перевіряється в репо (нема файлу — провал; гілка — не чіпаємо)" \
-  || bad "session-handoff шлях матеріалу" "ok=0 miss=1" "ok=$ip_ok miss=$ip_miss_rc"
+# Файл лише на диску (не відстежується) або зі змінами поза комітом — провал (рев'ю #167, раунд 2).
+: > "$SH/ip/docs/reviews/untracked.md"
+sed 's/^- немає$/- звіт — `docs\/reviews\/untracked.md`/' "$SH/full.md" > "$SH/ip/docs/continuation/untr.md"
+ip_untr=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/untr.md"); ip_untr_rc=$?
+echo змінено >> "$SH/ip/docs/reviews/real.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/ok.md" >/dev/null; ip_dirty_rc=$?
+[[ $ip_ok -eq 0 && $ip_miss_rc -eq 1 && "$ip_miss" == *"does-not-exist"* && $ip_untr_rc -eq 1 \
+   && "$ip_untr" == *"не закомічено"* && $ip_dirty_rc -eq 1 ]] \
+  && ok "session-handoff: шлях вхідного матеріалу — у репо й закомічений (нема, лише на диску, змінений — провал; гілка — не чіпаємо)" \
+  || bad "session-handoff шлях матеріалу" "ok=0 miss=1 untr=1 dirty=1" "ok=$ip_ok miss=$ip_miss_rc untr=$ip_untr_rc dirty=$ip_dirty_rc"
 # Назви сесій (рішення власника 2026-12-04): лінія — «X (N)», суб-сесія — «Sub від 'X'».
 # Зламані стани: номер не росте / дублюється «(2) (2)»; порожня батьківська — помилка, не «Sub від ''».
 t1=$(python3 "$REPO/scripts/session-handoff.py" title --next "оновлення PatriotAi/Ai Lab")
