@@ -1487,6 +1487,8 @@ python3 "$SCAN" --validate >/dev/null 2>&1
 check "capability-scan: самотест" "0" "$?"
 python3 "$REPO/scripts/token-ledger.py" --validate >/dev/null 2>&1
 check "token-ledger: самотест" "0" "$?"
+python3 "$REPO/scripts/handoff-threshold-sim.py" --validate >/dev/null 2>&1
+check "handoff-threshold-sim: самотест (вкл. зламану модель)" "0" "$?"
 
 python3 "$REPO/scripts/native-instructions.py" --validate >/dev/null 2>&1
 check "native-instructions: самотест" "0" "$?"
