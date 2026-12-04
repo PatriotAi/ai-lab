@@ -261,14 +261,16 @@ def cmd_pack(a, hin) -> int:
         # пакет тут лише скелет: просимо підсумок зберегти те, чого скелет не містить (рев'ю #153).
         print(f"Під час стиснення збережи в підсумку дослівно: шлях пакета продовження `{rel}` "
               "(записано лише скелет — живий стан git); усі ухвалені рішення з причинами; відкриті "
-              "наміри й наступний крок; номери PR і фрази згоди, що чекають власника. Першим кроком "
+              "наміри й наступний крок; номери PR і фрази згоди, що чекають власника; вхідні матеріали "
+              "(завантажені файли, чернетки скретчпаду, вставлені тексти) — шлях кожного або коротку "
+              "суть, бо після стиснення їх може не бути (рев'ю #167). Першим кроком "
               "після стиснення — дописати цей пакет і `validate`.")
     else:
         print(f"скелет пакета: {rel} — допиши позначені місця, потім `validate`")
     return 0
 
 
-def inputs_errors(text: str, name: str = "") -> list[str]:
+def inputs_errors(text: str, name: str = "", repo: Path | None = None) -> list[str]:
     """Розділ «Вхідні матеріали»: є, не порожній, кожен пункт каже, де матеріал (або «немає»)."""
     m_date = re.search(r"(\d{4}-\d{2}-\d{2})", Path(name).name)
     if FORMAT_MARK not in text and not (m_date and m_date.group(1) >= INPUTS_SINCE):
@@ -288,12 +290,30 @@ def inputs_errors(text: str, name: str = "") -> list[str]:
     if len(items) == 1 and re.fullmatch(r"-\s*немає\.?", items[0], re.I):
         return []
     bad = [i for i in items if not INPUT_WHERE.search(i) and not re.fullmatch(r"-\s*немає\.?", i, re.I)]
-    return [f"вхідний матеріал без місця збереження (шлях `…`, посилання або «суть: …»): {b[:60]}" for b in bad]
+    errs = [f"вхідний матеріал без місця збереження (шлях `…`, посилання або «суть: …»): {b[:60]}" for b in bad]
+    # Шлях до файлу (у лапках, з розширенням) мусить існувати в репо — інакше «збережено» лише на
+    # папері (рев'ю #167). Назви гілок без розширення не перевіряємо; пункт із «суть:» — переказ.
+    if repo is not None:
+        for i in items:
+            if re.search(r"суть:|https?://", i, re.I):
+                continue
+            for pth in re.findall(r"`([^`\s]+\.[A-Za-z0-9]{1,5})`", i):
+                if not (repo / pth).exists():
+                    errs.append(f"вхідний матеріал: шляху немає в репо: {pth}")
+    return errs
 
 
-def validate_text(text: str, name: str = "") -> list[str]:
+def repo_of(file: str) -> Path | None:
+    """Корінь репо пакета: найближча тека вгору, де є `.git`."""
+    for d in Path(file).resolve().parents:
+        if (d / ".git").exists():
+            return d
+    return None
+
+
+def validate_text(text: str, name: str = "", repo: Path | None = None) -> list[str]:
     errs = [f"бракує: {name_}" for name_, rx in REQUIRED.items() if not rx.search(text)]
-    errs += inputs_errors(text, name)
+    errs += inputs_errors(text, name, repo)
     left = text.count(PLACEHOLDER)
     if left:
         errs.append(f"не дописано місць моделі: {left}")
@@ -301,7 +321,7 @@ def validate_text(text: str, name: str = "") -> list[str]:
 
 
 def cmd_validate(a, _hin) -> int:
-    errs = validate_text(Path(a.file).read_text(encoding="utf-8"), a.file)
+    errs = validate_text(Path(a.file).read_text(encoding="utf-8"), a.file, repo_of(a.file))
     for e in errs:
         print(f"❌ {e}")
     if not errs:

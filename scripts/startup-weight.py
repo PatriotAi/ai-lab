@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import pathlib
 import sys
 import tempfile
@@ -77,7 +78,10 @@ def find_transcript(path: str | None) -> pathlib.Path | None:
         p = pathlib.Path(path)
         return p if p.is_file() else None
     base = pathlib.Path(os.environ.get("CLAUDE_CONFIG_DIR") or pathlib.Path.home() / ".claude") / "projects"
-    files = sorted(base.glob("*/*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
+    # Лише журнали ПОТОЧНОГО проєкту (тека = шлях cwd, де не-літери/цифри → «-»): новіший журнал
+    # іншого проєкту дав би чужий склад старту (рев'ю #167). Нема теки — явний --transcript.
+    proj = base / re.sub(r"[^A-Za-z0-9]", "-", os.getcwd())
+    files = sorted(proj.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
     return files[0] if files else None
 
 

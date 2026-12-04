@@ -2963,6 +2963,16 @@ python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-06-nomark.md" >
 [[ $in_skel -eq 0 && $in_nosec -eq 1 && $in_nowhere_rc -eq 1 && "$in_nowhere" == *"просто файл"* && "$in_nowhere" != *"QPTE"* && $in_where -eq 0 && $in_nomark -eq 1 ]] \
   && ok "session-handoff: «Вхідні матеріали» — у скелеті; без розділу, пункт без місця, стерта позначка — провал; «суть:»/шлях — проходять" \
   || bad "session-handoff вхідні матеріали" "skel=0 nosec=1 nowhere=1 where=0 nomark=1" "skel=$in_skel nosec=$in_nosec nowhere=$in_nowhere_rc where=$in_where nomark=$in_nomark"
+# Шлях вхідного матеріалу мусить існувати в репо пакета (рев'ю #167): неіснуючий файл — провал,
+# наявний — проходить; назва гілки без розширення не перевіряється.
+mkdir -p "$SH/ip/.git" "$SH/ip/docs/continuation" "$SH/ip/docs/reviews"; : > "$SH/ip/docs/reviews/real.md"
+sed 's/^- немає$/- звіт — `docs\/reviews\/real.md`, гілка `claude\/x-y`/' "$SH/full.md" > "$SH/ip/docs/continuation/ok.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/ok.md" >/dev/null; ip_ok=$?
+sed 's/^- немає$/- звіт — `docs\/does-not-exist.md`/' "$SH/full.md" > "$SH/ip/docs/continuation/miss.md"
+ip_miss=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/miss.md"); ip_miss_rc=$?
+[[ $ip_ok -eq 0 && $ip_miss_rc -eq 1 && "$ip_miss" == *"does-not-exist"* ]] \
+  && ok "session-handoff: шлях вхідного матеріалу перевіряється в репо (нема файлу — провал; гілка — не чіпаємо)" \
+  || bad "session-handoff шлях матеріалу" "ok=0 miss=1" "ok=$ip_ok miss=$ip_miss_rc"
 # Назви сесій (рішення власника 2026-12-04): лінія — «X (N)», суб-сесія — «Sub від 'X'».
 # Зламані стани: номер не росте / дублюється «(2) (2)»; порожня батьківська — помилка, не «Sub від ''».
 t1=$(python3 "$REPO/scripts/session-handoff.py" title --next "оновлення PatriotAi/Ai Lab")
