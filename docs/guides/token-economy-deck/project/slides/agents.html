@@ -1,0 +1,9 @@
+<section id="agents" class="dark">
+<p class="eyebrow">12 · ДЛЯ АГЕНТІВ</p>
+<h2>Чек-лист, який можна вставити в інструкції</h2>
+<div class="row" style="gap:32px; align-items:flex-start">
+<p class="code" style="flex:1">metric: cost_per_successful_task<br>search: exact → content → structure → deps → broad<br>tool_output: filter_with_program_first<br>compress: dedupe → filter → fields → ref<br>&#160;&#160;→ paraphrase_last<br>never_lose: numbers, dates, negations,<br>&#160;&#160;exceptions, sources, uncertainty<br>cache: stable_prefix_first; volatile_last<br>delegate: readers_read_only; return_conclusion</p>
+<p class="code" style="flex:1">output: result_first; delta_only;<br>&#160;&#160;surgical_edits_not_rewrites<br>never_economize_on: risk_checks,<br>&#160;&#160;human_consent_irreversible,<br>&#160;&#160;hardest_case_test, honest_status,<br>&#160;&#160;requested_completeness<br>on_budget_exhausted: stop_partial_honest<br>long_session: handoff_package → new_session</p>
+</div>
+<aside>Повна версія чек-листа — у посібнику, розділ 15. Він написаний так, щоб агент міг прочитати його як правила.</aside>
+</section>
