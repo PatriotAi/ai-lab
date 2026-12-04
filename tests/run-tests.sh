@@ -3179,6 +3179,11 @@ rl_out=$(python3 "$REPO/tests/run-ledger-canary.py" 2>&1); rl_rc=$?
 rl_ok=$(grep -c '^✅' <<<"$rl_out")
 [[ $rl_rc -eq 0 && $rl_ok -eq 15 && "$rl_out" == *"усе гаразд"* ]] && ok "run-ledger: 15 канарок (дублі lease, «готово» без pass/доказу, бюджет провалів, прострочений lease)" \
   || bad "run-ledger канарки" "код 0, 15 ✅" "код $rl_rc, $rl_ok ✅"
+# Дозвіл конекторів під завдання (`[mcp.scope]`, режим warn, рішення власника 2026-12-04).
+cs_out=$(python3 "$REPO/tests/connector-scope-canary.py" 2>&1); cs_rc=$?
+cs_ok=$(grep -c '^OK' <<<"$cs_out")
+[[ $cs_rc -eq 0 && $cs_ok -eq 11 ]] && ok "connector-scope: 11 канарок (неоголошений/UUID — попередження; оголошений, always, off — тиша; рішення гейта не змінюється)" \
+  || bad "connector-scope канарки" "код 0, 11 OK" "код $cs_rc, $cs_ok OK: $(grep '^BAD' <<<"$cs_out" | head -2)"
 ar_out=$(python3 "$REPO/tests/archive-ready-canary.py" 2>&1); ar_rc=$?
 [[ $ar_rc -eq 0 && "$ar_out" == *"archive-ready: 35/35"* ]] \
   && ok "check-archive-ready: чистий пакет — ГОТОВА; кожна з умов A1–A9 і 26 форм (зокрема 16 з рев'ю #155) — НЕ ГОТОВА; --append у таблицю активних згод; поганий вхід — 2" \
