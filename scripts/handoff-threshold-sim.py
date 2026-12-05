@@ -131,6 +131,44 @@ def fit_params(data: dict) -> dict:
 
 # ───────────────────────────────── симуляція ─────────────────────────────────
 
+def transition_cost(p: dict, price: dict, c: float) -> tuple[float, float]:
+    """Вартість переходу з контексту c → (вартість, новий ctx): k_pack викликів пакета,
+    запис базового префікса, k_re викликів орієнтації. Єдине джерело для симулятора й формули."""
+    cr, cw, po = price["cr"] / 1e6, price["cw"] / 1e6, price["out"] / 1e6
+
+    def call(cc: float, grow: float, out: float) -> float:
+        return cr * cc + cw * grow + po * out + p["q"] * cw * cc
+
+    h = 0.0
+    cc = c
+    for _ in range(p["k_pack"]):
+        h += call(cc, p["pack_growth"] / p["k_pack"], p["pack_out"] / p["k_pack"])
+        cc += p["pack_growth"] / p["k_pack"]
+    h += p["base_uncached"] * cw
+    cc = p["B"]
+    for _ in range(p["k_re"]):
+        h += call(cc, p["R"] / p["k_re"], p["o"])
+        cc += p["R"] / p["k_re"]
+    return h, cc
+
+
+def transition_fixed(p: dict, price: dict) -> float:
+    """A у H(T) = A + k_pack·p_eff·T — частина вартості переходу, що від T не залежить.
+
+    Закрита форма суми з transition_cost(): пакет (зростання контексту під час пакета, запис
+    і вихід його токенів), запис базового префікса, орієнтація (зростання від B до B+R, запис
+    R, вихід). Рев'ю #167: попередня A брала лише префікс і читання орієнтації — T* занижувався.
+    """
+    cr, cw, po = price["cr"] / 1e6, price["cw"] / 1e6, price["out"] / 1e6
+    p_eff = cr + p["q"] * cw
+    kp, kr = p["k_pack"], p["k_re"]
+    pack = (p_eff * p["pack_growth"] * (kp - 1) / 2 + cw * p["pack_growth"] + po * p["pack_out"]
+            if kp else 0.0)
+    reorient = (p_eff * (kr * p["B"] + p["R"] * (kr - 1) / 2) + cw * p["R"] + kr * po * p["o"]
+                if kr else 0.0)
+    return p["base_uncached"] * cw + pack + reorient
+
+
 def simulate(work: int, threshold: int | None, p: dict, price: dict,
              policy: str = "fixed", _break: str | None = None) -> dict:
     """Очікувана вартість ($) виконання `work` викликів роботи. Детерміновано (середні)."""
@@ -148,17 +186,7 @@ def simulate(work: int, threshold: int | None, p: dict, price: dict,
         """Вартість переходу з контексту c → (вартість, новий ctx)."""
         if _break == "free_handoff":
             return 0.0, p["B"]
-        h = 0.0
-        cc = c
-        for _ in range(p["k_pack"]):
-            h += call(cc, p["pack_growth"] / p["k_pack"], p["pack_out"] / p["k_pack"])
-            cc += p["pack_growth"] / p["k_pack"]
-        h += p["base_uncached"] * cw
-        cc = p["B"]
-        for _ in range(p["k_re"]):
-            h += call(cc, p["R"] / p["k_re"], p["o"])
-            cc += p["R"] / p["k_re"]
-        return h, cc
+        return transition_cost(p, price, c)
 
     def breakeven_calls(c: float) -> float:
         """Скільки викликів роботи має лишитись, щоб перехід з контексту c окупився."""
@@ -213,8 +241,7 @@ def segment_cost(p: dict, price: dict, x: float) -> float:
     cr, cw = price["cr"] / 1e6, price["cw"] / 1e6
     p_eff = cr + p["q"] * cw
     start = p["B"] + p["R"]
-    h = (p["base_uncached"] * cw + p["k_re"] * p_eff * (p["B"] + p["R"] / 2)
-         + p["k_pack"] * p_eff * (start + x))
+    h = transition_cost(p, price, start + x)[0]
     return p_eff * (start + x / 2) + p["g"] * h / x
 
 
@@ -230,7 +257,7 @@ def analytic_optimum(p: dict, price: dict) -> float:
     cr, cw = price["cr"] / 1e6, price["cw"] / 1e6
     p_eff = cr + p["q"] * cw
     start = p["B"] + p["R"]
-    a = p["base_uncached"] * cw + p["k_re"] * p_eff * (p["B"] + p["R"] / 2)
+    a = transition_fixed(p, price)
     x = math.sqrt(2 * p["g"] * (a + p["k_pack"] * p_eff * start) / p_eff)
     return start + x
 
@@ -330,6 +357,12 @@ def _checks(sim) -> list[tuple[str, bool]]:
     x_ana = ana - p["B"] - p["R"]
     res.append((f"формула T* мінімізує вартість сегмента (x*≈{x_ana / 1000:.0f} тис. ≈ перебір "
                 f"{x_num / 1000:.0f} тис., ±1%)", abs(x_num - x_ana) / x_ana < 0.01))
+    # 4в. Закрита форма H(T) = A + k_pack·p_eff·T збігається з фактичною вартістю переходу
+    #     симулятора (рев'ю #167: A без витрат пакета й запису орієнтації — тут падає).
+    p_eff = (price["cr"] + p["q"] * price["cw"]) / 1e6
+    gaps = [abs(transition_fixed(p, price) + p["k_pack"] * p_eff * t - transition_cost(p, price, t)[0])
+            / transition_cost(p, price, t)[0] for t in (250_000, 400_000, 700_000)]
+    res.append(("формула H(T) = вартість переходу симулятора (±0.1%)", max(gaps) < 1e-3))
     # 5. Межова політика на довгій задачі не дорожча за фіксовану при тому самому T.
     worse = [t for t in THRESHOLDS[:-1]
              if sim(500, t, p, price, "boundary")["cost"] > sim(500, t, p, price, "fixed")["cost"] * 1.02]
