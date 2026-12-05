@@ -73,6 +73,16 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/automations/reply-check/reply-check.py\""
+          }
+        ]
+      }
     ]
   },
   "permissions": {
