@@ -64,7 +64,7 @@
 | safety-compliance-gate | 1.4.2 | безпека/IP при публікації, naming policy, untrusted input, prompt-injection, ліцензії |
 | pre-delivery-gate | 1.6.1 | АВТОМАТИЧНО перед видачею користувачу готового скіла/застосунку/файлу: оркеструє всі перевірки |
 | validation-mesh | 1.9.0 | верифікація артефакту: архітектура, workflow, промпт, код → VALID/INVALID/UNKNOWN |
-| continuation-memory | 1.16.0 | стиснення довгої сесії в continuation package, resume, compaction-дисципліна, автоперехід у нову сесію, дрейф правил |
+| continuation-memory | 1.16.1 | стиснення довгої сесії в continuation package, resume, compaction-дисципліна, автоперехід у нову сесію, дрейф правил |
 | gsre-recovery | 1.2.1 | пошук/відновлення втрачених напрацювань по минулих чатах, "чи щось не загубилося" |
 | knowledge-synthesizer | 1.3.0 | неочевидні зв'язки між нотатками/джерелами, синтез ідей, інсайт-дайджест |
 | llm-api-builder | 1.5.3 | код з Claude API / Anthropic SDK: tool use, memory tool, streaming, batch, caching (НЕ для openai) |
