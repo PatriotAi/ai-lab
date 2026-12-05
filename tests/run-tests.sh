@@ -3233,10 +3233,23 @@ rl_out=$(python3 "$REPO/tests/run-ledger-canary.py" 2>&1); rl_rc=$?
 rl_ok=$(grep -c '^✅' <<<"$rl_out")
 [[ $rl_rc -eq 0 && $rl_ok -eq 15 && "$rl_out" == *"усе гаразд"* ]] && ok "run-ledger: 15 канарок (дублі lease, «готово» без pass/доказу, бюджет провалів, прострочений lease)" \
   || bad "run-ledger канарки" "код 0, 15 ✅" "код $rl_rc, $rl_ok ✅"
+# Дозвіл конекторів під завдання (`[mcp.scope]`, режим warn, рішення власника 2026-12-04).
+cs_out=$(python3 "$REPO/tests/connector-scope-canary.py" 2>&1); cs_rc=$?
+cs_ok=$(grep -c '^OK' <<<"$cs_out")
+[[ $cs_rc -eq 0 && $cs_ok -eq 12 ]] && ok "connector-scope: 12 канарок (неоголошений/UUID — попередження, видиме через міст хуку; оголошений, always, off — тиша; рішення гейта не змінюється)" \
+  || bad "connector-scope канарки" "код 0, 12 OK" "код $cs_rc, $cs_ok OK: $(grep '^BAD' <<<"$cs_out" | head -2)"
 ar_out=$(python3 "$REPO/tests/archive-ready-canary.py" 2>&1); ar_rc=$?
 [[ $ar_rc -eq 0 && "$ar_out" == *"archive-ready: 35/35"* ]] \
   && ok "check-archive-ready: чистий пакет — ГОТОВА; кожна з умов A1–A9 і 26 форм (зокрема 16 з рев'ю #155) — НЕ ГОТОВА; --append у таблицю активних згод; поганий вхід — 2" \
   || bad "check-archive-ready канарки" "код 0, 35/35" "код $ar_rc · ${ar_out:0:300}"
+sh_out=$(python3 "$REPO/tests/session-hygiene-canary.py" 2>&1); sh_rc=$?
+[[ $sh_rc -eq 0 && "$sh_out" == *"session-hygiene: 7/7"* ]] \
+  && ok "session-hygiene: COMPLETED — кандидат; BLOCKED+needs — борг; ARCHIVED і REVIEW_READY — поза списками; has_more — попередження; сторінки склеюються" \
+  || bad "session-hygiene канарки" "код 0, 7/7" "код $sh_rc · ${sh_out:0:300}"
+rc_out=$(python3 "$REPO/tests/reply-check-canary.py" 2>&1); rc_rc=$?
+[[ $rc_rc -eq 0 && "$rc_out" == *"reply-check: 27/27"* ]] \
+  && ok "reply-check: чиста відповідь, шаблони й логи — 0; блок згоди без «- » (зокрема text/markdown/~~~) і без «Що потрібно від вас» — 1; лише останнє повідомлення, isMeta/isSidechain, захист від циклу" \
+  || bad "reply-check канарки" "код 0, 27/27" "код $rc_rc · ${rc_out:0:300}"
 br_out=$(python3 "$REPO/tests/bridge-canary.py" 2>&1); br_rc=$?
 [[ $br_rc -eq 0 && "$br_out" == *"bridge: 32/32"* ]] \
   && ok "bridge: чиста скринька — 0; 23 зламані форми (шапка, коментар #, id, дата, напрям, статус, reply_to, ін'єкція у шапці й тілі, корінь, .gitkeep, перетин id) — 1; pending не ховає запитів; new/pending наскрізно" \
@@ -3423,7 +3436,7 @@ def mut(name, fn):
     m = json.loads(json.dumps(c)); fn(m); json.dump(m, open(f"{s}/{name}.json", "w"))
 mut("mm_gone", lambda m: m["roles"]["worker"].update(model="claude-sonnet-4-0"))
 mut("mm_order", lambda m: m["roles"]["diagnosis"].update(model="claude-haiku-5-5", agent="haiku"))
-mut("mm_agent", lambda m: m["roles"]["home"].update(agent="opus"))
+mut("mm_agent", lambda m: m["roles"]["home"].update(agent="haiku"))
 mut("mm_class", lambda m: m["roles"]["worker"].update({"class": "вигаданий клас"}))
 mut("mm_classrow", lambda m: m["roles"]["worker"].update(model="claude-haiku-5-5", agent="haiku"))
 ' "$RHT" "$REPO/automations/repo-monitor/models.json"
