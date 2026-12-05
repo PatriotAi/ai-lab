@@ -1,0 +1,10 @@
+# Точкові винятки gitleaks: лише перевірені хибні спрацювання, за повним відбитком
+# (коміт:файл:правило:рядок). Новий коміт із тим самим текстом НЕ підпадає — його спіймає скан.
+# Formatted as gitleaks fingerprints: commit:file:rule:line — verified false positives only.
+#
+# 2026-12-05 · тестова фікстура маскування журналів (вигадане значення «l2key», не ключ),
+# у пізнішому коміті вже збирається з частин; повний скан історії (розклад/ручний) червонів
+# 22.11, 23.11, 30.11 лише на цих двох рядках. Докази: прогони Security 45032325037,
+# 45221363832, 46477671960, job «Secret scan (gitleaks)».
+079b2641bd73cc02f28be3ca30f2934afdfe9a11:projects/android-simulator/tests/test_scripts.py:generic-api-key:97
+079b2641bd73cc02f28be3ca30f2934afdfe9a11:projects/android-simulator/tests/test_scripts.py:generic-api-key:102
