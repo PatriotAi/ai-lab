@@ -231,6 +231,36 @@ def aggregate(sessions: list[dict], label: str | None) -> dict:
     }
 
 
+def per_success(summary: dict, successes: int | None) -> dict | None:
+    """Вартість УСПІШНО виконаного завдання (метрика з QPTE, 2026-12-04).
+
+    Токени на відповідь ховають переробки: дешева відповідь, яку довелося
+    переробити, коштує більше за дорогу з першого разу. Успішних завдань
+    скрипт сам не бачить — їх число дає людина або перевірка (`--successes N`).
+    0 успіхів — не ділення на нуль, а чесне «не визначено»: усе витрачене
+    пішло без результату.
+    """
+    if successes is None:
+        return None
+    if successes < 0:
+        raise ValueError("кількість успішних завдань не може бути від'ємною")
+    total = summary["total_tokens"]
+    return {
+        "successes": successes,
+        "tokens_per_success": round(total / successes, 1) if successes else None,
+        "input_side_per_success": round(
+            (summary["fresh_input_tokens"] + summary["cache_read_input_tokens"]) / successes, 1)
+        if successes else None,
+    }
+
+
+def render_per_success(ps: dict) -> str:
+    if ps["tokens_per_success"] is None:
+        return "Вартість успішного завдання: не визначено — 0 успішних (усе витрачене пішло без результату)."
+    return (f"Вартість успішного завдання: {ps['tokens_per_success']:,.0f} токенів "
+            f"(вхідний бік {ps['input_side_per_success']:,.0f}) на 1 із {ps['successes']} успішних.")
+
+
 def render(summary: dict, sessions: list[dict], verbose: bool) -> str:
     lines: list[str] = []
     head = "# Token ledger"
@@ -589,6 +619,21 @@ def validate() -> int:
     check("роздутий трафік валить перевірку попри коротку прозу", 1, code)
     check("звіт називає саме трафік", True, "Трафік інструментів перевищив" in report)
 
+    # 12½. Вартість успішного завдання: ділення на успіхи, 0 — не ділення на нуль.
+    ps = per_success({"total_tokens": 1000, "fresh_input_tokens": 100,
+                      "cache_read_input_tokens": 500}, 4)
+    check("токени на успіх = сума / успіхи", 250.0, ps["tokens_per_success"])
+    check("вхідний бік на успіх", 150.0, ps["input_side_per_success"])
+    ps0 = per_success({"total_tokens": 1000, "fresh_input_tokens": 0,
+                       "cache_read_input_tokens": 0}, 0)
+    check("0 успіхів — «не визначено», не ділення на нуль", None, ps0["tokens_per_success"])
+    check("звіт про 0 успіхів чесний", True, "не визначено" in render_per_success(ps0))
+    try:
+        per_success({"total_tokens": 1, "fresh_input_tokens": 0, "cache_read_input_tokens": 0}, -1)
+        check("від'ємні успіхи відхилено", True, False)
+    except ValueError:
+        check("від'ємні успіхи відхилено", True, True)
+
     # 13. Зіпсований файл політики не має ламати вимір — діють дефолти.
     broken_dir = pathlib.Path(tempfile.mkdtemp()) / ".claude"
     broken_dir.mkdir(parents=True)
@@ -621,6 +666,8 @@ def main() -> int:
                     help="склад накопичення контексту за джерелами")
     ap.add_argument("--verbosity-check", action="store_true",
                     help="машинна перевірка контракту рівня пояснень і бюджету трафіку")
+    ap.add_argument("--successes", type=int, metavar="N",
+                    help="кількість успішно виконаних завдань у зрізі → вартість успішного завдання")
     ap.add_argument("--validate", action="store_true", help="самотест на фікстурах")
     args = ap.parse_args()
 
@@ -649,6 +696,13 @@ def main() -> int:
 
     sessions = [read_transcript(p) for p in paths]
     summary = aggregate(sessions, args.label)
+    try:
+        ps = per_success(summary, args.successes)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    if ps:
+        summary["per_success"] = ps
 
     if args.verbosity_check:
         code, report = verbosity_check(summary, load_policy(args.project))
@@ -661,6 +715,9 @@ def main() -> int:
         print(json.dumps(summary, ensure_ascii=False, indent=2))
     else:
         print(render(summary, sessions, args.verbose))
+        if ps:
+            print()
+            print(render_per_success(ps))
     return 0
 
 

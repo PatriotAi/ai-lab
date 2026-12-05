@@ -53,7 +53,7 @@
 | semantic-router | 1.17.0 | ВХІДНА ТОЧКА: складний/неоднозначний запит, вибір скіла, мульти-скіл координація; тригери — за ЗНАЧЕННЯМ наміру, не дослівно; опис велить викликати навіть коли «порадиш сам» (R1b) |
 | melania-skill-master-administrator | 2.24.1 | GOVERNANCE: оновити/затвердити/упакувати скіл, версії, guard (self-bound), CHANGELOG, self-dev, pattern lifecycle |
 | ai-core-runtime | 3.14.0 | архітектура AI-систем, оркестраційний runtime, reasoning-пайплайни, microkernel, deferred tools; fallback-вхід, коли роутер недоступний |
-| rlm-harness | 0.10.0 | важкі багатокрокові процеси: deep research, security audit, red-team, бенчмаркінг, міграція коду; дерево сесій; роль→клас канон + safe-action-gate |
+| rlm-harness | 0.11.0 | важкі багатокрокові процеси: deep research, security audit, red-team, бенчмаркінг, міграція коду; дерево сесій; роль→клас канон + safe-action-gate |
 | workflow-orchestration | 1.6.2 | вибір топології: subagents vs agent teams, fan-out, декомпозиція, evaluator-optimizer |
 | multi-provider-ai-orchestration | 1.8.1 | runtime-маршрутизація LLM-провайдерів, ротація ключів, failover; тримає датований model-snapshot (джерело істини моделей/цін) |
 | ai-dev-workflow | 1.4.1 | сольна розробка з кількома AI: розподіл задач, захист ідеї, промпти для інших AI, фази проєкту |
