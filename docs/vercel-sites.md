@@ -11,6 +11,8 @@
 
 Теги — за `CLAUDE.md` §10: **[E]** перевірено, є вказівник; **[C]** обґрунтовано, машинно не
 перевірено; **[S]** гіпотеза.
+Стан у самому Vercel (деплої, налаштування, логи) — **[C]** з ID деплою: його видно лише конектором,
+а не командою з репозиторію (`AGENTS.md`, правило 1). `[E]` — для того, що відтворює git.
 
 ## Що вже робить `main` — тут не дублюємо
 
@@ -23,7 +25,7 @@
 
 **Чого жоден із них не бачить:** налаштувань і деплоїв самого Vercel. До 2026-11-18 `repo-check`
 збирав на `lts/*`, а Vercel — на версії з налаштувань проєкту (20.x), тож зелений CI не довів, що
-збереться прод: прод-збірки обох сайтів падали з 2026-11-03 до злиття PR #3 [E: `dpl_Ce3JhLAdq3iL4k144a8JCAWs76Cc`,
+збереться прод: прод-збірки обох сайтів падали з 2026-11-03 до злиття PR #3 [C: конектор Vercel, `dpl_Ce3JhLAdq3iL4k144a8JCAWs76Cc`,
 `dpl_4yyB62JuYqMT4ABEaEdR7KCu2fZg`]. Корінь закрито: шаблон v7 бере Node з `engines.node`, як і Vercel
 [E: `templates/ci/repo-check.yml`, крок `node-version-file`]. Стан прод-деплою все одно читає лише конектор.
 
@@ -31,8 +33,8 @@
 
 | Проєкт Vercel | Репозиторій | Прод-адреса | Node у налаштуваннях | Що віддає прод | Що блокує |
 |---|---|---|---|---|---|
-| wikisearchgpt | [`PatriotAi/wikisearchgpt`](https://github.com/PatriotAi/wikisearchgpt) (публічний) | https://wikisearchgpt.vercel.app [E: `get_project`, домени] | `24.x` [E: `get_project`] | збірку `main` = `c7574d9` від **2026-12-05**, READY [E: `dpl_3TPUWJeApyBH4ZPWNw2QWmkAJpKn`] | нічого: `engines.node: "24.x"` у `main` [E: `package.json` @ `c7574d9`]; PR #3 злито, перша READY-збірка після нього — `dpl_343NaQtSyyuWVy46FAdkRKHLeZb9` |
-| wikigpt | [`PatriotAi/wikigpt`](https://github.com/PatriotAi/wikigpt) (публічний) | https://wikigpt-ebon.vercel.app [E: `get_project`, домени] | `24.x` [E: `get_project`] | збірку `main` = `391ad9e` від **2026-12-05**, READY [E: `dpl_6Kj2AHCbRojMarshT2d5NWrYGcwB`] | нічого: `engines.node: "24.x"` у `main` [E: `package.json` @ `391ad9e`]; PR #3 злито, перша READY-збірка після нього — `dpl_93az1me2EQYf6t6AjwYKRZqetDmT` |
+| wikisearchgpt | [`PatriotAi/wikisearchgpt`](https://github.com/PatriotAi/wikisearchgpt) (публічний) | https://wikisearchgpt.vercel.app [C: конектор Vercel, `get_project` → домени] | `24.x` [C: конектор Vercel, `get_project`] | збірку `main` = `c7574d9` від **2026-12-05**, READY [C: конектор Vercel, `dpl_3TPUWJeApyBH4ZPWNw2QWmkAJpKn`] | нічого: `engines.node: "24.x"` у `main` [E: `package.json` @ `c7574d9`]; PR #3 злито, перша READY-збірка після нього — `dpl_343NaQtSyyuWVy46FAdkRKHLeZb9` |
+| wikigpt | [`PatriotAi/wikigpt`](https://github.com/PatriotAi/wikigpt) (публічний) | https://wikigpt-ebon.vercel.app [C: конектор Vercel, `get_project` → домени] | `24.x` [C: конектор Vercel, `get_project`] | збірку `main` = `391ad9e` від **2026-12-05**, READY [C: конектор Vercel, `dpl_6Kj2AHCbRojMarshT2d5NWrYGcwB`] | нічого: `engines.node: "24.x"` у `main` [E: `package.json` @ `391ad9e`]; PR #3 злито, перша READY-збірка після нього — `dpl_93az1me2EQYf6t6AjwYKRZqetDmT` |
 | think-like-gpt | приватний репозиторій | — | — | — | Подробиці приватного проєкту в публічному ai-lab не публікуємо. Сесія цього сайту звіряє його з базовою лінією конектором сама |
 
 Рядок логу упалих збірок 2026-11-03 дослівно: `Node.js Version "20.x" is discontinued and must be
@@ -42,8 +44,8 @@ upgraded. Please set Node.js Version to 26.x in your Project Settings to use Nod
 ## Спільна базова лінія (мінімум для кожного сайту)
 
 1. `package.json` → `engines.node` задано явно: тоді версію задає репо, а не налаштування
-   Vercel. Node 20.x Vercel не збирає [E: лог вище]; `24.x` збирається [E: прод-збірки обох сайтів вище];
-   Vercel радить уже `26.x` [E: лог вище]. Перехід на 26 — окреме рішення [S].
+   Vercel. Node 20.x Vercel не збирає [C: лог Vercel вище]; `24.x` збирається [C: прод-збірки обох сайтів вище, конектор Vercel];
+   Vercel радить уже `26.x` [C: лог Vercel вище]. Перехід на 26 — окреме рішення [S].
 2. Залежності без вразливостей рівня high (`npm audit`). На вразливостях ніщо автоматичне не
    падає: у `templates/ci/repo-check.yml` окремого кроку `npm audit` немає, серед правил
    RH01–RH14 у `scripts/repo-health.py` такого теж немає [E: обидва файли] — перевіряє сесія сайту.
