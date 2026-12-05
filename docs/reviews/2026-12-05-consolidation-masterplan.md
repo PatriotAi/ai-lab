@@ -46,3 +46,20 @@
 
 ## 6. Порядок виконання
 1. Згода на план → 2. Архівація хвилі 1 (лише completed без боргу) → 3. Сесія «Черга рішень» + перенос → 4. PR ai-lab: правило §5, agent-teams.md, шаблон Android → 5. Імпорти з форків (окремі PR, ліцензії) → 6. Злиття wiki-репо (окремий план, згода) → 7. Висновок у learnings.
+
+## 7. Журнал виконання (2026-12-05)
+**Згода:** власник у сесії session_01Tu38btKon3eh2NTM182A1U, 2026-12-05 ≈12:15 UTC: «Погоджую весь план; архівуй сесії хвилі 1 після перевірки кожної».
+**Перевірка:** останній post_turn_summary кожної — completed, needs_action порожнє, борг відсутній.
+**Заархівовано (29), відкат — `unarchive_session <id>`:**
+session_01Tu38bpRh8i7XEaEx6eLoQ9 · session_01Tu38bpJVHi5PfDjyZB8wJL · session_01Tu38bqbNKuD1bc7NN1q6ko ·
+session_01Tu38bp9uMKXQTEc2Z5jyri · session_01Tu38bpaXSPCCAmtXvuQ9cz · session_01Tu38bsXYgiwPrZuKzkCuUa ·
+session_01Tu38bqofWCpSUdNXXhQxFw · session_01Tu38bq5JZGS2vwXsPFRpfA · session_01Tu38bsLD4PeupAbJppyrGH ·
+session_01Tu38bqup5UjzZpJ7bFEMS2 · session_01Tu38bqzNv81kbSeQ5E8pGn · session_01Tu38bsh89YskWnpPFGhXqQ ·
+session_01Tu38btZDfpEVd6HbKbZN1L · session_01Tu38br5RXTMq74FvqdW46R · session_01Tu38bpp4XiupVUMoxMpH8X ·
+session_01Tu38bqMGVpqeVbrLZAkM3D · session_01Tu38brAgndByTeSSR42EEd · session_01Tu38bpCJxZVf1RpaGo1Ris ·
+session_01Tu38bt5bWG7c1Hs9RTfd8N · session_01Tu38bssSmQr9FfPopRmFM4 · session_01Tu38bqA3pTbi3jZwtwgDGD ·
+session_01ACWn4M8mrrgueVUqTY8BeS · session_01Rvy2RKaeWDeTh4hiBTJ9uA · session_01VhMsfM65NGUPUSVveTBRsy ·
+session_0129XqdHjTWGbDt8wXJNQZ28 · session_017NeDqzz22sEhW4B7DaWs4F · session_019nJtjHSo597KzSMShuGT4b ·
+session_01WJNV65agdRLKNGbDCqmye6 · session_01Tu38bsz6NFQe2UqfD9B6TG
+**Борг перенесено** у «📋 Черга рішень власника» (session_01Tu38brPmLjQhFxESGhma6p).
+**Скасовано після перевірки змісту:** злиття wikigpt→wikisearchgpt (різний функціонал: AI-відповідь через OpenAI vs посилання на Custom GPT) і архів Ai-Marketplace (2 відкриті PR, #2 від 2026-12-05) — чекають рішення власника.

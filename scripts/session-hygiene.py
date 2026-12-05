@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 """Звіт кандидатів на архівацію сесій (read-only).
 
-Вхід: JSON виводу list_sessions (файл аргументом або stdin). Нічого не архівує.
+Вхід: JSON сторінок list_sessions (файли аргументами по порядку, або stdin). Нічого не архівує.
 Кандидат: не ARCHIVED, bucket COMPLETED, без needs_action.
 Борг: bucket BLOCKED з needs_action -> перелік для «Черги рішень власника».
 """
 import json, sys
 
 def main() -> int:
-    raw = open(sys.argv[1]).read() if len(sys.argv) > 1 else sys.stdin.read()
-    data = json.loads(raw)
-    rows = data.get("ccr", data).get("data", [])
+    raws = [open(f).read() for f in sys.argv[1:]] or [sys.stdin.read()]
+    rows, more = [], False
+    for raw in raws:
+        page = json.loads(raw)
+        page = page.get("ccr", page)
+        rows += page.get("data", [])
+        more = bool(page.get("has_more"))  # стан ОСТАННЬОЇ сторінки
+    if more:
+        print("УВАГА: has_more=true — список неповний, додайте наступні сторінки")
     cand, debt = [], []
     for s in rows:
         if s.get("session_status") == "SESSION_STATUS_ARCHIVED":
