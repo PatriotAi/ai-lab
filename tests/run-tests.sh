@@ -3441,6 +3441,94 @@ got=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['repos'])" 
   || bad "run.sh: лише свіжі репо з переліку" "['x'] + «не оновився: y»" "$got · ${out:0:200}"
 
 echo ""
+echo "════════ 35. Історія з git: build-history.py (2026-12-05) ════════"
+# Продукт не несе історії розробки, а історію тримаємо в git і docs/history/
+# (docs/history/README.md). Знімок генерується з git; --check ловить ручну правку.
+BH="python3 $REPO/scripts/build-history.py"
+HT="$TMPROOT/history"; mkdir -p "$HT"; H="$HT/r"
+git init -q -b main "$H"; git -C "$H" config user.email t@example.com; git -C "$H" config user.name Tester
+git -C "$H" config commit.gpgsign false
+hc() { mkdir -p "$(dirname "$H/$1")"; echo "$RANDOM" > "$H/$1"; git -C "$H" add -A; git -C "$H" commit -q -m "$2"; }
+hm() { # hm <гілка> <файл> <повідомлення злиття>
+  git -C "$H" checkout -q -b "$1"; hc "$2" "зміна в $1"; git -C "$H" checkout -q main
+  git -C "$H" merge -q --no-ff "$1" -m "$3"; }
+hc a.txt "Початковий коміт"
+hm f1 app/x.txt "Merge PR #1: перша функція"
+hm f2 b.txt "$(printf 'Merge pull request #2 from o/f2\n\nДруга функція з тіла')"
+hm f3 app/y.txt "Третя функція (#3)"
+out=$($BH --repo "$H" --repo-label o/r --ref main --out "$HT/h.md" --title "Тест" 2>&1); rc=$?
+check "build-history: знімок записано" "0" "$rc"
+got=$(grep -c -E '^- .* · (PR #1 · перша функція|PR #2 · Друга функція з тіла|PR #3 · Третя функція|прямий коміт · Початковий коміт) · ' "$HT/h.md")
+check "build-history: три формати злиття + прямий коміт розібрано" "4" "$got"
+rc=$($BH --repo "$H" --check "$HT/h.md" >/dev/null 2>&1; echo $?)
+check "build-history --check: чистий знімок мовчить (0)" "0" "$rc"
+# Новіше злиття НЕ робить датований знімок зламаним — штамп фіксує коміт
+hm f4 c.txt "Merge PR #4: пізніша"
+rc=$($BH --repo "$H" --check "$HT/h.md" >/dev/null 2>&1; echo $?)
+check "build-history --check: новіше злиття не ламає датований знімок" "0" "$rc"
+# Зламаний стан: підмінений рядок і видалений рядок мусять ловитись
+sed 's/перша функція/ПІДМІНА/' "$HT/h.md" > "$HT/bad1.md"
+rc=$($BH --repo "$H" --check "$HT/bad1.md" >/dev/null 2>&1; echo $?)
+check "build-history --check: підмінений рядок → 1" "1" "$rc"
+grep -v 'PR #2' "$HT/h.md" > "$HT/bad2.md"
+rc=$($BH --repo "$H" --check "$HT/bad2.md" >/dev/null 2>&1; echo $?)
+check "build-history --check: пропущений рядок → 1" "1" "$rc"
+# --path: лише зміни, що зачепили теку застосунку
+$BH --repo "$H" --repo-label o/r --ref main --path app --out "$HT/app.md" --title "Застосунок" >/dev/null 2>&1
+got=$(grep -c '^- ' "$HT/app.md"); check "build-history --path: лише зміни теки (PR #1, #3)" "2" "$got"
+# Обрізаний клон: не «пройдено», а «не ганялось» (2), і неповний знімок не пишеться
+git clone -q --depth 1 "file://$H" "$HT/shallow" 2>/dev/null
+rc=$($BH --repo "$HT/shallow" --check "$HT/h.md" >/dev/null 2>&1; echo $?)
+check "build-history --check: обрізаний клон → 2 (не ганялось)" "2" "$rc"
+rc=$($BH --repo "$HT/shallow" --out "$HT/sh.md" >/dev/null 2>&1; echo $?)
+[[ "$rc" == 2 && ! -e "$HT/sh.md" ]] && ok "build-history: в обрізаному клоні неповний знімок не пишеться" \
+  || bad "build-history: відмова в обрізаному клоні" "код 2, файлу нема" "код $rc"
+# Знахідки рев'ю 2026-12-05 — кожна падала на першій версії скрипта:
+# (а) довжина короткого хешу залежить від core.abbrev → знімок не має від неї залежати
+git -C "$H" config core.abbrev 12
+rc=$($BH --repo "$H" --check "$HT/h.md" >/dev/null 2>&1; echo $?)
+git -C "$H" config --unset core.abbrev
+check "build-history --check: інший core.abbrev не ламає знімок" "0" "$rc"
+# (б) --path рахується від кореня репо, а не від теки, з якої запустили
+mkdir -p "$H/app/sub"; got=$(cd "$H/app/sub" && $BH --check "$HT/app.md" >/dev/null 2>&1; echo $?)
+check "build-history --check: --path з підтеки збігається з коренем" "0" "$got"
+# (в) збій git — «не ганялось» (2), а не «розбіжність» (1)
+rc=$($BH --repo "$HT/немає" --check "$HT/h.md" >/dev/null 2>&1; echo $?)
+check "build-history: не git-репо → 2" "2" "$rc"
+rc=$($BH --repo "$H" --ref немає-такого --out "$HT/x.md" >/dev/null 2>&1; echo $?)
+check "build-history: невідомий ref → 2" "2" "$rc"
+# (г) значення, яких штамп не прочитає, відхиляються до запису
+rc=$($BH --repo "$H" --path "a b" --out "$HT/sp.md" >/dev/null 2>&1; echo $?)
+[[ "$rc" == 2 && ! -e "$HT/sp.md" ]] && ok "build-history: шлях із пробілом відхилено до запису" \
+  || bad "build-history: шлях із пробілом" "код 2, файлу нема" "код $rc"
+rc=$($BH --repo "$H" --title 'x --> y' --out "$HT/tt.md" >/dev/null 2>&1; echo $?)
+check "build-history: «-->» у назві відхилено" "2" "$rc"
+# (ґ) коміт із датою раніше за попередній не дублює заголовок місяця
+git -C "$H" checkout -q main; echo z > "$H/z.txt"; git -C "$H" add -A
+GIT_COMMITTER_DATE="2001-01-15T12:00:00" git -C "$H" commit -q -m "старий годинник"
+echo w > "$H/w.txt"; git -C "$H" add -A; git -C "$H" commit -q -m "свіжий"
+$BH --repo "$H" --ref main --out "$HT/skew.md" --title "Годинник" >/dev/null 2>&1
+got=$(grep '^## ' "$HT/skew.md" | sort | uniq -d | wc -l | tr -d ' ')
+check "build-history: зсув дати не дублює заголовок місяця" "0" "$got"
+# (д) мітка репо типово з origin, а не з імені теки
+git -C "$H" remote add origin https://github.com/Own/Repo-X.git
+$BH --repo "$H" --ref main --out "$HT/lbl.md" --title "Мітка" >/dev/null 2>&1
+grep -q 'repo=Own/Repo-X ' "$HT/lbl.md" && ok "build-history: мітка репо з origin (Own/Repo-X)" \
+  || bad "build-history: мітка репо з origin" "repo=Own/Repo-X" "$(grep -o 'repo=[^ ]*' "$HT/lbl.md")"
+printf '# без штампу\n' > "$HT/nostamp.md"
+rc=$($BH --repo "$H" --check "$HT/nostamp.md" >/dev/null 2>&1; echo $?)
+check "build-history --check: файл без штампу → 2" "2" "$rc"
+# Справжні знімки репо: ai-lab і mobile-agent звіряються з цим клоном
+if [[ "$(git -C "$REPO" rev-parse --is-shallow-repository)" == true ]]; then
+  skip "build-history: docs/history/{lab,apps/mobile-agent}.md проти git" "клон обрізаний (shallow) — потрібен git fetch --unshallow"
+else
+  for f in docs/history/lab.md docs/history/apps/mobile-agent.md; do
+    rc=$(cd "$REPO" && $BH --check "$f" >/dev/null 2>&1; echo $?)
+    check "build-history --check: $f збігається з git" "0" "$rc"
+  done
+fi
+
+echo ""
 echo "════════ ПІДСУМОК ════════"
 printf "  пройдено: %d · впало: %d · НЕ ГАНЯЛОСЬ: %d\n" "$PASS" "$FAIL" "$SKIP"
 if (( SKIP > 0 )); then

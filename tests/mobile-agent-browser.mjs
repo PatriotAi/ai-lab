@@ -15,7 +15,8 @@ import { fileURLToPath } from "node:url";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(REPO, "projects", "mobile-agent", "dist", "mobile-agent.html");
-const SHOTS = join(REPO, "projects", "mobile-agent", "dist", "screenshots");
+// Поза dist/: dist — це сам продукт, вихід тестів туди не кладемо (docs/history/README.md).
+const SHOTS = join(REPO, "projects", "mobile-agent", "test-output", "screenshots");
 
 let pw = null;
 for (const path of ["playwright", "/opt/node22/lib/node_modules/playwright/index.js"]) {
@@ -598,7 +599,7 @@ try {
 
   mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: join(SHOTS, "pixel7-offline.png"), fullPage: false });
-  ok("знімок екрана збережено (dist/screenshots/pixel7-offline.png)");
+  ok("знімок екрана збережено (test-output/screenshots/pixel7-offline.png)");
 
   // Мережеві відмови під час офлайн-частини — очікувані (проба sw.js і version.json
   // не мають мережі й обробляються застосунком). Усе інше — справжня помилка.
