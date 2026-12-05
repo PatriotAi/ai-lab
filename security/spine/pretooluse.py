@@ -40,6 +40,7 @@ sys.path.insert(0, str(HERE))
 
 from classify import classify, load_policy, repo_root  # noqa: E402
 import explain  # noqa: E402
+import connector_scope  # noqa: E402
 
 ROOT = repo_root()
 AUDIT = ROOT / "security" / "audit" / "decisions.jsonl"
@@ -151,6 +152,16 @@ def main() -> int:
         ))
         return 0
 
+    # Дозвіл конекторів під завдання (`[mcp.scope]`, рішення власника 2026-12-04): поки
+    # лише журнал і попередження — рішення гейта нижче цим НЕ змінюється. Поломка модуля
+    # не має ламати гейт: тоді просто без перевірки обсягу.
+    try:
+        hit = connector_scope.check(tool_name, policy, ROOT)
+    except Exception:                  # noqa: BLE001
+        hit = None
+    if hit:
+        record({"tool": tool_name, "level": verdict.level, "decision": hit[0], "reason": hit[1][:300]})
+
     behaviour = policy.get("behaviour", {})
     action = behaviour.get("on_R4", "deny") if verdict.level == "R4" else "allow"
 
@@ -215,7 +226,11 @@ def main() -> int:
               "(не блокується за рішенням власника)", file=sys.stderr)
 
     if action == "allow":
-        # Тиша = не втручаємось. Жодного зайвого токена в контекст.
+        # Тиша = не втручаємось. Жодного зайвого токена в контекст. Виняток — попередження
+        # про неоголошений конектор: stderr міст хуку глушить (рев'ю #172), тож — у stdout
+        # як `systemMessage` (видно людині), без `permissionDecision`: рішення не змінюється.
+        if hit and hit[0] == "scope-warn":
+            print(json.dumps({"systemMessage": hit[1]}, ensure_ascii=False))
         return 0
 
     message = explain.render(verdict, tool_name, action)
