@@ -3188,6 +3188,10 @@ ar_out=$(python3 "$REPO/tests/archive-ready-canary.py" 2>&1); ar_rc=$?
 [[ $ar_rc -eq 0 && "$ar_out" == *"archive-ready: 35/35"* ]] \
   && ok "check-archive-ready: чистий пакет — ГОТОВА; кожна з умов A1–A9 і 26 форм (зокрема 16 з рев'ю #155) — НЕ ГОТОВА; --append у таблицю активних згод; поганий вхід — 2" \
   || bad "check-archive-ready канарки" "код 0, 35/35" "код $ar_rc · ${ar_out:0:300}"
+sh_out=$(python3 "$REPO/tests/session-hygiene-canary.py" 2>&1); sh_rc=$?
+[[ $sh_rc -eq 0 && "$sh_out" == *"session-hygiene: 7/7"* ]] \
+  && ok "session-hygiene: COMPLETED — кандидат; BLOCKED+needs — борг; ARCHIVED і REVIEW_READY — поза списками; has_more — попередження; сторінки склеюються" \
+  || bad "session-hygiene канарки" "код 0, 7/7" "код $sh_rc · ${sh_out:0:300}"
 rc_out=$(python3 "$REPO/tests/reply-check-canary.py" 2>&1); rc_rc=$?
 [[ $rc_rc -eq 0 && "$rc_out" == *"reply-check: 27/27"* ]] \
   && ok "reply-check: чиста відповідь, шаблони й логи — 0; блок згоди без «- » (зокрема text/markdown/~~~) і без «Що потрібно від вас» — 1; лише останнє повідомлення, isMeta/isSidechain, захист від циклу" \
