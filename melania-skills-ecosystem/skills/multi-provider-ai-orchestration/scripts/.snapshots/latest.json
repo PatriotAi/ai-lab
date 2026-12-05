@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-11-21T10:03:11.881937+00:00",
-  "md5": "4cb19d4cb8f2180ef7c7815c73f150bd",
-  "total_lines": 340,
+  "timestamp": "2026-12-05T10:57:46.987536+00:00",
+  "md5": "a269d96805413d74ec04d9f63d320df4",
+  "total_lines": 381,
   "headings": [
     "## 🛡️ Протокол Збереження Перед Оновленням (ОБОВ'ЯЗКОВО)",
     "## Core Rule",
@@ -9,6 +9,7 @@
     "## Pattern 1 — Provider Chain з мульти-ключем",
     "## Pattern 2 — Failover з rate-limit детекцією",
     "## Pattern 2b — Резервний контур: черга + повтори + cooldown",
+    "## Pattern 2c — Три рівні збою, кінцеві стани, квота й приватність",
     "## Pattern 3 — Task-based routing",
     "## Pattern 4 — Group Orchestration (кілька моделей разом)",
     "## Pattern 5 — User-Extensible Providers (як \"знання\" в GPT)",
@@ -33,6 +34,7 @@
     "Pattern 1",
     "Pattern 2",
     "Pattern 2b",
+    "Pattern 2c",
     "Pattern 3",
     "Pattern 4",
     "Pattern 5",
