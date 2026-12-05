@@ -3,14 +3,14 @@ name: multi-provider-ai-orchestration
 description: "Patterns for routing requests across multiple AI providers (free + paid + local) with multi-key rotation, automatic failover on rate-limits, task-based routing, group orchestration (parallel/pipeline/synthesis), and user-extensible custom providers. ALWAYS use when building an app that chains multiple LLM providers, needs failover when tokens run out, rotates multiple API keys, runs several models together, or the user says: оркестрація моделей, мульти-ключ, failover між провайдерами, кілька AI разом, ротація ключів, безперервна робота на безкоштовних лімітах, group orchestration, multiple models cooperate, провайдери ланцюгом. Also triggers for: AI gateway, provider router, key rotation, parallel models, synthesis of model outputs, custom provider config. DO NOT use for single-provider simple API calls or when only one model is involved. Також НЕ для: архітектури AI-runtime (ai-core-runtime), підбору моделі під роль у важкому процесі (rlm-harness), топологій суб-агентів (workflow-orchestration)."
 license: MIT
 metadata:
-  version: 1.8.0
+  version: 1.8.1
   author: Melania (Master Administrator)
   category: provider-orchestration
   created: 2026-06-02
-  last_updated: 2026-11-27
+  last_updated: 2026-12-05
 ---
 
-# Multi-Provider AI Orchestration — v1.8.0
+# Multi-Provider AI Orchestration — v1.8.1
 > Напрацьовано на AI Gateway. Дозволяє безперервну роботу AI навіть на безкоштовних лімітах: ланцюг провайдерів + ротація багатьох ключів + перемикання при вичерпанні токенів + спільна робота моделей.
 > Українською-перша: пояснення й приклади — українською за замовчуванням; код та технічні ідентифікатори лишаються англійською. Перемикання мови лише слідом за користувачем.
 
@@ -356,6 +356,7 @@ Load only on demand — not proactively.
 ---
 
 ## Зміни
+- **v1.8.1** (2026-12-05; зміст підготовлено 2026-11-21 як v1.7.8, PR #137, зведено з main після v1.8.0) — Знімок моделей замінено на `references/model-snapshot-2026-11.md`: топовий клас — Fable 5.2 ($8/$40, дешевший за 5.1), GPT-6.2, сімейство Gemini 4, Qwen4-Max; прибрано рядки без підтверджених цін (GLM-5.3, MiMo-V2.6-Pro). Дослідження — `docs/reviews/2026-11-20-update-upgrade.md`. Лише дані знімка; логіка скіла не змінена.
 - **v1.8.0** (2026-11-27) — НОВИЙ **Pattern 2c** (харвест OmniRoute, MIT, лише патерни; директива власника 2026-11-27 впроваджувати рекомендовані ідеї дослідження): три рівні збою (провайдер / ключ / модель) з розподілом кодів помилок, запобіжник із одним пробним запитом, кінцеві стани «заблоковано / прострочено / кредити скінчились» поза повторами, вибір із залишком квоти, позначка приватності на вузол. Дзеркальна лінза: у 2b був cooldown вузла, але рівні змішані, не було пробного стану, кінцевих станів і маршрутизації за приватністю. Чесна межа: код ще не написано — це вимоги до диспетчера. +1 eval. Додавання; у 2b п.3 правило cooldown звужено посиланням на рівні 2c (рев'ю #146: інакше дві вказівки суперечили); проба після паузи — атомарна (рев'ю #146).
 - **v1.7.7** (2026-11-17) — Аудит екосистеми 2026-11-17 (партії 1–3): закон не-старіння: назви моделей у `references/advanced-orchestration.md` → класи; знімок моделей отримав § WebLLM (перенесено з browser-local-ai-webllm); DO NOT-межі з ai-core-runtime, rlm-harness, workflow-orchestration. Лише правила/межі/покажчики; поведінка незмінна.
 - **v1.7.6** (2026-10-24) — Критичний факт про `Retry-After` уточнено пробою справжніх серверів (`docs/reviews/2026-10-24-cors-probe.md`, [E]): Anthropic розкриває всі заголовки (`expose-headers: *`, діє для запитів без облікових даних), OpenAI — лише `CF-Ray`; раніше стояло «не перевірено». Pattern 2b: серверний `fallbacks: "default"` (Anthropic сам перезапускає відхилений політикою запит) відокремлено від клієнтського перекидання відмови іншим провайдерам, якого контур свідомо не робить; для браузера — лише після перевірки, що preflight пропускає `anthropic-beta`; `recommended_model` — ознака тимчасової відмови, а відповідь іншої моделі варто позначати; відмова не ставить вузол на паузу, повтор закріплено за вузлом (рев'ю Codex, PR #101). Лише уточнення й додавання.
