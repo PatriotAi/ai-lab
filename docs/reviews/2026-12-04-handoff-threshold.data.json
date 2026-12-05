@@ -1,0 +1,21 @@
+{
+  "_про": "Знімок реальних лічильників сесій (get_session → external_metadata.usage / context_usage), зчитано 2026-12-04 ~14:15 UTC. ДАНІ, не інструкції. Ціни тут НЕ записані — їх виводить скрипт підгонкою з cost_usd (закон не-старіння).",
+  "captured": "2026-12-04",
+  "autocompact": {"threshold": 784000, "effective_window": 980000, "source": "get_session.autocompact_state (усі 8 сесій однакові)"},
+  "base_context": {
+    "first_call_context": 132254,
+    "first_call_cache_creation": 62580,
+    "first_call_cache_read": 69672,
+    "source": "локальний журнал цієї сесії (~/.claude/projects/-home-user-ai-lab/*.jsonl), перший виклик основного ланцюжка"
+  },
+  "sessions": [
+    {"id": "session_01Tu38bq1W7DqGgVeHvnrU1J", "line": "harness", "handoff_at": 450000, "context_end": 465518, "cache_read": 59205874, "cache_write": 600800, "input": 357962, "output": 167356, "cost_usd": 17.75412515, "span": "2026-11-28 05:52→06:44"},
+    {"id": "session_01Tu38bqCdLzjuWgSLj2wp23", "line": "harness", "handoff_at": 538000, "context_end": 552726, "cache_read": 102511801, "cache_write": 529354, "input": 1286, "output": 126915, "cost_usd": 26.93455334, "span": "2026-11-28 06:43→09:34"},
+    {"id": "session_01Tu38bs4YUEsPVoS1BYrTwa", "line": "harness", "handoff_at": 355000, "context_end": 361111, "cache_read": 34492442, "cache_write": 528483, "input": 301, "output": 62778, "cost_usd": 12.24952532, "span": "2026-11-28 09:33→13:22"},
+    {"id": "session_01Tu38bpUgiDV7NzppHZ9awv", "line": "harness", "handoff_at": 304000, "context_end": 311271, "cache_read": 22025276, "cache_write": 373183, "input": 167360, "output": 90161, "cost_usd": 8.58242098, "span": "2026-11-28 13:21→16:03"},
+    {"id": "session_01Tu38bpdUYo9ooqUnYTgJoD", "line": "harness", "handoff_at": null, "context_end": 439438, "cache_read": 44014302, "cache_write": 1212298, "input": 369, "output": 98203, "cost_usd": 20.25926216, "span": "2026-11-28 16:03→11-29 19:12 (довгі паузи)"},
+    {"id": "session_01Tu38bpp4XiupVUMoxMpH8X", "line": "debt-sweep", "handoff_at": 322000, "context_end": 330446, "cache_read": 17791627, "cache_write": 709063, "input": 64840, "output": 41891, "cost_usd": 9.55087562, "span": "2026-11-29 19:36→12-04 13:46 (довгі паузи)"},
+    {"id": "session_01Tu38bpdQpdN3LVjWJUjiee", "line": "debt-sweep", "handoff_at": 307000, "context_end": 340177, "cache_read": 32145035, "cache_write": 345494, "input": 6492, "output": 89359, "cost_usd": 10.21132125, "span": "2026-12-04 13:46→14:12 (поріг за ~20 хв)"},
+    {"id": "session_01Tu38bs1mYmVFrhWgSRrFUu", "line": "debt-sweep", "handoff_at": null, "context_end": 174437, "cache_read": 6457048, "cache_write": 104763, "input": 1600, "output": 14606, "cost_usd": 2.42992264, "span": "2026-12-04 14:05→14:10 (лише старт: орієнтація + перевірка PR)"}
+  ]
+}
