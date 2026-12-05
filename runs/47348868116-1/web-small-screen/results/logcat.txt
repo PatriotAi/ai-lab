@@ -1,0 +1,7 @@
+--------- beginning of kernel
+12-04 13:59:53.437 I/logd    (    0): logdr: UID=2000 GID=2000 PID=3269 b tail=0 logMask=99 pid=0 start=0ns deadline=0ns
+--------- beginning of main
+12-04 13:59:53.276 I/SoundTriggerMiddlewareLogging(  479): listModules[this=com.android.server.soundtrigger_middleware.SoundTriggerMiddlewareImpl@731a5c, client=android.media.permission.Identity{uid: 10119, pid: 1659, packageName: com.google.android.googlequicksearchbox, attributionTag: null}]() -> [ android.media.soundtrigger_middleware.SoundTriggerModuleDescriptor{handle: 0, properties: android.media.soundtrigger.Properties{implementor: The Android Open Source Project, description: The Andtoid Studio Emulator Soundtrigger no-op implementation, version: 254868980, uuid: 04030201-0605-0807-0a09-72616e636875, supportedModelArch: , maxSoundModels: 42, maxKeyPhrases: 4242, maxUsers: 7, recognitionModes: 9, captureTransition: false, maxBufferMs: 0, concurrentCapture: false, triggerInEvent: true, powerConsumptionMw: 42, audioCapabilities: 0}} ]
+--------- beginning of system
+12-04 13:59:53.287 I/SoundTriggerService(  479): getModuleProperties()
+12-04 13:59:53.298 I/adbd    (  382): adbd restarting as root
