@@ -98,6 +98,32 @@ const iconDataUri = (size) => "data:image/png;base64," + encodePng(size, iconPix
  * Чиста збірка: читає джерела, повертає готовий HTML. Нічого не пише на диск —
  * тому тест може порівняти результат із тим, що лежить у dist/ (перевірка синхронності).
  */
+/**
+ * Готовий застосунок — результат, а не журнал розробки (рішення власника 2026-12-05):
+ * коментарі з історією рішень, рев'ю й номерами PR живуть у джерелах і в git, а в
+ * зібраний файл не потрапляють. Прибираються лише ЦІЛІ рядки-коментарі (`// …`) і
+ * блоки, що починаються з рядка (`/* … *\/`): коментар у кінці рядка коду не
+ * чіпається — там може бути рядок із `//` (URL).
+ */
+export function stripDevComments(text) {
+  const out = [];
+  let inBlock = false;
+  for (const line of text.split("\n")) {
+    const s = line.trim();
+    if (inBlock) {
+      if (s.includes("*/")) inBlock = false;
+      continue;
+    }
+    if (s.startsWith("/*")) {
+      if (!s.includes("*/")) inBlock = true;
+      continue;
+    }
+    if (s.startsWith("//")) continue;
+    out.push(line);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
 export function buildHtml() {
 const core = readFileSync(join(SRC, "core.js"), "utf8");
 const version = (core.match(/export const APP_VERSION\s*=\s*"([^"]+)"/) || [])[1];
@@ -125,17 +151,18 @@ const manifest = {
 const manifestUri =
   "data:application/manifest+json;base64," + Buffer.from(JSON.stringify(manifest), "utf8").toString("base64");
 
-const inlineCore = core.replace(/^export /gm, "");
+const inlineCore = stripDevComments(core.replace(/^export /gm, ""));
 const html = readFileSync(join(SRC, "app.html"), "utf8")
   .replace("__CORE__", () => inlineCore.trimEnd())
   .replace(/__MANIFEST_DATA_URI__/g, () => manifestUri)
   .replace(/__ICON192_DATA_URI__/g, () => icon192)
   .replace(/__VERSION__/g, () => version);
+const product = stripDevComments(html);
 
 for (const left of html.match(/__[A-Z0-9_]+__/g) || []) {
   throw new Error(`build: незаповнений маркер ${left}`);
 }
-  return { html, version, manifest, manifestUri, icon192, icon512, sw: swSource(version) };
+  return { html: product, version, manifest, manifestUri, icon192, icon512, sw: swSource(version) };
 }
 
 /**
@@ -174,7 +201,7 @@ function main() {
   writeFileSync(DIST_FILE, html);
   writeFileSync(SW_FILE, sw);
   const versionJson = JSON.stringify(
-    { version, notes: "Локальна модель: WebLLM 0.2.87 (з Gemma 4 E2B); на телефонах без shader-f16 — варіанти q4f32.", updated: "2026-11-07" },
+    { version, notes: "Локальна модель тепер працює й на телефонах зі слабшим відеочипом.", updated: "2026-11-07" },
     null,
     2,
   ) + "\n";
