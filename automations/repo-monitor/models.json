@@ -5,7 +5,7 @@
  "class_order": ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-1"],
  "roles": {
   "home": {"class": "швидкий дешевий", "model": "claude-haiku-5-5", "agent": "haiku", "effort": "low",
-           "why": "лише клонує канон і запускає робочу сесію; контекст постійної сесії читається щоранку — найдешевший клас"},
+           "why": "стартер: свіжа сесія запланованого завдання щоранку лише клонує канон і запускає робочу сесію — найдешевший клас; модель задана в самому завданні (update_trigger)"},
   "worker": {"class": "дешевий reasoning", "model": "claude-sonnet-5-5", "agent": "sonnet", "effort": "medium",
              "why": "багатокрокова механіка зі скриптами; на цьому класі виміряно 2 успішні прогони (2026-11-02)"},
   "diagnosis": {"class": "сильний код-генератор", "model": "claude-opus-5-5", "agent": "opus", "effort": "high",
