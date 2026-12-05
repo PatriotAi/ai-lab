@@ -1487,6 +1487,10 @@ python3 "$SCAN" --validate >/dev/null 2>&1
 check "capability-scan: самотест" "0" "$?"
 python3 "$REPO/scripts/token-ledger.py" --validate >/dev/null 2>&1
 check "token-ledger: самотест" "0" "$?"
+python3 "$REPO/scripts/handoff-threshold-sim.py" --validate >/dev/null 2>&1
+check "handoff-threshold-sim: самотест (вкл. зламану модель)" "0" "$?"
+python3 "$REPO/scripts/startup-weight.py" --validate >/dev/null 2>&1
+check "startup-weight: самотест (хибні ставки, дублі журналу)" "0" "$?"
 
 python3 "$REPO/scripts/native-instructions.py" --validate >/dev/null 2>&1
 check "native-instructions: самотест" "0" "$?"
@@ -2935,7 +2939,7 @@ git -C "$SH" init -q -b main 2>/dev/null; git -C "$SH" -c user.email=t@e -c user
 CLAUDE_CODE_REMOTE_SESSION_ID=cse_TESTsession0001 python3 "$REPO/scripts/session-handoff.py" pack --trigger wave --topic Тест-t --repo "$SH" >/dev/null
 sh_pack=$(ls "$SH"/docs/continuation/*.md 2>/dev/null | head -1)
 python3 "$REPO/scripts/session-handoff.py" validate "$sh_pack" >/dev/null; sh_v_skel=$?
-sed 's/<!-- ДОПИСУЄ МОДЕЛЬ[^>]*-->/заповнено/' "$sh_pack" > "$SH/full.md"
+sed 's/<!-- ДОПИСУЄ МОДЕЛЬ[^>]*-->/заповнено/' "$sh_pack" | sed '/^## Вхідні матеріали/{n;s/^заповнено$/- немає/}' > "$SH/full.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/full.md" >/dev/null; sh_v_full=$?
 grep -v '^Попередня сесія:' "$SH/full.md" > "$SH/noid.md"
 sh_noid=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/noid.md"); sh_v_noid=$?
@@ -2944,6 +2948,56 @@ python3 "$REPO/scripts/session-handoff.py" validate "$REPO/docs/continuation/202
 [[ $sh_v_skel -eq 1 && $sh_v_full -eq 0 && $sh_v_noid -eq 1 && "$sh_noid" == *"id попередньої сесії"* && $sh_v_real -eq 0 && "$sh_same" -ge 1 ]] \
   && ok "session-handoff: недописаний скелет і пакет без id старої сесії — провал; повний і реальний пакет — проходять" \
   || bad "session-handoff validate" "skel=1 full=0 noid=1 real=0" "skel=$sh_v_skel full=$sh_v_full noid=$sh_v_noid real=$sh_v_real same=$sh_same"
+# Формат 2 (рішення власника 2026-12-04): розділ «Вхідні матеріали» — інцидент QPTE (завантажений
+# файл і чернетки скретчпаду не дожили до нової сесії). Зламані стани: розділ прибрано; пункт без
+# місця збереження; позначку формату стерто в пакеті нової дати — validate падає.
+grep -q '^## Вхідні матеріали' "$sh_pack"; in_skel=$?
+grep -v '^## Вхідні матеріали' "$SH/full.md" > "$SH/nosec.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/nosec.md" >/dev/null; in_nosec=$?
+sed 's/^- немає$/- QPTE — суть: 4 тези економії\n- чернетка — `docs\/x.md`\n- просто файл/' "$SH/full.md" | sed 's/\\n/\n/g' > "$SH/nowhere.md"
+in_nowhere=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/nowhere.md"); in_nowhere_rc=$?
+sed 's/^- немає$/- QPTE — суть: 4 тези економії/' "$SH/full.md" > "$SH/where.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/where.md" >/dev/null; in_where=$?
+grep -v -e '^Формат пакета' -e '^- немає$' "$SH/full.md" > "$SH/2026-12-06-nomark.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-06-nomark.md" >/dev/null; in_nomark=$?
+[[ $in_skel -eq 0 && $in_nosec -eq 1 && $in_nowhere_rc -eq 1 && "$in_nowhere" == *"просто файл"* && "$in_nowhere" != *"QPTE"* && $in_where -eq 0 && $in_nomark -eq 1 ]] \
+  && ok "session-handoff: «Вхідні матеріали» — у скелеті; без розділу, пункт без місця, стерта позначка — провал; «суть:»/шлях — проходять" \
+  || bad "session-handoff вхідні матеріали" "skel=0 nosec=1 nowhere=1 where=0 nomark=1" "skel=$in_skel nosec=$in_nosec nowhere=$in_nowhere_rc where=$in_where nomark=$in_nomark"
+# Шлях вхідного матеріалу мусить існувати в репо пакета (рев'ю #167): неіснуючий файл — провал,
+# наявний — проходить; назва гілки без розширення не перевіряється.
+mkdir -p "$SH/ip/docs/continuation" "$SH/ip/docs/reviews"; : > "$SH/ip/docs/reviews/real.md"
+git -C "$SH/ip" init -q && git -C "$SH/ip" add docs/reviews/real.md \
+  && git -C "$SH/ip" -c user.name=t -c user.email=t@t commit -qm t
+sed 's/^- немає$/- звіт — `docs\/reviews\/real.md`, гілка `claude\/x-y`/' "$SH/full.md" > "$SH/ip/docs/continuation/ok.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/ok.md" >/dev/null; ip_ok=$?
+sed 's/^- немає$/- звіт — `docs\/does-not-exist.md`/' "$SH/full.md" > "$SH/ip/docs/continuation/miss.md"
+ip_miss=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/miss.md"); ip_miss_rc=$?
+# Файл лише на диску (не відстежується) або зі змінами поза комітом — провал (рев'ю #167, раунд 2).
+: > "$SH/ip/docs/reviews/untracked.md"
+sed 's/^- немає$/- звіт — `docs\/reviews\/untracked.md`/' "$SH/full.md" > "$SH/ip/docs/continuation/untr.md"
+ip_untr=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/untr.md"); ip_untr_rc=$?
+echo змінено >> "$SH/ip/docs/reviews/real.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/ok.md" >/dev/null; ip_dirty_rc=$?
+# «- немає» поруч зі справжнім пунктом — провал (рев'ю #167, раунд 3).
+sed 's/^- немає$/- немає\n- суть: важливий висновок/' "$SH/full.md" > "$SH/ip/docs/continuation/both.md"
+ip_both=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/both.md"); ip_both_rc=$?
+[[ $ip_ok -eq 0 && $ip_miss_rc -eq 1 && "$ip_miss" == *"does-not-exist"* && $ip_untr_rc -eq 1 \
+   && $ip_both_rc -eq 1 && "$ip_both" == *"поруч з іншими"* \
+   && "$ip_untr" == *"не закомічено"* && $ip_dirty_rc -eq 1 ]] \
+  && ok "session-handoff: шлях вхідного матеріалу — у репо й закомічений (нема, лише на диску, змінений, «немає» поруч із пунктом — провал; гілка — не чіпаємо)" \
+  || bad "session-handoff шлях матеріалу" "ok=0 miss=1 untr=1 dirty=1 both=1" "ok=$ip_ok miss=$ip_miss_rc untr=$ip_untr_rc dirty=$ip_dirty_rc both=$ip_both_rc"
+# Назви сесій (рішення власника 2026-12-04): лінія — «X (N)», суб-сесія — «Sub від 'X'».
+# Зламані стани: номер не росте / дублюється «(2) (2)»; порожня батьківська — помилка, не «Sub від ''».
+t1=$(python3 "$REPO/scripts/session-handoff.py" title --next "оновлення PatriotAi/Ai Lab")
+t2=$(python3 "$REPO/scripts/session-handoff.py" title --next "оновлення PatriotAi/Ai Lab (9)")
+t3=$(python3 "$REPO/scripts/session-handoff.py" title --sub "дослідження для Ai Harness")
+t4=$(python3 "$REPO/scripts/session-handoff.py" title --next "Sub від 'X'")
+python3 "$REPO/scripts/session-handoff.py" title --sub "  " >/dev/null 2>&1; t5=$?
+t6=$(python3 "$REPO/scripts/session-handoff.py" title --sub "Sub від 'X' (2)")
+t7=$(python3 "$REPO/scripts/session-handoff.py" title --sub "Sub-2 від 'Y'")
+[[ "$t1" == "оновлення PatriotAi/Ai Lab (2)" && "$t2" == "оновлення PatriotAi/Ai Lab (10)" && "$t3" == "Sub від 'дослідження для Ai Harness'" && "$t4" == "Sub від 'X' (2)" && $t5 -eq 2 && "$t6" == "Sub-2 від 'Sub від 'X' (2)'" && "$t7" == "Sub-3 від 'Sub-2 від 'Y''" ]] \
+  && ok "session-handoff title: лінія «X (N)» (номер росте, без дублю), суб-сесія «Sub від 'X'», рівні Sub-2/Sub-3, порожня — помилка" \
+  || bad "session-handoff title" "(2) / (10) / Sub від / Sub (2) / rc=2" "$t1 | $t2 | $t3 | $t4 | rc=$t5 | $t6 | $t7"
 # Рев'ю #153: українські теми одного дня не зливаються в один файл; id-заглушка «невідомо» не
 # проходить validate; нові файли рахуються навіть за showUntrackedFiles=no; compact просить підсумок.
 SU="$(mktemp -d "$TMPROOT/su-XXXXXX")"; git -C "$SU" init -q -b main; git -C "$SU" -c user.email=t@e -c user.name=t commit -q --allow-empty -m 0

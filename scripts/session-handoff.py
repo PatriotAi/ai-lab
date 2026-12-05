@@ -12,6 +12,7 @@
   session-handoff.py pack    --trigger context|compact|wave|rules [--topic T] [--repo D] [--hook-input -]
                                                           # пише скелет пакета з живого стану git
   session-handoff.py validate FILE                       # exit 1, якщо пакет неповний
+  session-handoff.py title --next "НАЗВА" | --sub "НАЗВА"  # назва наступної / суб-сесії
 
 Розмір контексту = input + cache_read + cache_creation останньої відповіді основного ланцюжка
 журналу розмови (`transcript_path` із входу хука; інакше — найсвіжіший *.jsonl проєкту). Документація
@@ -40,6 +41,14 @@ REQUIRED = {
     "наступний крок": re.compile(r"^Далі:\s*\S", re.M),
     "ціль": re.compile(r"^Ціль:\s*\S", re.M),
 }
+# Формат 2 (рішення власника 2026-12-04): обов'язковий розділ «Вхідні матеріали» — завантажені
+# файли, чернетки скретчпаду, артефакти. Привід: текст QPTE і чернетки не дожили до нової сесії,
+# бо пакет їх не перелічував. Старі пакети (до дати впровадження, без позначки) лишаються валідними.
+FORMAT_MARK = "Формат пакета: 2"
+INPUTS_SINCE = "2026-12-05"
+INPUTS_HEAD = re.compile(r"^## Вхідні матеріали\s*$", re.M)
+# Кожен пункт мусить казати, ДЕ матеріал тепер: шлях у репо (`…`), посилання або «суть: …».
+INPUT_WHERE = re.compile(r"`[^`]+`|https?://|суть:", re.I)
 
 
 def git(repo: Path, *args: str) -> str:
@@ -201,6 +210,11 @@ def cmd_pack(a, hin) -> int:
     branches = [b for b in git(repo, "branch", "-r", "--no-merged", "origin/main",
                                "--format=%(refname:short)").splitlines() if "/claude/" in b or b.startswith("origin/claude")]
     branches = [safe_ref(b) for b in branches]
+    untracked = [safe_ref(l[3:]) for l in git(repo, "status", "--porcelain", "--untracked-files=all").splitlines()
+                 if l.startswith("??")]
+    untracked_hint = ("- підказка скрипта: незакомічені нові файли в репо — " +
+                      ", ".join(f"`{u}`" for u in untracked[:15]) + " (закоміть потрібні або поясни)\n"
+                      ) if untracked else ""
     t = find_transcript(None, hin)
     used = measure(t) if t else None
     trig = {"context": f"поріг контексту (≈{(used or 0) // 1000} тис. токенів)",
@@ -213,7 +227,11 @@ def cmd_pack(a, hin) -> int:
 Далі: {PLACEHOLDER}: перший конкретний крок нової сесії -->
 Попередня сесія: `{sid}` — НЕ видалена й не архівована [C: стан на момент запису пакета; звірити `get_session`]; дочитувати її лише найдешевшим виконавцем-читачем (`list_events` з `kinds`), підсумок ≤500 токенів. Архівація — за постійним правилом (`security/consent.md` § «Постійні правила»): лише після `scripts/check-archive-ready.py` 9/9 і коли нова сесія стоїть.
 Привід переходу: {trig}.
+{FORMAT_MARK} (розділ «Вхідні матеріали» обов'язковий).
 
+## Вхідні матеріали
+{PLACEHOLDER}: усе, що нова сесія НЕ побачить сама: завантажені файли, чернетки скретчпаду, артефакти, вставлені тексти. Кожен пункт — «- назва — `шлях/у/репо`» (закомічено), посилання або «суть: …» (переказ, якщо зберегти не можна). Нічого — один рядок «- немає». -->
+{untracked_hint}
 ## Живий стан (зібрано скриптом, без моделі)
 - гілка `{branch}` @ `{head}` · main попереду на {behind} · незбережених файлів: {dirty}
 - незлиті гілки claude/*: {', '.join(f'`{b}`' for b in branches[:12]) or 'немає'}
@@ -226,8 +244,12 @@ def cmd_pack(a, hin) -> int:
 {PLACEHOLDER}: номери, голови, стан CI/рев'ю. Підписки: у старій — unsubscribe, у новій — subscribe (події PR ідуть лише в одну сесію) -->
 
 ## Перехід (робить модель, MCP)
-1. `validate` цього файлу → коміт і пуш.
-2. `create_session` (та сама гілка/репо) з промптом: «прочитай цей пакет першим кроком».
+1. `validate` цього файлу → коміт, пуш і **PR у main** (постійне правило власника 2026-12-04,
+   `security/consent.md`). Злиття — лише словом власника і лише з обґрунтуванням, що воно
+   справді потрібне (що саме розблоковує); інакше PR чекає.
+2. `create_session` (та сама гілка/репо) з промптом «прочитай цей пакет першим кроком» і назвою з
+   `session-handoff.py title --next "<назва цієї сесії>"` (продовження лінії → «… (N)»);
+   суб-сесія для частини роботи — `title --sub "<назва батьківської>"` → «Sub від '…'».
 3. Перенести підписки PR; у старій сесії — останнє повідомлення з посиланням на нову.
 4. Ланцюг нащадків обмежений (`get_session` → `lineage.limit`): біля межі — нову сесію відкриває власник.
 """
@@ -239,15 +261,80 @@ def cmd_pack(a, hin) -> int:
         # пакет тут лише скелет: просимо підсумок зберегти те, чого скелет не містить (рев'ю #153).
         print(f"Під час стиснення збережи в підсумку дослівно: шлях пакета продовження `{rel}` "
               "(записано лише скелет — живий стан git); усі ухвалені рішення з причинами; відкриті "
-              "наміри й наступний крок; номери PR і фрази згоди, що чекають власника. Першим кроком "
+              "наміри й наступний крок; номери PR і фрази згоди, що чекають власника; вхідні матеріали "
+              "(завантажені файли, чернетки скретчпаду, вставлені тексти) — шлях кожного або коротку "
+              "суть, бо після стиснення їх може не бути (рев'ю #167). Першим кроком "
               "після стиснення — дописати цей пакет і `validate`.")
     else:
         print(f"скелет пакета: {rel} — допиши позначені місця, потім `validate`")
     return 0
 
 
-def validate_text(text: str) -> list[str]:
-    errs = [f"бракує: {name}" for name, rx in REQUIRED.items() if not rx.search(text)]
+def inputs_errors(text: str, name: str = "", repo: Path | None = None) -> list[str]:
+    """Розділ «Вхідні матеріали»: є, не порожній, кожен пункт каже, де матеріал (або «немає»)."""
+    m_date = re.search(r"(\d{4}-\d{2}-\d{2})", Path(name).name)
+    if FORMAT_MARK not in text and not (m_date and m_date.group(1) >= INPUTS_SINCE):
+        return []  # старий формат — історичні пакети не ламаємо
+    head = INPUTS_HEAD.search(text)
+    if not head:
+        return ["бракує: розділ «## Вхідні матеріали»"]
+    body = text[head.end():]
+    nxt = re.search(r"^## ", body, re.M)
+    body = body[:nxt.start()] if nxt else body
+    items = [l.strip() for l in body.splitlines() if l.strip().startswith("- ")
+             and not l.strip().startswith("- підказка скрипта:")]
+    if PLACEHOLDER in body:
+        return []  # недописане місце вже рахується окремо
+    if not items:
+        return ["розділ «Вхідні матеріали» порожній (якщо нічого — «- немає»)"]
+    none_rx = r"-\s*немає\.?"
+    if len(items) == 1 and re.fullmatch(none_rx, items[0], re.I):
+        return []
+    if any(re.fullmatch(none_rx, i, re.I) for i in items):
+        # «немає» поруч зі справжніми пунктами — взаємовиключні твердження: нова сесія може
+        # повірити «немає» й пропустити матеріал (рев'ю #167, раунд 3).
+        return ["«- немає» поруч з іншими пунктами: лиши або «немає» єдиним рядком, або лише матеріали"]
+    bad = [i for i in items if not INPUT_WHERE.search(i) and not re.fullmatch(r"-\s*немає\.?", i, re.I)]
+    errs = [f"вхідний матеріал без місця збереження (шлях `…`, посилання або «суть: …»): {b[:60]}" for b in bad]
+    # Шлях до файлу (у лапках, з розширенням) мусить існувати в репо — інакше «збережено» лише на
+    # папері (рев'ю #167). Назви гілок без розширення не перевіряємо; пункт із «суть:» — переказ.
+    if repo is not None:
+        for i in items:
+            if re.search(r"суть:|https?://", i, re.I):
+                continue
+            for pth in re.findall(r"`([^`\s]+\.[A-Za-z0-9]{1,5})`", i):
+                if not (repo / pth).exists():
+                    errs.append(f"вхідний матеріал: шляху немає в репо: {pth}")
+                elif not committed(repo, pth):
+                    # Файл лише на диску (новий або змінений) не переживе чистий checkout
+                    # нової сесії — «збережено» лише на папері (рев'ю #167, другий раунд).
+                    errs.append(f"вхідний матеріал не закомічено (або є незакомічені зміни): {pth}")
+    return errs
+
+
+def committed(repo: Path, pth: str) -> bool:
+    """Файл відстежується git і не має незакомічених змін (ні в індексі, ні в робочій копії)."""
+    try:
+        tracked = subprocess.run(["git", "-C", str(repo), "ls-files", "--error-unmatch", "--", pth],
+                                 capture_output=True, text=True, timeout=20)
+        dirty = subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "--", pth],
+                               capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return False  # не змогли довести закоміченість — не вдаємо, що збережено
+    return tracked.returncode == 0 and dirty.returncode == 0 and not dirty.stdout.strip()
+
+
+def repo_of(file: str) -> Path | None:
+    """Корінь репо пакета: найближча тека вгору, де є `.git`."""
+    for d in Path(file).resolve().parents:
+        if (d / ".git").exists():
+            return d
+    return None
+
+
+def validate_text(text: str, name: str = "", repo: Path | None = None) -> list[str]:
+    errs = [f"бракує: {name_}" for name_, rx in REQUIRED.items() if not rx.search(text)]
+    errs += inputs_errors(text, name, repo)
     left = text.count(PLACEHOLDER)
     if left:
         errs.append(f"не дописано місць моделі: {left}")
@@ -255,12 +342,53 @@ def validate_text(text: str) -> list[str]:
 
 
 def cmd_validate(a, _hin) -> int:
-    errs = validate_text(Path(a.file).read_text(encoding="utf-8"))
+    errs = validate_text(Path(a.file).read_text(encoding="utf-8"), a.file, repo_of(a.file))
     for e in errs:
         print(f"❌ {e}")
     if not errs:
         print("✅ пакет повний")
     return 1 if errs else 0
+
+
+# Назви сесій (рішення власника 2026-12-04): основна лінія зберігає назву й додає номер «(N)»;
+# суб-сесія починається з «Sub від '<назва батьківської>'», щоб одразу видно, чия вона.
+NUM_SUFFIX = re.compile(r"\s*\((\d+)\)\s*$")
+
+
+def next_title(current: str) -> str:
+    """Наступна сесія тієї ж лінії: «X» → «X (2)», «X (2)» → «X (3)»."""
+    cur = " ".join(current.split())
+    m = NUM_SUFFIX.search(cur)
+    if m:
+        return f"{cur[:m.start()]} ({int(m.group(1)) + 1})"
+    return f"{cur} (2)"
+
+
+SUB_PREFIX = re.compile(r"^Sub(?:-(\d+))? від ")
+
+
+def sub_title(parent: str) -> str:
+    """Суб-сесія: «Sub від 'батьківська'»; суб-сесія суб-сесії — «Sub-2 від '…'», далі «Sub-3» …
+
+    Рівень видно одразу з першого слова; назва батьківської (з її номером) лишається в лапках —
+    видно, від якої саме гілки. Рішення власника 2026-12-04.
+    """
+    par = " ".join(parent.split()).replace("'", "’") if not SUB_PREFIX.match(" ".join(parent.split())) \
+        else " ".join(parent.split())
+    if not par:
+        raise ValueError("порожня назва батьківської сесії")
+    m = SUB_PREFIX.match(par)
+    level = (int(m.group(1) or 1) + 1) if m else 1
+    return f"Sub від '{par}'" if level == 1 else f"Sub-{level} від '{par}'"
+
+
+def cmd_title(a, _hin) -> int:
+    try:
+        print(next_title(a.next) if a.next is not None else sub_title(a.sub))
+    except ValueError as e:
+        print(f"❌ {e}", file=sys.stderr)
+        return 2
+    return 0
 
 
 def main(argv: list[str]) -> int:
@@ -280,10 +408,14 @@ def main(argv: list[str]) -> int:
     pk.add_argument("--repo")
     pk.add_argument("--force", action="store_true")
     sub.add_parser("validate").add_argument("file")
+    tl = sub.add_parser("title").add_mutually_exclusive_group(required=True)
+    tl.add_argument("--next", metavar="НАЗВА_ЦІЄЇ", help="назва наступної сесії тієї ж лінії")
+    tl.add_argument("--sub", metavar="НАЗВА_БАТЬКІВСЬКОЇ", help="назва суб-сесії")
     a = p.parse_args(argv)
     hin = hook_input(getattr(a, "hook_input", None))
-    fn = {"measure": cmd_measure, "check": cmd_check, "pack": cmd_pack, "validate": cmd_validate}[a.cmd]
-    if a.cmd == "validate" or not getattr(a, "hook_input", None):
+    fn = {"measure": cmd_measure, "check": cmd_check, "pack": cmd_pack, "validate": cmd_validate,
+          "title": cmd_title}[a.cmd]
+    if a.cmd in ("validate", "title") or not getattr(a, "hook_input", None):
         return fn(a, hin)
     try:  # у ролі хука — жодного traceback у розмову (рев'ю P1)
         return fn(a, hin)

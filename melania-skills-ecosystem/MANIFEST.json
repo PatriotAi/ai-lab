@@ -83,10 +83,10 @@
    ]
   },
   "continuation-memory": {
-   "version": "1.16.0",
+   "version": "1.16.1",
    "eval_cases": 9,
    "sha256_16": {
-    "SKILL.md": "ceb70be332b13317",
+    "SKILL.md": "829eb585d42c3896",
     "evals/evals.json": "ed3a186eb304a8cc"
    },
    "files": [
@@ -440,5 +440,5 @@
    ]
   }
  },
- "built_fingerprint": "1ab1af4dbc7232e8"
+ "built_fingerprint": "cfaa1e7aa5726d89"
 }

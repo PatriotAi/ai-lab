@@ -285,7 +285,8 @@ if (dist === null) {
 check("dist/mobile-agent.html збігається з поточними джерелами (перезібрано після правок)",
   true, dist === built.html);
 truthy("логіка core.js реально вбудована (не посилання на файл)",
-  dist.includes(readFileSync(join(PROJ, "src", "core.js"), "utf8").replace(/^export /gm, "").trimEnd()));
+  dist.includes(build.stripDevComments(
+    readFileSync(join(PROJ, "src", "core.js"), "utf8").replace(/^export /gm, "")).trimEnd()));
 const verJson = JSON.parse(readFileSync(build.VERSION_FILE, "utf8"));
 check("version.json збігається з APP_VERSION", core.APP_VERSION, verJson.version);
 check("версія у зібраному файлі", true, dist.includes(`APP_VERSION = "${core.APP_VERSION}"`));
@@ -535,6 +536,19 @@ const notif = core.failureNotification({ input: "мій секретний па�
 truthy("P2: текст завдання НЕ потрапляє в системне сповіщення",
   !notif.body.includes("секретний") && !notif.body.includes("12345") && !notif.title.includes("секретний"));
 truthy("P2: сповіщення все ж повідомляє про збій", notif.body.includes("не вдалося"));
+
+// Готовий застосунок — результат, а не журнал розробки (рішення власника 2026-12-05):
+// історія рішень, рев'ю й номери PR живуть у джерелах, git і CHANGELOG.md, не в продукті.
+const DEV_TRACE = /Codex|PR #\d|\bW-\d+|\bF-\d+|рев'ю|TODO|FIXME/;
+truthy("продукт: у зібраному застосунку нема слідів розробки (рев'ю, PR, реєстр боргу)",
+  !DEV_TRACE.test(built.html));
+truthy("продукт: у джерелах ці сліди є — інакше перевірка вище нічого не доводить",
+  DEV_TRACE.test(readFileSync(join(PROJ, "src", "app.html"), "utf8")));
+truthy("продукт: повідомлення про оновлення — без технічних назв (WebLLM, shader, q4f…)",
+  !/WebLLM|shader|q4f|fallbacks|thinking/i.test(verJson.notes));
+check("продукт: прибираються лише цілі рядки-коментарі, URL і код лишаються",
+  'a();\nconst u = "https://h/p"; // кінець\nb();',
+  build.stripDevComments('a();\n// x\n  /* y\n z */\nconst u = "https://h/p"; // кінець\nb();'));
 
 console.log(`\nTOTALS pass=${PASS} fail=${FAIL}`);
 if (FAIL) {
