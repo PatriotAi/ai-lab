@@ -3188,6 +3188,10 @@ ar_out=$(python3 "$REPO/tests/archive-ready-canary.py" 2>&1); ar_rc=$?
 [[ $ar_rc -eq 0 && "$ar_out" == *"archive-ready: 35/35"* ]] \
   && ok "check-archive-ready: чистий пакет — ГОТОВА; кожна з умов A1–A9 і 26 форм (зокрема 16 з рев'ю #155) — НЕ ГОТОВА; --append у таблицю активних згод; поганий вхід — 2" \
   || bad "check-archive-ready канарки" "код 0, 35/35" "код $ar_rc · ${ar_out:0:300}"
+rc_out=$(python3 "$REPO/tests/reply-check-canary.py" 2>&1); rc_rc=$?
+[[ $rc_rc -eq 0 && "$rc_out" == *"reply-check: 27/27"* ]] \
+  && ok "reply-check: чиста відповідь, шаблони й логи — 0; блок згоди без «- » (зокрема text/markdown/~~~) і без «Що потрібно від вас» — 1; лише останнє повідомлення, isMeta/isSidechain, захист від циклу" \
+  || bad "reply-check канарки" "код 0, 27/27" "код $rc_rc · ${rc_out:0:300}"
 br_out=$(python3 "$REPO/tests/bridge-canary.py" 2>&1); br_rc=$?
 [[ $br_rc -eq 0 && "$br_out" == *"bridge: 32/32"* ]] \
   && ok "bridge: чиста скринька — 0; 23 зламані форми (шапка, коментар #, id, дата, напрям, статус, reply_to, ін'єкція у шапці й тілі, корінь, .gitkeep, перетин id) — 1; pending не ховає запитів; new/pending наскрізно" \
