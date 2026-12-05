@@ -19,6 +19,7 @@
 
 ## Структура репозиторію
 - `docs/` — методологія, PLAN, `learnings.md`, глосарій, реєстр боргу `WINDOWS.md`; онбординг `docs/ua` + `docs/en`
+- `docs/HISTORY.md` — історія лабораторії (віхи + де лежить повна історія); продукт у `projects/` веде свою в `CHANGELOG.md`, а в готовий застосунок історія розробки не потрапляє
 - `docs/vercel-sites.md` — знімок сайтів Vercel; перед роботою над сайтом прочитай і звір свій рядок конектором Vercel
 - `projects/` — проєкти-зразки (шаблон `projects/project-template/`) · `experiments/` — експерименти (тека з README)
 - `skills/` — індекс навичок (канон SKILL.md — `.claude/skills/<name>/`) · `.claude/agents/` — типи суб-агентів
