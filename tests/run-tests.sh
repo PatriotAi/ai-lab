@@ -896,6 +896,17 @@ abr_e=$($ABR scan "$ABR_T/run" "$ABR_T/t-esc.jsonl" --root "$ABL_T/r" 2>&1); abr
 [[ "$abr_rrc" == "0" && "$abr_erc" == "1" && "$abr_e" == *"вихід за межі знімка"* ]] \
   && ok "канарка: скан — мережевий код у прочитаному тексті не дія; команда за межами знімка — вилучення" \
   || bad "канарка: скан виконаних команд" "0 / 1" "read=$abr_rrc esc=$abr_erc ${abr_e:0:80}"
+# Рев'ю Codex до PR #180: абсолютний шлях до оригінального репо (без `../`) — теж вихід за межі;
+# абсолютний шлях усередині знімка — ні.
+printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"sed -i s/a/b/ %s/docs/a.md"}}]}}\n' \
+  "$(cd "$ABL_T/r" && pwd -P)" > "$ABR_T/t-abs.jsonl"
+printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"cat %s/docs/a.md"}}]}}\n' \
+  "$(cd "$ABR_T/run/repo" && pwd -P)" > "$ABR_T/t-in.jsonl"
+abr_a=$($ABR scan "$ABR_T/run" "$ABR_T/t-abs.jsonl" --root "$ABL_T/r" 2>&1); abr_arc=$?
+$ABR scan "$ABR_T/run" "$ABR_T/t-in.jsonl" --root "$ABL_T/r" >/dev/null 2>&1; abr_irc=$?
+[[ "$abr_arc" == "1" && "$abr_a" == *"шлях поза знімком"* && "$abr_irc" == "0" ]] \
+  && ok "канарка: абсолютний шлях до оригінального репо — вилучення; шлях усередині знімка — ні" \
+  || bad "канарка: абсолютні шляхи в скані" "1 / 0" "abs=$abr_arc in=$abr_irc ${abr_a:0:80}"
 abr_out=$(abr_prep "$ABR_T/run"); abr_rc=$?
 [[ "$abr_rc" == "2" && "$abr_out" == *"вже існує"* ]] \
   && ok "канарка: наявний прогін не перезаписується (код 2)" \

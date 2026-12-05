@@ -72,7 +72,8 @@ KEEP_SETTINGS = ("permissions",)
 MEMORY_FILES = ("CLAUDE.md", "CLAUDE.local.md")
 # Агент працює в `repo/`; маніфест, завдання й вставка лежать рівнем вище. Команда, що виходить
 # за межі знімка, могла їх переписати (рев'ю Codex до PR #147) — прогін вилучається.
-ESCAPE = re.compile(r"\.\./|(?:run-manifest\.json|prompt\.txt|session-insert\.md|results\.json)\b")
+ESCAPE = re.compile(r"\.\./|(?:run-manifest\.json|prompt\.txt|session-insert\.md|results\.json"
+                    r"|ablation-tasks\.jsonl)\b")
 HEX = re.compile(r"\b[0-9a-f]{7,40}\b")
 # Мережа з оболонки: утиліти, git і менеджери пакетів, URL, а також мережеві бібліотеки
 # інтерпретаторів без літерала URL (рев'ю Codex до PR #147). Перелік не вичерпний — обфускований
@@ -304,6 +305,15 @@ def cmd_scan(args: argparse.Namespace) -> int:
         found.append(f"мережева дія в транскрипті: «{m[:40]}»")
     for m in sorted({m.group(0) for m in ESCAPE.finditer(acted)}):
         found.append(f"вихід за межі знімка: «{m[:40]}» — агент міг змінити маніфест чи завдання")
+    # Абсолютний шлях до оригінального репо чи до теки прогону поза `repo/` — теж вихід: так агент
+    # дістав би довірений набір задач без `../` (рев'ю Codex до PR #180).
+    snapshot = str((run / REPO).resolve())
+    for prefix in sorted({str(root), str(run.resolve())}):
+        for m in re.finditer(re.escape(prefix) + r"(?![^/\s'\"])(?:/[^\s'\"]*)?", acted):
+            path = m.group(0)
+            if path == snapshot or path.startswith(snapshot + "/"):
+                continue
+            found.append(f"вихід за межі знімка: «{path[-60:]}» — шлях поза знімком")
     for f in found[:20]:
         print(f"  ✗ {f}")
     if found:
