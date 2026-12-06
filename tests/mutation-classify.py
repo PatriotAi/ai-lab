@@ -587,9 +587,9 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ),
     (
         "список аргументів у коді не розкривається",
-        # Ціль оновлено 2026-11-14 (W-42): розкриття списку — у `_code_words`.
-        r'''    seps = (r"['\"\\,\[\]]" if any(''',
-        r'''    seps = (r"['\"\\]" if any(''',
+        # Ціль оновлено 2026-11-14 (W-42), 2026-12-06 (W-59): розкриття списку — у `_code_words`.
+        r'''    seps = r"['\"\\]" if print_only else r"['\"\\,\[\]]"''',
+        r'''    seps = r"['\"\\]"''',
         "видалення гілки списком аргументів `[\"git\",\"push\",…]` знову R2",
     ),
     (
@@ -685,8 +685,8 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     # ── W-42 (2026-11-14): кожен новий механізм — свій мутант ───────────────
     (
         "список розкривається й у коді, що лише друкує (поведінка до W-42)",
-        "if any(h in command.lower() for h in _ARGV_EXEC)",
-        "if True",
+        "    print_only = (not any(h in low for h in _ARGV_EXEC)",
+        "    print_only = False and (not any(h in low for h in _ARGV_EXEC)",
         "`print([\"rm\", \"-r…\", …])` знову R4 — хибна тривога на друк",
     ),
     (
@@ -747,9 +747,28 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ),
     (
         "`proc_open`/`Open3` не вважаються запуском списку",
-        "              \"open\", \"capture\", \"pipe\")",
-        "              )",
+        "              \"open\", \"capture\", \"pipe\",",
+        "              ",
         "`proc_open([\"git\",\"push\",…])` — R2, пропуск",
+    ),
+    # ── W-59 (2026-12-06): обходи перевіряча W-42 — свій мутант на механізм ──
+    (
+        "склеєні літерали не з'єднуються (поведінка до W-59)",
+        "    joined = _join_literals(command)",
+        "    joined = command",
+        "склеєне слово незворотної дії розпадається на шматки — R2, пропуск",
+    ),
+    (
+        "динамічний виклик не скасовує «лише друк» (поведінка до W-59)",
+        "                  and not any(d in low for d in _DYNAMIC_CALL)",
+        "",
+        "`print(1); getattr(os, …)([\"git\",…])` — R2, пропуск",
+    ),
+    (
+        "незнайомий довгий прапорець не бере значення (поведінка до W-59)",
+        "            valued_prev = (\"=\" not in tok and flag not in spec.get(\"arg_long\", ())",
+        "            valued_prev = (False",
+        "`node --redirect-warnings w.js <<EOF` — heredoc вважається даними скрипта, пропуск",
     ),
 ]
 
