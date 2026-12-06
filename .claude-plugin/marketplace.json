@@ -177,6 +177,64 @@
         "review"
       ],
       "license": "MIT"
+    },
+    {
+      "name": "qpaie-ukie-core",
+      "source": "./plugins/qpaie-ukie-core",
+      "displayName": "QPAIE & UKIE Core",
+      "description": "Базові профільні модулі QPAIE/UKIE: мобільний та голосовий симбіонт, епістемічна діагностика, глибока ідеація, препроцесинг сирих входів, PKM-дашборди. (5 скілів)",
+      "version": "0.1.1",
+      "author": {
+        "name": "PatriotAI Lab",
+        "url": "https://github.com/PatriotAi"
+      },
+      "repository": "https://github.com/PatriotAi/ai-lab",
+      "keywords": [
+        "qpaie",
+        "ukie",
+        "pocket-agent",
+        "brainstorming",
+        "preprocessing",
+        "pkm"
+      ],
+      "category": "productivity",
+      "tags": [
+        "qpaie",
+        "ukie",
+        "pocket-agent",
+        "brainstorming",
+        "preprocessing",
+        "pkm"
+      ],
+      "license": "MIT"
+    },
+    {
+      "name": "qpaie-specialized",
+      "source": "./plugins/qpaie-specialized",
+      "displayName": "QPAIE Specialized Architects",
+      "description": "Вузькопрофільні архітектурні модулі QPAIE: Core Web Vitals, збірка Android/AI Studio, мультимодальність, економічне моделювання AVM/DAG. (4 скілів)",
+      "version": "0.1.1",
+      "author": {
+        "name": "PatriotAI Lab",
+        "url": "https://github.com/PatriotAi"
+      },
+      "repository": "https://github.com/PatriotAi/ai-lab",
+      "keywords": [
+        "qpaie",
+        "web-vitals",
+        "android",
+        "multimodal",
+        "avm"
+      ],
+      "category": "development",
+      "tags": [
+        "qpaie",
+        "web-vitals",
+        "android",
+        "multimodal",
+        "avm"
+      ],
+      "license": "MIT"
     }
   ]
 }

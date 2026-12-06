@@ -21,6 +21,15 @@
 - `publish` — текст → Canva-картка → прев'ю на Vercel. Виклик: `/publish`.
 - `weekly-review` — щотижнева ретроспектива за фактами. Виклик: `/weekly-review`.
 - `gmi-audit` — аудит AI/когнітивної системи на повноту інваріантів GMI (карта «є / бракує»). Виклик: `/gmi-audit`.
+- `chrome-modern-web-architect` — архітектура фронтенду й Core Web Vitals (`LCP`, `INP`, `CLS`). Виклик: `/chrome-modern-web-architect`.
+- `universal-aistudio-build-and-release` — збірка Android/Web у Google AI Studio, `GIT_ASKPASS`, GitHub Releases CI/CD. Виклик: `/universal-aistudio-build-and-release`.
+- `markdown-dashboard-architect` — динамічні Markdown/PARA+/Obsidian/Dataview дашборди. Виклик: `/markdown-dashboard-architect`.
+- `omni-orchestrator-multimodal` — мультимодальний архітектор (`audio`/`video`/`image`/ADL) та EPOS `L0–L7`. Виклик: `/omni-orchestrator-multimodal`.
+- `cln-agentpay-orchestrator` — математичне й економічне моделювання AVM / DAG / AgentPay (без платного шлюзу). Виклик: `/cln-agentpay-orchestrator`.
+- `preliminary-processing` — первинна нормалізація та очищення сирих логів/даних до запуску задач. Виклик: `/preliminary-processing`.
+- `hypermind-phd-brainstorming` — глибока ідеація (First Principles, TRIZ, SCAMPER, 6 капелюхів). Виклик: `/hypermind-phd-brainstorming`.
+- `pocket-nano-agent` — мобільний/офлайн/голосовий адаптивний симбіонт із `CHILD_GUARDIAN`. Виклик: `/pocket-nano-agent`.
+- `epistemic-curiosity-evolution` — епістемічна діагностика білих плям і контрольні точки на стиках сервісів. Виклик: `/epistemic-curiosity-evolution`.
 
 ## Нові навички
 Каталог roadmap-навичок вичерпано — усі активні. Нові створюємо через `/skill-new`

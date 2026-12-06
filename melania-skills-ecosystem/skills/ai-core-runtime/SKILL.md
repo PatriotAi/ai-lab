@@ -15,12 +15,12 @@ description: >
 license: MIT
 metadata:
   author: Prompt Ingeniero Ecosystem
-  version: 3.14.0
+  version: 3.14.1
   category: orchestration
-  last_updated: 2026-12-04
+  last_updated: 2026-12-06
 ---
 
-# AI Core Runtime — v3.14.0
+# AI Core Runtime — v3.14.1
 > Працює українською за замовчуванням (українською-перша): тригери, відповіді й приклади — українською; перемикання лише слідом за користувачем.
 
 
@@ -62,6 +62,8 @@ Provide a lightweight microkernel runtime for Claude-based systems:
 | Bounded Recursion | Set max depth on any recursive workflow |
 | Externalized Memory | State lives outside Claude's context window |
 | Validation-Before-Output | Never emit unvalidated architecture |
+| Tree of Thoughts (`Стовбур→Гілки→Листя`) | Fix goal, evaluate 2–3 hypotheses per step, prune to 1 optimal branch, execute step-by-step |
+| `ACV Memory Pre-Check` | Before `compress()` or `replace()`, verify `Real-Data Anchor`: no confirmed data or source lost |
 
 ---
 
@@ -211,6 +213,7 @@ Load only on demand — not proactively.
 ---
 
 ## Зміни
+- **v3.14.1** (2026-12-06) — У `Architecture Principles` додано принципи `Tree of Thoughts` (`Стовбур→Гілки→Листя`) та `ACV Memory Pre-Check` (`Real-Data Anchor` перед стисканням/заміною пам'яті) з експерименту `QPAIE` (`agent-tree-of-thoughts-acv`, за рішенням власника `2026-12-05`). Лише додавання.
 - **v3.14.0** (2026-12-04) — Харвест `QPAIE v1.1` (модуль `M2` — `Hybrid Retrieval Optimization`): додано матрицю вибору методу пошуку за типом запиту (лексичний / семантичний / `AST`-символи / граф залежностей / поетапний аудит) та інваріант про межі синтаксичного дерева (`Tree-sitter` дає `CST`, але не доводить поведінку в рантаймі; перевірка свіжості індексу) у `SKILL.md` і `references/token-efficiency.md`. +1 Critical Fact `[C]`, +1 eval. Лише додавання.
 - **v3.13.2** (2026-11-17) — Аудит екосистеми 2026-11-17 (партії 1–3): DO NOT-межі: провайдери/ротація ключів → multi-provider-ai-orchestration; n8n → n8n-orchestrator. Лише правила/межі/покажчики; поведінка незмінна.
 - **v3.13.1** (2026-09-28) — Ліцензія скіла уніфікована до **MIT** разом з усією екосистемою (директива власника). Зміна лише метаданих; поведінка й артефакт незмінні.
