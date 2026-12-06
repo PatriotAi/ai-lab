@@ -360,6 +360,21 @@ CASES: list[tuple[str, str, str]] = [
     ("Bash", "php -r 'proc_open([\"git\",\"push\",\"--for" + "ce\",\"origin\",\"main\"], [], $p);'",
      "R4"),
     ("Bash", "ruby -e 'Open3.capture2(\"git\",\"push\",\"--for" + "ce\",\"origin\",\"main\")'", "R4"),
+    # W-59 (2026-12-06): обходи незалежного перевіряча W-42 — склеєні літерали,
+    # прихована назва функції запуску, значення довгого прапорця замість скрипта.
+    ("Bash", "python3 -c 'import os; os.ex" + "ecvp(\"git\", [\"git\", \"push\", \"--for\"+\"ce\"])'", "R4"),
+    ("Bash", "python3 -c 'import os; getattr(os, \"ex\"+\"ecvp\")(\"git\", [\"git\", \"push\", \"--for\"+\"ce\"])'", "R4"),
+    ("Bash", "julia -e 'run(Cmd([\"git\", \"push\", \"--for\"*\"ce\", \"origin\", \"main\"]))'", "R4"),
+    ("Bash", "php -r 'system(\"git push --for\".\"ce origin main\");'", "R4"),
+    ("Bash", f"node --redirect-warnings w.js <<EOF\nrequire('child_process').execSync('{PUSHF}')\nEOF", "R4"),
+    # Те, що мусить лишитись R2: друк склеєного рядка й скрипт після прапорця з `=`.
+    ("Bash", "python3 -c 'print(\"--for\"+\"ce is a word\")'", "R2"),
+    ("Bash", "node --redirect-warnings=w.log app.js", "R2"),
+    # Друк поруч із запуском: «лише друк» не діє, якщо є ознака запуску чи динамічний виклик.
+    #   ім'я функції запуску зібране не з літералів (`chr`) — лишається лише `getattr`:
+    ("Bash", "python3 -c 'print(1); import os; getattr(os, \"exe\"+chr(99)+\"vp\")(\"git\", [\"git\", \"push\", \"--for" + "ce\"])'", "R4"),
+    ("Bash", "php -r 'echo 1; proc_open([\"git\",\"push\",\"--for" + "ce\",\"origin\",\"main\"], [], $p);'", "R4"),
+    ("Bash", "python3 -c 'print(1); getattr(__import__(\"o\"+\"s\"), \"sys\"+\"tem\")(\" \".join([\"git\", \"push\", \"--for" + "ce\"]))'", "R4"),
 ]
 
 
