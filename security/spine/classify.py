@@ -228,6 +228,8 @@ _RUNNER_FLAGS: dict[str, dict] = {
     "e-flag": {"code": "e"},
     "c-flag": {"code": "c", "code_long": ("--command",)},
 }
+_BOOL_LONG_PREFIXES = ("--no-", "--inspect", "--trace-", "--enable-", "--disable-",
+                       "--expose-", "--preserve-symlinks", "--verbose", "--quiet")
 _STDIN_PATHS = ("-", "/dev/stdin", "/dev/fd/0", "/proc/self/fd/0")
 _SCRIPT_FILE = re.compile(r"[^\s<>|&;]+\.(pl|pm|t|js|mjs|cjs|ts|mts|cts|jsx|tsx|rb|php|phar|py|"
                           r"lua|R|r|jl)")
@@ -425,6 +427,13 @@ def _scan_runner(spec: dict, args: list[str]) -> tuple[bool, bool, bool]:
                 return True, operand, stdin
             if "=" not in tok and flag in spec.get("arg_long", ()):
                 k += 1
+            # Незнайомий довгий прапорець без `=` може брати значення наступним
+            # словом (`node --redirect-warnings w.js <<EOF`, W-59): тоді це слово —
+            # значення, а не файл-скрипт, і heredoc лишається програмою.
+            # Відомо-булеві (`--no-…`, `--inspect…`, `--trace-…`) значення не беруть:
+            # інакше `node --no-warnings tool.js <<EOF` — хибна тривога (рев'ю #186).
+            valued_prev = ("=" not in tok and flag not in spec.get("arg_long", ())
+                           and not flag.startswith(_BOOL_LONG_PREFIXES))
             continue
         # Прапорці шукаються й після операнда, якщо вид не `stop` (там цикл
         # уже завершився б на операнді): `node script.js -e …` — теж код.
@@ -521,15 +530,58 @@ def _runs_text(body: str, raw: str) -> bool:
 _ARGV_EXEC = ("subprocess", "system", "exec", "spawn", "popen", "call", "run", "fork",
               "pty", "process", "shell", "command", "`", "%x", "invoke", "start",
               # `proc_open`, `Open3`, `open(…, "-|", …)` (рев'ю Codex #130)
-              "open", "capture", "pipe")
+              "open", "capture", "pipe",
+              # PHP `passthru`/`shell_exec`, Python `getoutput` (рев'ю перевіряча #186)
+              "passthru", "shell_exec", "getoutput")
+
+
+# Склеювання рядкових літералів (W-59): `"--for"+"ce"` (Python/JS), `"--for"*"ce"`
+# (Julia), `'--for'.'ce'` (PHP/Perl), `"a".."b"` (Lua), `"a" "b"` (неявне в Python).
+# Без цього слово-ознака незворотної дії й назва функції запуску (`"ex"+"ecvp"`)
+# розпадаються на шматки, і жодне правило їх не бачить.
+_LITERAL_JOIN_GAP = re.compile(r"\s*(?:\+|\*|\.\.?|~)?\s*")
+_LITERALS = {q: re.compile(q + r"(?:[^" + q + r"\\]|\\.)*" + q, re.S) for q in "\"'"}
+
+
+def _join_literals(text: str) -> str:
+    """Склеює СУСІДНІ літерали одного виду лапок (W-59). Літерали шукаються
+    послідовно (пари лапок не плутаються), тож окремий аргумент `"."`, `"~"`,
+    `"*"` чи `""` не зникає — рев'ю незалежного перевіряча PR #186: регулярний
+    вираз «лапка-оператор-лапка» з'їдав їх, і `["git","-C",".","push",…]`
+    втрачав підкоманду."""
+    for q, rx in _LITERALS.items():
+        out, pos, prev = [], 0, None
+        for m in rx.finditer(text):
+            if prev is not None and _LITERAL_JOIN_GAP.fullmatch(text, prev.end(), m.start()):
+                out[-1] = out[-1][:-1] + m.group(0)[1:]      # "ab" з "a" + "b"
+            else:
+                out.append(text[pos:m.start()])
+                out.append(m.group(0))
+            pos, prev = m.end(), m
+        out.append(text[pos:])
+        text = "".join(out)
+    return text
+# Динамічний виклик (W-59): ім'я функції запуску приховане (`getattr(os, …)`),
+# тож відсутність ознаки запуску в тексті нічого не доводить.
+_DYNAMIC_CALL = ("getattr", "__import__", "importlib", "globals", "vars(", ".send(",
+                 ".public_send", "method(", "call_user_func", "reflect", "constantize",
+                 "function(", "new function", "invokelatest", "@eval", "getfield")
+# Код, що лише друкує (W-42): тільки тоді список лишається одним словом-даними.
+_PRINT_ONLY = ("print", "puts", "console.log", "say ", "printf", "echo", "dump", "inspect")
 
 
 def _code_words(command: str) -> str:
-    """Код як слова: лапки — роздільники; коми й дужки списку — лише коли код
-    запускає програму (`subprocess.run([...])`), а не друкує її (W-42)."""
-    seps = (r"['\"\\,\[\]]" if any(h in command.lower() for h in _ARGV_EXEC)
-            else r"['\"\\]")
-    return re.sub(seps, " ", command)
+    """Код як слова: лапки — роздільники; склеєні літерали — одним словом (W-59);
+    коми й дужки списку — роздільники ЗАВЖДИ, крім коду, що лише друкує список
+    (`print([...])`, W-42) без ознак запуску й динамічного виклику. Послаблення
+    помиляється в бік зайвого питання, а не пропуску (висновок перевіряча W-59)."""
+    joined = _join_literals(command)
+    low = joined.lower()
+    print_only = (not any(h in low for h in _ARGV_EXEC)
+                  and not any(d in low for d in _DYNAMIC_CALL)
+                  and any(p in low for p in _PRINT_ONLY))
+    seps = r"['\"\\]" if print_only else r"['\"\\,\[\]]"
+    return re.sub(seps, " ", joined)
 
 
 # `xargs` дописує свій вхід аргументами до команди. Якщо команда — читач, що
