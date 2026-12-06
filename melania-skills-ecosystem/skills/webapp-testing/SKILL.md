@@ -3,14 +3,14 @@ name: webapp-testing
 description: "Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs. Use this skill when testing web applications, running browser automation, debugging frontend UI, or capturing screenshots of local apps. Також використовуй, коли користувач хоче: протестувати веб-застосунок, налаштувати Playwright-автоматизацію браузера, перевірити UI / доступність / мобільні вьюпорти, зробити visual regression чи скриншоти локального застосунку. НЕ використовувати для не-браузерних юніт-тестів чи бекенд-логіки без UI, ані для спільного інтерактивного веб-серфінгу з агентом (collaborative-browser) — тут лише автоматизовані Playwright-тести."
 license: MIT
 metadata:
-  version: 1.6.1
+  version: 1.7.0
   author: Melania (Master Administrator)
   category: testing
   created: 2026-06-02
-  last_updated: 2026-09-28
+  last_updated: 2026-12-06
 ---
 
-# Web Application Testing — v1.6.1
+# Web Application Testing — v1.7.0
 > Пояснення — українською за замовчуванням (українською-перша); код, селектори та команди лишаються англійською. Перемикання мови лише слідом за користувачем.
 
 
@@ -20,7 +20,8 @@ metadata:
 Стисло: re-read диску → порівняти версії (диск новіший → диск база) → integrity-diff → validation-mesh → safety-compliance-gate (перед пакуванням/публікацією) → backup/snapshot → merge-not-replace → bump+CHANGELOG → показати diff і чекати явного схвалення MA (Закон II).
 
 ## Critical Facts
-- **[C] Інспекція DOM до `networkidle` дає неповний/помилковий результат.** На динамічних застосунках JS ще не встиг відпрацювати — рендерений вміст і селектори, зняті до `page.wait_for_load_state('networkidle')`, не відповідають фінальному стану сторінки.
+- **[C] Інспекція DOM до готовності сторінки дає неповний/помилковий результат.** На динамічних застосунках JS ще не встиг відпрацювати — селектори, зняті одразу після `goto`, не відповідають фінальному стану. Готовність визначай **очікуванням цільового елемента** (`expect(locator).to_be_visible()` / `locator.wait_for()`) або цільової мережевої відповіді, а не «тишею мережі».
+- **[C] `networkidle` офіційно позначено DISCOURAGED.** Документація Playwright (`page.goto` → `wait_until`, `page.wait_for_load_state` → `state`, звірено 2026-12-06): «Don't use this method for testing, rely on web assertions to assess readiness instead». Сайти з WebSocket, long-polling чи телеметрією стану «0 з'єднань 500 мс» можуть не досягти ніколи → таймаут.
 - **[C] `scripts/with_server.py` і `examples/` не лежать у цьому скілі локально.** Вони живуть у повному репозиторії `anthropics/skills` — без `web_fetch` цих файлів на диску немає.
 - **[C] Playwright має вбудований API-клієнт.** `page.request` дозволяє робити HTTP-запити (GET/POST з auth) без підключення окремої HTTP-бібліотеки.
 - **[C] Більшість багів походить від взаємодії двох факторів.** Це емпіричне обґрунтування pairwise-тестування: покриття всіх ПАР значень параметрів ловить переважну частину дефектів дешевше, ніж повний перебір комбінацій.
@@ -41,7 +42,7 @@ metadata:
         │        Далі використай helper + напиши спрощений Playwright-скрипт
         │
         └─ Так → Reconnaissance-then-action (розвідка → дія):
-            1. Navigate і чекай networkidle
+            1. Navigate (`domcontentloaded`) і чекай цільовий елемент
             2. Зроби screenshot або інспектуй DOM
             3. Визнач селектори з відрендереного стану
             4. Виконай дії знайденими селекторами
@@ -72,8 +73,8 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)  # Always launch chromium in headless mode
     page = browser.new_page()
-    page.goto('http://localhost:5173')  # Server already running and ready
-    page.wait_for_load_state('networkidle')  # CRITICAL: Wait for JS to execute
+    page.goto('http://localhost:5173', wait_until='domcontentloaded')  # Server already running
+    page.locator('#app').wait_for()  # CRITICAL: wait for a concrete element, not 'networkidle'
     # ... your automation logic
     browser.close()
 ```
@@ -91,8 +92,35 @@ with sync_playwright() as p:
 
 ## Часта пастка
 
-❌ **Не** інспектуй DOM до очікування `networkidle` на динамічних застосунках
-✅ **Чекай** `page.wait_for_load_state('networkidle')` перед інспекцією
+❌ **Не** інспектуй DOM одразу після `goto` на динамічних застосунках
+❌ **Не** спирайся на `networkidle` (DISCOURAGED у Playwright; зависає на сайтах із WebSocket/телеметрією) і на сліпі `wait_for_timeout(5000)`
+✅ **Чекай** конкретний елемент (`locator.wait_for()`, `expect(locator).to_be_visible()`) або цільову відповідь (`page.expect_response(...)`)
+ℹ️ `networkidle` прийнятний лише як тимчасовий інструмент розвідки на простій локальній сторінці без постійних з'єднань — не в тестах.
+
+## Еко-патерни: трафік, перехоплення, пакетне читання
+Перенесено з пакета власника eco-browser (UKIE, вердикт 2026-12-06): лише тези, сумісні з офіційним API Playwright.
+
+1. **Блокуй важкий і сторонній трафік**, якщо тест не перевіряє вигляд (не для visual regression і скриншотів):
+   ```python
+   BLOCK = {"image", "media", "font"}
+   def eco(route):
+       if route.request.resource_type in BLOCK or "analytics" in route.request.url:
+           return route.abort()
+       return route.continue_()
+   context.route("**/*", eco)
+   ```
+2. **Перехоплюй JSON замість парсингу верстки**: якщо SPA тягне дані через REST/GraphQL, бери тіло відповіді:
+   ```python
+   with page.expect_response(lambda r: "/api/items" in r.url and r.ok) as resp:
+       page.goto(url, wait_until="domcontentloaded")
+   items = resp.value.json()
+   ```
+3. **Читай списки одним викликом** `locator.evaluate_all(...)` — один RPC замість десятків на кожне поле картки:
+   ```python
+   rows = page.locator("[data-testid=row]").evaluate_all(
+       "els => els.map(e => ({id: e.dataset.id, title: e.querySelector('h3')?.textContent?.trim()}))")
+   ```
+4. **Один `Browser` на воркер, окремий `BrowserContext` на задачу**, закриття контексту — у `finally`.
 
 ## Найкращі практики
 
@@ -100,7 +128,7 @@ with sync_playwright() as p:
 * Використовуй `sync_playwright()` для синхронних скриптів
 * Завжди закривай браузер по завершенні
 * Описові селектори: `text=`, `role=`, CSS-селектори чи ID
-* Додавай доречні очікування: `page.wait_for_selector()` або `page.wait_for_timeout()`
+* Додавай доречні очікування: `locator.wait_for()` / `expect(...)`; `page.wait_for_timeout()` — лише для налагодження, не в тестах
 
 ## Reference-файли
 
@@ -217,6 +245,7 @@ for vp in VIEWPORTS:
 ---
 
 ## Зміни
+- **v1.7.0** (2026-12-06) — Тези eco-browser з пакета власника UKIE (згода 2026-12-06, PR #190): `networkidle` більше не рекомендується — офіційно DISCOURAGED (звірено з документацією Playwright), очікування цільового елемента/відповіді замість нього; нова секція «Еко-патерни» (блокування трафіку, перехоплення JSON, `evaluate_all`, контекст на задачу). Lightpanda/SQLite-кеш селекторів не взято ([S], без коду).
 - **v1.6.1** (2026-09-28) — Ліцензія скіла уніфікована до **MIT** разом з усією екосистемою (директива власника). Зміна лише метаданих; поведінка й артефакт незмінні.
 - **v1.6.0** (2026-07-26) — Секція **Critical Facts**: фактичні твердження скіла винесено окремо й протеговано [C] за Core Rule 14 (claim-evidence). Лише додавання.
 - **v1.5.0** (2026-07-19) — Self-Dev Wave 2 (аудит 2026-07-18): Decision Tree більше не вдає локальний `with_server.py` — явний крок web_fetch перед викликом (файл живе в anthropics/skills; Нотатка була, дерево їй суперечило) [#43]; сирітських/мертвих references не виявлено — `e2e-patterns.md` підключений [#15 перевірено]; межа з `collaborative-browser` у описі [#41]; ліцензійний покажчик на корінь екосистеми [#25/#44]; H1 з версією. Лише документація/межі.

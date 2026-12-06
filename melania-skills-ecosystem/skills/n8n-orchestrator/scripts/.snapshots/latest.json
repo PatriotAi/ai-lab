@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-11-17T22:38:22.143826+00:00",
-  "md5": "ad17662fb8a061aa4ca90be0a0ea6db4",
-  "total_lines": 351,
+  "timestamp": "2026-12-06T10:10:21.493545+00:00",
+  "md5": "1b7bd97065e83ed35dbafb71862d87a9",
+  "total_lines": 365,
   "headings": [
     "## 🛡️ Протокол Збереження Перед Оновленням (ОБОВ'ЯЗКОВО)",
     "## Critical Facts",
@@ -13,6 +13,7 @@
     "### Integration Nodes",
     "### Utility Nodes",
     "## JSON Workflow Template",
+    "## Надійність потоку й вирази (Gotchas)",
     "## Error Handling Requirements",
     "## Common Automation Patterns",
     "## Scheduled Resync Pattern (каденція P-27)",
@@ -57,6 +58,7 @@
     "Validation Notes",
     "Зміни",
     "Конектори дій",
+    "Надійність потоку й вирази",
     "📎 Advanced Patterns",
     "🛡️ Протокол Збереження Перед Оновленням"
   ]
