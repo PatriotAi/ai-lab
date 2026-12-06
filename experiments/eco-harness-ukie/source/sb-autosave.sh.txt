@@ -14,45 +14,45 @@ case $EVENT in
         echo "<past_context>" > $INJECTION_FILE
         echo "В системі знайдено наступні відкриті завдання з минулих сесій:" >> $INJECTION_FILE
         echo "" >> $INJECTION_FILE
-        
+
         find "$ARCHIVE_DIR" -type f -name "*.md" -mtime -5 -print0 | while IFS= read -r -d '' file; do
             filename=$(basename "$file")
             # Парсинг чистого Markdown: шукаємо невиконані чеклісти у секції завдань
             tasks=$(awk '/^## 🚀/{flag=1; next} /^## /{flag=0} flag && /^- \[ \]/{print $0}' "$file")
-            
+
             if [ ! -z "$tasks" ]; then
                 echo "[$filename]" >> $INJECTION_FILE
                 echo "$tasks" >> $INJECTION_FILE
                 echo "" >> $INJECTION_FILE
             fi
         done
-        
+
         # 2. Додаємо Behavior Lock
         cat << 'EOF' >> $INJECTION_FILE
-ДИРЕКТИВА: Це лише довідкова інформація (Memory Context). 
+ДИРЕКТИВА: Це лише довідкова інформація (Memory Context).
 НЕ ПОЧИНАЙ виконувати ці завдання і НЕ генеруй код. Привітайся і запитай: "Готовий до роботи. У нас є відкриті завдання з минулих сесій. З чого почнемо?"
 </past_context>
 EOF
         # (Налаштуйте передачу $INJECTION_FILE у вашу сесію відповідно до вашого CLI)
         ;;
-        
+
     "Notification")
         # Фонове інкрементальне збереження під час idle_prompt
         echo "$2" >> $TEMP_DUMP
         ;;
-        
+
     "PreCompact")
         # Тригер State Transfer перед системним стисненням
         SUMMARY=$(claude -p "Згенеруй [STATE SUMMARY] згідно з правилами ECO-HARNESS")
         echo "$SUMMARY" > $TEMP_DUMP
         ;;
-        
+
     "SessionEnd")
         # Використовуємо дешеву модель (Haiku) для неймінгу
         TOPIC=$(claude -p --model haiku "Видай лише 3-4 слова англійською (через підкреслення), які описують цю розмову: $(cat $TEMP_DUMP | head -n 20)")
         TIMESTAMP=$(date +"%Y-%m-%d-%H%M")
         FINAL_FILENAME="${TIMESTAMP}_${TOPIC}.md"
-        
+
         mv $TEMP_DUMP "$ARCHIVE_DIR/$FINAL_FILENAME"
         echo "✅ Сесію збережено: $ARCHIVE_DIR/$FINAL_FILENAME"
         ;;

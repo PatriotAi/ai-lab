@@ -40,7 +40,7 @@ description: Створення виразних фронтенд-інтерфе
   - **Бекенд і збірка**: підтримка Firebase, Supabase, Clerk або локальної SQLite залежно від проєкту. Орієнтація на Android 7.0+ (API 24+), збірка через EAS Build (`preview` для тестового APK, `production` для AAB у Play Store) та GitHub Actions. Завжди враховуй специфіку Android (системні відступи, клавіатуру, нативну кнопку "Назад", `elevation` та дозволи).
 
   - **Структура папок проєкту**:
-    
+
       - `app/` - екрани Expo Router (`(auth)/`, `(tabs)/`, `_layout.tsx`, `+not-found.tsx`)
       - `components/ui/` - базові перевикористовувані елементи (`Button`, `Input`, `Card`)
       - `components/features/` - бізнес-компоненти
