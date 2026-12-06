@@ -135,3 +135,26 @@ python3 automations/reply-check/reply-check.py --text <reply_file>
 | `advanced-code-review/SKILL.md` | `surgical-code-refactoring` (`## 6-Фазний процес`, `PHASE 1 — AUDIT`) + `validation-mesh` (`## Hallucination Detection Checklist`) | 4-етапний аудит (Security: Injection/Hardcoded/Auth $\to$ Performance: N+1/Leaks $\to$ Error Handling $\to$ Clean Code SRP/DRY) і формат звіту `Резюме / Blockers / Nitpicks / Praise` | Зайві ролеві абзаци «Senior Software Engineer» |
 | `agent-tree-of-thoughts-acv/SKILL.md` | `ai-core-runtime` (`## Architecture Principles`) | Компактна нотація ToT (Стовбур = ціль $\to$ Гілки 2–3 гіпотези $\to$ Листя = 1 обраний шлях) і Pre-Check пам'яті перед стисканням: *«Чи не втратив я реальні дані та джерело?»* | Дублі операторів `ACV` (вже у `continuation-memory` v1.16.1) і заголовок карти на кожному повідомленні |
 | `ai-lab-harness-orchestrator/SKILL.md` | `source-research-harvest` (`### Сходи здобуття (graceful fallback)`) | Правило Clean-Room Adaptation (деконструкція логічного ядра закритих/несумісних джерел у власний декларативний аналог без копіювання чужого коду) + Actuality & Drift Check на застарілі версії SDK перед викликом | Дублі UA-First, R0–R4, Three Laws і `[E]/[C]/[S]` (вже в `CLAUDE.md` і `validation-mesh`) |
+
+---
+
+## 6. Звірка 22 спільних навичок із `PR #190` (`eco-harness-ukie`) та чекліст для Claude Code перед злиттям `#187`
+
+1. **Емпірична звірка 22 спільних навичок із `PR #190` (`origin/claude/eco-harness-intake`, `08e1063`) (`[E]`):**
+   - На запит сесії `#190` (`experiments/eco-harness-ukie/README.md`: *«22 з 32 навичок архіву вже в #177 — звести має сесія #177»*) виконано пофайловий `diff` усіх 22 файлів `experiments/eco-harness-ukie/source/skills/<name>.md` (`1 436–3 953 B`) проти канонічних `.claude/skills/<name>/SKILL.md` (`PR #187`) та архівних `experiments/qpaie-skills-pack/skills/<name>/SKILL.md` (`PR #177`).
+   - Варіанти в `eco-harness-ukie/source/skills/` є ранішими скороченими чернетками формату «Pure Markdown», у яких відсутні додані в `#177`/`#187` безпекові інваріанти (Блок A `safety-compliance-gate`, 2-рядкові дисклеймери B2, Блок B4 у `cln-agentpay-orchestrator`, негативні тригери `НЕ використовуй...`, поле `license: MIT`) і лишилися застарілі посилання на неіснуючі в каноні скіли (`eco-browser-automation`, `frontend-expo-architect`, `microservices-docker-devops`, `references/architecture-decisions.md`).
+   - Жодна змістовна інженерна норма з 22 файлів `eco-harness-ukie` не втрачена: усі вони є строгою підмножиною 9 промоутнутих скілів (`.claude/skills/`), 3 дифів тез у 4 скілах Melania (`surgical-code-refactoring` `1.7.1`, `validation-mesh` `1.9.1`, `ai-core-runtime` `3.14.1`, `source-research-harvest` `0.5.1`) та архіву `experiments/qpaie-skills-pack/`.
+2. **Чекліст рев'ю для Claude Code після пробудження (до будь-якого незворотного злиття `R4`):**
+   - Перевірити гілку `feature/qpaie-promote-9-skills-and-3-theses` (`PR #187`):
+     ```bash
+     python3 melania-skills-ecosystem/scripts/maintain.py verify
+     python3 scripts/verify-marketplace.py
+     python3 scripts/check-skill-surface.py
+     python3 scripts/check-skills-index.py
+     python3 scripts/check-main-drift.py --strict
+     ```
+     (У середовищі Claude Code з установленим CLI `claude` скрипт `verify-marketplace.py` додатково виконає схемну перевірку `claude plugin validate --strict`, яка у ВМ Antigravity пропускається через відсутність бінарника `claude`).
+   - **Порядок безконфліктного злиття із сусідніми PR (`#190`, `#191`, `#192`):**
+     - `#187` та `#191`/`#192` не перетинаються за жодним файлом `SKILL.md`, але оновлюють 3 спільні похідні файли `maintain.py resync` (`MANIFEST.json`, `MELANIA-BOOTSTRAP.md`, `README-FOR-HUMANS.md`), а з `#190` мають лише append-only `security/consent.md`.
+     - Після злиття першої хвилі (`#187` або `#191`→`#192`) перед злиттям другої хвилі достатньо виконати `git merge origin/main && python3 melania-skills-ecosystem/scripts/maintain.py resync`.
+   - **Оновлення містків після злиття `#187` у `main`:** додати опційні бандли `qpaie-ukie-core` (5) і `qpaie-specialized` (4) до таблиць у `PatriotAi/PatriotAiWIKI#7` та `PatriotAi/Ai-Marketplace#2` і перевірити `python3 scripts/verify-bridge.py`.
