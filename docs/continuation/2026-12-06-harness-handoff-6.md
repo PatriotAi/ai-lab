@@ -11,15 +11,15 @@
 - суть: вставлений власником текст «No-Code Eco-Harness» і опис RTK переказано в брифі — `docs/research/2026-12-06-rtk-eco-harness-brief.md`
 
 ## Живий стан (зібрано скриптом, без моделі)
-- гілка `claude/handoff-6` @ `ac2816f` · main попереду на 0 · незбережених файлів: 0
+- гілка `claude/handoff-6` @ `ac2816f` (стан ДО коміту пакета; поточну вершину бери з `git log -1 origin/claude/handoff-6`) · main попереду на 0 · незбережених файлів: 0
 - незлиті гілки claude/*: `origin/claude/context-transfer-research`, `origin/claude/custom-plugin-marketplace-6nnd7t`, `origin/claude/gmi-research-series-70k60b`, `origin/claude/handoff-debt-sweep`, `origin/claude/handoff-monitor-fixes-2026-12-05`, `origin/claude/handoff-w42-merge`, `origin/claude/monitor-cancelled-grey`, `origin/claude/product-vs-history`, `origin/claude/research-collaboration-lasegq`, `origin/claude/sim-conditions`, `origin/claude/w42-parallel-variant`, `origin/claude/w59-gate-bypasses`
 - відкритих вікон боргу: 35 (`docs/WINDOWS.md`)
 
 ## Рішення й наміри
-Зроблено в сесії (6) 2026-11-28…12-06 [E: коміти, `gh api`]:
-- Міст чат↔сесії: PR #156, #157 (протокол, `scripts/bridge.py`, повний цикл підтверджено); правило «- » у блоках для копіювання (#158); картка згоди, пакет згод, Stop-хук `automations/reply-check/` (#159).
-- Підключено 9 репо лише для читання (запис — окремою згодою на репо); огляд стану зроблено.
-- contribution-of-ai-#5 злито (`.gitignore`), #2/#6 закрито як дублікати; Ai-lab-comander#3 — фікс `build-apk` (після злиття збірка зелена); ai-lab #137 (знімок моделей 2026-11, multi-provider 1.8.1) і #134 (типовий клас моделей) — зведено з main і злито.
+Зроблено в сесії (6) 2026-11-28…12-06 (вказівники — merge-коміти; перевіряти `gh api repos/PatriotAi/<repo>/commits/<sha>`):
+- Міст чат↔сесії: PR #156 [E: ai-lab `f767cbd`], #157 [E: `e786dae`] (протокол, `scripts/bridge.py`, повний цикл — коміти `0fe3a08`→`04c4aca` у гілці `bridge` Ai-lab-comander); правило «- » (#158 [E: `88f59d5`]); картка згоди, пакет згод, Stop-хук `automations/reply-check/` (#159 [E: `3f7858a`]).
+- Підключено 9 репо лише для читання (запис — окремою згодою на репо); огляд стану зроблено [C: підключення сесійне, у репо слідів не лишає].
+- contribution-of-ai-#5 злито [E: contribution-of-ai- `85122f2`], #2/#6 закрито як дублікати [E: `gh api repos/PatriotAi/contribution-of-ai-/pulls/2` → state closed]; Ai-lab-comander#3 — фікс `build-apk` [E: `c6920be`, check-run build-apk success]; ai-lab #137 [E: `040d9d7`] і #134 [E: `f95fde3`] — зведено з main і злито.
 - **Знахідка:** після перезапуску контейнера сесія відкрилась у `/home/user`, не в `ai-lab` → хуки ai-lab (гейт R4, `reply-check`) НЕ діяли; злиття #159, contribution#5, #137, #134 пройшли без механічного гейта (згоди власника були, рядки згоди — частково через merge-prep). Кандидат у `docs/WINDOWS.md` + `docs/learnings.md`.
 - Конфлікти `security/consent.md` при паралельних злиттях (усі дописують в одне місце) — кандидат на окремий PR (файл на день або дописування в кінець).
 
