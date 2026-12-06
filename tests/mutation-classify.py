@@ -747,14 +747,14 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ),
     (
         "`proc_open`/`Open3` не вважаються запуском списку",
-        "              \"open\", \"capture\", \"pipe\")",
-        "              )",
+        "              \"open\", \"capture\", \"pipe\",",
+        "              ",
         "`proc_open([\"git\",\"push\",…])` — R2, пропуск",
     ),
     # ── W-59 (2026-12-06): обходи перевіряча W-42 — свій мутант на механізм ──
     (
         "склеєні літерали не з'єднуються (поведінка до W-59)",
-        "    joined = _LITERAL_JOIN.sub(\"\", command)",
+        "    joined = _join_literals(command)",
         "    joined = command",
         "склеєне слово незворотної дії розпадається на шматки — R2, пропуск",
     ),
@@ -766,8 +766,8 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ),
     (
         "незнайомий довгий прапорець не бере значення (поведінка до W-59)",
-        "            valued_prev = \"=\" not in tok and flag not in spec.get(\"arg_long\", ())",
-        "            valued_prev = False",
+        "            valued_prev = (\"=\" not in tok and flag not in spec.get(\"arg_long\", ())",
+        "            valued_prev = (False",
         "`node --redirect-warnings w.js <<EOF` — heredoc вважається даними скрипта, пропуск",
     ),
 ]

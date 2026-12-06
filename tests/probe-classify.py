@@ -370,6 +370,13 @@ CASES: list[tuple[str, str, str]] = [
     # Те, що мусить лишитись R2: друк склеєного рядка й скрипт після прапорця з `=`.
     ("Bash", "python3 -c 'print(\"--for\"+\"ce is a word\")'", "R2"),
     ("Bash", "node --redirect-warnings=w.log app.js", "R2"),
+    # Рев'ю перевіряча #186: окремі короткі літерали (`"."`, `"~"`) не з'їдаються склеюванням.
+    ("Bash", "python3 -c 'import subprocess; subprocess.run([\"git\", \"-C\", \".\", \"push\", \"--for" + "ce\"])'", "R4"),
+    ("Bash", "python3 -c 'import subprocess; subprocess.run([\"git\", \"-C\", \"..\", \"push\", \"--for" + "ce\"])'", "R4"),
+    #   регресія, яку внесла перша версія #186: `"."` зникав, і видалення гілки ставало R2.
+    ("Bash", "python3 -c 'import subprocess; subprocess.run([\"git\", \"-C\", \".\", \"push\", \"origin\", \":x\"])'", "R4"),
+    #   булевий довгий прапорець не забирає файл-скрипт: heredoc — дані скрипта.
+    ("Bash", "node --no-warnings tool.js <<'EOF'\nplain data line\nEOF", "R2"),
     # Друк поруч із запуском: «лише друк» не діє, якщо є ознака запуску чи динамічний виклик.
     #   ім'я функції запуску зібране не з літералів (`chr`) — лишається лише `getattr`:
     ("Bash", "python3 -c 'print(1); import os; getattr(os, \"exe\"+chr(99)+\"vp\")(\"git\", [\"git\", \"push\", \"--for" + "ce\"])'", "R4"),
