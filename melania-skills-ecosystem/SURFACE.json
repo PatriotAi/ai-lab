@@ -1,5 +1,5 @@
 {
-  "about": "Підпис виконуваної поверхні навичок (allowed-tools · hooks · scripts · gates). Звіряє scripts/check-skill-surface.py; розширення без запису в security/consent.md (rule=skill-surface, ціль=назва навички) — помилка.",
+  "about": "Підпис виконуваної поверхні навичок (allowed-tools · hooks · scripts · gates). Звіряє scripts/check-skill-surface.py; розширення без запису в security/consent.md (skill-surface@<назва навички>) — помилка.",
   "schema": 1,
   "skills": {
     "ai-core-runtime": {
@@ -38,6 +38,18 @@
       },
       "tools": null
     },
+    "chrome-modern-web-architect": {
+      "gates": null,
+      "hooks": null,
+      "scripts": {},
+      "tools": null
+    },
+    "cln-agentpay-orchestrator": {
+      "gates": null,
+      "hooks": null,
+      "scripts": {},
+      "tools": null
+    },
     "collaborative-browser": {
       "gates": null,
       "hooks": null,
@@ -58,6 +70,12 @@
       "scripts": {
         "scripts/skill_guard.py": "aafddda608d1be3f"
       },
+      "tools": null
+    },
+    "epistemic-curiosity-evolution": {
+      "gates": null,
+      "hooks": null,
+      "scripts": {},
       "tools": null
     },
     "experiment": {
@@ -88,6 +106,12 @@
       },
       "tools": null
     },
+    "hypermind-phd-brainstorming": {
+      "gates": null,
+      "hooks": null,
+      "scripts": {},
+      "tools": null
+    },
     "knowledge-synthesizer": {
       "gates": null,
       "hooks": null,
@@ -102,6 +126,12 @@
       "scripts": {
         "scripts/skill_guard.py": "aafddda608d1be3f"
       },
+      "tools": null
+    },
+    "markdown-dashboard-architect": {
+      "gates": null,
+      "hooks": null,
+      "scripts": {},
       "tools": null
     },
     "melania-skill-master-administrator": {
@@ -142,12 +172,30 @@
       },
       "tools": null
     },
+    "omni-orchestrator-multimodal": {
+      "gates": null,
+      "hooks": null,
+      "scripts": {},
+      "tools": null
+    },
+    "pocket-nano-agent": {
+      "gates": null,
+      "hooks": null,
+      "scripts": {},
+      "tools": null
+    },
     "pre-delivery-gate": {
       "gates": "a1825d3a4ecc24d6",
       "hooks": null,
       "scripts": {
         "scripts/skill_guard.py": "2fd6229cfc4be315"
       },
+      "tools": null
+    },
+    "preliminary-processing": {
+      "gates": null,
+      "hooks": null,
+      "scripts": {},
       "tools": null
     },
     "publish": {
@@ -254,6 +302,12 @@
       "tools": null
     },
     "translate-uaen": {
+      "gates": null,
+      "hooks": null,
+      "scripts": {},
+      "tools": null
+    },
+    "universal-aistudio-build-and-release": {
       "gates": null,
       "hooks": null,
       "scripts": {},

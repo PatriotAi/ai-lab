@@ -1,6 +1,6 @@
 {
  "package": "melania-skills-ecosystem",
- "built": "2026-12-05",
+ "built": "2026-12-06",
  "governance": "melania-skill-master-administrator v2.24.1",
  "language_policy": "Ukrainian-first (code/APIs in English)",
  "skill_count": 28,
@@ -10,10 +10,10 @@
  "install_entrypoint": "README-FOR-AI.md",
  "skills": {
   "ai-core-runtime": {
-   "version": "3.14.0",
+   "version": "3.14.1",
    "eval_cases": 5,
    "sha256_16": {
-    "SKILL.md": "67be504518b52997",
+    "SKILL.md": "62fdd17ff3645778",
     "evals/evals.json": "ba08593113cff26c"
    },
    "files": [
@@ -341,10 +341,10 @@
    ]
   },
   "source-research-harvest": {
-   "version": "0.5.0",
+   "version": "0.5.1",
    "eval_cases": 6,
    "sha256_16": {
-    "SKILL.md": "5f5f219119b9caec",
+    "SKILL.md": "6a7b805d09372e77",
     "evals/evals.json": "92ccf2fff431d5d6"
    },
    "files": [
@@ -355,10 +355,10 @@
    ]
   },
   "surgical-code-refactoring": {
-   "version": "1.7.0",
+   "version": "1.7.1",
    "eval_cases": 6,
    "sha256_16": {
-    "SKILL.md": "b12b79e399828bb1",
+    "SKILL.md": "a3119abd9ece86ba",
     "evals/evals.json": "7b5b984fe560ba85"
    },
    "files": [
@@ -369,10 +369,10 @@
    ]
   },
   "validation-mesh": {
-   "version": "1.9.0",
+   "version": "1.9.1",
    "eval_cases": 4,
    "sha256_16": {
-    "SKILL.md": "6b0388b5cc333706",
+    "SKILL.md": "5fe0b431ef546d9f",
     "evals/evals.json": "df970a015d3d5500"
    },
    "files": [
@@ -440,5 +440,5 @@
    ]
   }
  },
- "built_fingerprint": "cfaa1e7aa5726d89"
+ "built_fingerprint": "6771805dbcca86d7"
 }

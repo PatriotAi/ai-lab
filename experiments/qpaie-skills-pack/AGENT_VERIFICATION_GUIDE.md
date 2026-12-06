@@ -36,7 +36,7 @@
   9. `epistemic-curiosity-evolution` (194 always-on ток.) — додано Блок A.
 - **2 навички — `Вже в каноні (#168/#170/#166)`:** `qpaie-unified-harness`, `acv-memory-manager` (покриті у `ai-core-runtime` v3.14.0, `continuation-memory` v1.16.1 та `rlm-harness` v0.11.0).
 - **3 навички — `Злити тези` (після злиття `#177`):** `advanced-code-review`, `agent-tree-of-thoughts-acv`, `ai-lab-harness-orchestrator` — готова мапа хірургічних дифів наведена в Розділі 5 (оскільки `PR #170` уже в `main`, блокера хвилі немає).
-- **2 довідники для Gemini Gems (`docs/qpaie-skills-pack/`):** `skills-master-catalog-and-router`, `universal-gemini-agent-master` (з дисклеймером B2; не встановлюються у `.claude/skills/` як завжди активні).
+- **2 довідники для Gemini Gems (`experiments/qpaie-skills-pack/skills/` + `docs/qpaie-skills-pack/`):** `skills-master-catalog-and-router`, `universal-gemini-agent-master` (з дисклеймером B2; не встановлюються у `.claude/skills/` як завжди активні).
 - **8 дублів / архівних версій — `Відкинути` (залишити лише в архіві експерименту):** `master-orchestrator-qpaie`, `universal-master-orchestrator`, `universal-agent-excellence`, `nano-agent-core`, `universal-autonomous-agent-master`, `universal-autonomous-agent-os`, `universal-autonomous-agent-core`, `universal-autonomous-agent-ukie-v3-2`.
 
 ---

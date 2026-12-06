@@ -40,8 +40,10 @@ claude plugin details melania-governance
 | `melania-build` | 5 | Claude API, хірургічний рефакторинг, E2E-тести, PWA/APK, локальні моделі в браузері |
 | `melania-connect` | 5 | GitHub, Vercel, n8n, авторизація/сесії, спільний браузер |
 | `ai-lab-workflows` | 7 | Процеси лабораторії: експеримент, контент-пайплайн, UA/EN, публікація, GMI-аудит, тижнева ретроспектива |
+| `qpaie-ukie-core` | 5 | Базові профільні модулі QPAIE/UKIE: мобільний та голосовий симбіонт, епістемічна діагностика, ідеація, препроцесинг, PKM-дашборди |
+| `qpaie-specialized` | 4 | Вузькопрофільні архітектурні модулі QPAIE: Core Web Vitals, Android/AI Studio CI, мультимодальність, економічне моделювання AVM/DAG |
 
-Разом — **35 скілів у 6 плагінах**: 28 із `melania-skills-ecosystem/` + 7 власних
+Разом — **44 скілів у 8 плагінах**: 28 із `melania-skills-ecosystem/` + 16 власних
 лабораторних із `.claude/skills/`.
 
 Ці лічильники не тримаються на уважності: гейт (нижче) порівнює їх із фактом і падає
@@ -140,7 +142,7 @@ python3 tests/marketplace-gate-canary.py         # канарки: чи лови
 
 Рішенням власника від 2026-09-28 уся екосистема під **MIT**, однаково на кожному рівні:
 `LICENSE` репозиторію, `melania-skills-ecosystem/LICENSE.txt`, поле `license:` у frontmatter
-усіх 28 SKILL.md екосистеми **і 7 лабораторних навичок** (`.claude/skills/`, а також у
+усіх 28 SKILL.md екосистеми **і 16 лабораторних навичок** (`.claude/skills/`, а також у
 `templates/skill.md`, щоб нові не поверталися до дефекту), `license` у кожному
 `plugin.json` і в кожному записі каталогу. Рішення скасовує
 попереднє на користь Apache-2.0 — контекст у [`PLAN.md`](PLAN.md).

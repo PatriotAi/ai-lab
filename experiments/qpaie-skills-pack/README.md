@@ -1,21 +1,21 @@
-# QPAIE Unified Skills Pack — Експериментальний пакет (PR А)
+# QPAIE Unified Skills Pack — Експериментальний пакет
 
-> **Статус:** експеримент (`R0` пісочниця в `PR #177`, **без** правки `CLAUDE.md`, `security/consent.md`, `.claude/skills/`, `melania-skills-ecosystem/` чи `plugins/`)
+> **Статус:** `PR #177` (`aff614f`) та `PR #183` (`ac2816f`) злито в `main`; виконується промоут 9 затверджених скілів у `.claude/skills/` та 3 дифи тез
 > **Крос-агентний посібник перевірки й протокол промоуту:** [`AGENT_VERIFICATION_GUIDE.md`](AGENT_VERIFICATION_GUIDE.md)
 > **Довідники для Gemini Gems:** [`../../docs/qpaie-skills-pack/00-INTEGRATION-GUIDE.md`](../../docs/qpaie-skills-pack/00-INTEGRATION-GUIDE.md)
 
-Цей каталог містить повну 24-модульну колекцію навичок QPAIE/Gemini (`skills/*/SKILL.md`, разом **`184 214` байтів / `~51 171` повних токенів** при розрахунку `байти / 3.6`, без `scripts/`, `hooks` та `license: MIT` у YAML) для аудиту перед вибірковим перенесенням у `.claude/skills/`.
+Цей каталог містить повну 24-модульну колекцію навичок QPAIE/Gemini (`skills/*/SKILL.md`, разом **`184 214` байтів / `~51 171` повних токенів** при розрахунку `байти / 3.6`, без `scripts/`, `hooks` та `license: MIT` у YAML експерименту) для аудиту й вибіркового перенесення в `.claude/skills/`.
 
 ---
 
-## 1. Підсумок рішення власника (`2026-12-05`) з урахуванням стану `main` (`19af396`)
+## 1. Підсумок рішення власника (`2026-12-05`) з урахуванням стану `main` (`ac2816f`)
 
 | Категорія рішення | К-сть | Always-on бюджет (`name + description`) | Повний обсяг тіл (`SKILL.md`) | Подальша дія |
 |---|---:|---:|---:|---|
-| **Лишити (відібрані до `.claude/skills/`)** | **9** | **`+1 544` ток.** | `46 440 B` (`~12 900` ток.) | Хірургічно додані Блок A (`safety-compliance-gate`), B2-дисклеймери, B4 (`cln-agentpay-orchestrator`) і посилання на `templates/android-ai-studio/`; промоут окремим PR після злиття `#177` і `#183` за [`AGENT_VERIFICATION_GUIDE.md`](AGENT_VERIFICATION_GUIDE.md) |
+| **Лишити (відібрані до `.claude/skills/`)** | **9** | **`+1 544` ток.** | `46 440 B` (`~12 900` ток.) | Хірургічно додані Блок A (`safety-compliance-gate`), B2-дисклеймери, B4 (`cln-agentpay-orchestrator`) і посилання на `templates/android-ai-studio/`; перенесено до `.claude/skills/` із `license: MIT` за [`AGENT_VERIFICATION_GUIDE.md`](AGENT_VERIFICATION_GUIDE.md) |
 | **Вже в каноні (`PR #168`, `#170`, `#166`)** | 2 | — (не додавати) | `19 337 B` (`~5 371` ток.) | `M2`, `M7`, `B0–B3`, `compress()/promote()`, `STENO`/`QSS` та QPTE вже злиті в `main` (`19af396`: `ai-core-runtime` v3.14.0, `continuation-memory` v1.16.1, `rlm-harness` v0.11.0) |
-| **Злити тези в наявні скіли** | 3 | — (0 нових скілів) | `12 447 B` (`~3 458` ток.) | `PR #170` (`8ee2596`) і `PR #166` (`19af396`) уже злиті; унікальні тези готові до хірургічного перенесення за картою в [`AGENT_VERIFICATION_GUIDE.md`](AGENT_VERIFICATION_GUIDE.md) §5 |
-| **Довідники Gemini Gem (`docs/`)** | 2 | — (не ставити always-on) | `33 052 B` (`~9 181` ток.) | Використовувати як Knowledge-довідники для Gemini Gems |
+| **Злити тези в наявні скіли** | 3 | — (0 нових скілів) | `12 447 B` (`~3 458` ток.) | `PR #170` (`8ee2596`) і `PR #166` (`19af396`) уже злиті; унікальні тези переносяться за картою в [`AGENT_VERIFICATION_GUIDE.md`](AGENT_VERIFICATION_GUIDE.md) §5 |
+| **Довідники Gemini Gem (`experiments/` + `docs/`)** | 2 | — (не ставити always-on) | `33 052 B` (`~9 181` ток.) | Файли `SKILL.md` у `experiments/qpaie-skills-pack/skills/`, загальні гайди в `docs/qpaie-skills-pack/` |
 | **Відкинути (дублі / архів експерименту)** | 8 | економія `1 203` ток. | `72 938 B` (`~20 261` ток.) | Залишити виключно в архіві експерименту; в канон не переносити |
 | **Разом у пакеті експерименту** | **24** | — | **`184 214 B` (`~51 171` ток.)** | `[E]` Перераховано по всіх 24 файлах `SKILL.md` |
 
@@ -45,8 +45,8 @@
 | 16 | `universal-gemini-agent-master` | 252 | `14 201 B` / 3 945 | Покрито в `ai-core-runtime` / канонічному харнесі для CLI | **Довідник Gem** | Головний Gem-шаблон (додано дисклеймер B2) |
 | 17 | `master-orchestrator-qpaie` | 143 | `9 808 B` / 2 724 | Покрито `qpaie-unified-harness` та `ai-core-runtime` (`#168`) | **Відкинути** | Дубль (економія 143 always-on ток.) |
 | 18 | `universal-master-orchestrator` | 153 | `17 056 B` / 4 738 | Старіша версія оркестратора (покрита v4 / `#168`) | **Відкинути** | Дубль (економія 153 always-on ток.) |
-| 19 | `universal-agent-excellence` | 175 | `4 698 B` / 1 305 | Стиснений дубль `universal-gemini-agent-master` | **Відкинути** | Дубль (економія 175 always-on ток.) |
-| 20 | `nano-agent-core` | 245 | `6 603 B` / 1 834 | Попередник `pocket-nano-agent` | **Відкинути** | Застарів відносно `pocket-nano-agent` (економія 245 ток.) |
+| 19 | `universal-agent-excellence` | 176 | `4 698 B` / 1 305 | Стиснений дубль `universal-gemini-agent-master` | **Відкинути** | Дубль (економія 176 always-on ток.) |
+| 20 | `nano-agent-core` | 246 | `6 603 B` / 1 834 | Попередник `pocket-nano-agent` | **Відкинути** | Застарів відносно `pocket-nano-agent` (економія 246 ток.) |
 | 21 | `universal-autonomous-agent-master` | 41 | `9 398 B` / 2 611 | Замінено на `universal-gemini-agent-master` v4.0.0 | **Відкинути** | Позначено `03-legacy-archived` (економія 41 ток.) |
 | 22 | `universal-autonomous-agent-os` | 172 | `11 312 B` / 3 142 | Архів CUA / Spark | **Відкинути** | Позначено `03-legacy-archived` (економія 172 ток.) |
 | 23 | `universal-autonomous-agent-core` | 146 | `6 793 B` / 1 887 | Архів ReAct / A2A | **Відкинути** | Позначено `03-legacy-archived` (економія 146 ток.) |
