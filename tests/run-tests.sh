@@ -3251,9 +3251,9 @@ rc_out=$(python3 "$REPO/tests/reply-check-canary.py" 2>&1); rc_rc=$?
   && ok "reply-check: чиста відповідь, шаблони й логи — 0; блок згоди без «- » (зокрема text/markdown/~~~) і без «Що потрібно від вас» — 1; лише останнє повідомлення, isMeta/isSidechain, захист від циклу" \
   || bad "reply-check канарки" "код 0, 27/27" "код $rc_rc · ${rc_out:0:300}"
 br_out=$(python3 "$REPO/tests/bridge-canary.py" 2>&1); br_rc=$?
-[[ $br_rc -eq 0 && "$br_out" == *"bridge: 32/32"* ]] \
-  && ok "bridge: чиста скринька — 0; 23 зламані форми (шапка, коментар #, id, дата, напрям, статус, reply_to, ін'єкція у шапці й тілі, корінь, .gitkeep, перетин id) — 1; pending не ховає запитів; new/pending наскрізно" \
-  || bad "bridge канарки" "код 0, 32/32" "код $br_rc · ${br_out:0:300}"
+[[ $br_rc -eq 0 && "$br_out" == *"bridge: 50/50"* ]] \
+  && ok "bridge: чиста скринька — 0; 34 зламані форми (зокрема antigravity і proposals/) — 1; CLI new/pending для всіх тек наскрізно" \
+  || bad "bridge канарки" "код 0, 50/50" "код $br_rc · ${br_out:0:300}"
 # RH05: у .gitignore лише `.env` — `.env.local` відкритий; `.env.*` закриває (рев'ю Codex ai-lab#108)
 for v in only star; do G="$RHT/env-$v"; rh_init "$G"; echo r > "$G/README.md"
   if [[ $v == only ]]; then printf '.env\n' > "$G/.gitignore"; else printf '.env\n.env.*\n' > "$G/.gitignore"; fi; rh_commit "$G"; done
