@@ -64,6 +64,6 @@ Stop-хук наприкінці ходу перевіряє ОСТАННЄ по
 | D-8 | Sfera — 3 кроки входу Google; think-like-gpt — `OPENAI_API_KEY` у Vercel, перевірка WebGPU | `raw/losses-B3.md`, `B4.md` | звичайна | чекає |
 | D-9 | Згода 2026-11-21 на пакування 28 навичок для claude.ai — не записана в `consent.md` (пов'язано з C-09) | `raw/losses-B2.md` | звичайна | дописати рядок за словом власника |
 | D-10 | Розгортання `dependabot.yml` на 13 репо: злито ~6, відкрито 4, решта не почато — продовжити чи закрити | `raw/losses-B5.md` | звичайна | чекає |
-| D-11 | Повторно вставити текст Eco-Harness (ідея I-3, `docs/owner-ideas.md`) | `raw/losses-B6.md` | звичайна | чекає |
+| D-11 | Повторно вставити текст Eco-Harness (ідея I-3, `docs/owner-ideas.md`) | `raw/losses-B6.md` | звичайна | закрито 2026-12-06: `experiments/eco-harness-ukie/` |
 
 Шляхи `raw/…` — відносно `experiments/context-transfer/`.
