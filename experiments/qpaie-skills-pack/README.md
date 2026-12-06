@@ -14,12 +14,12 @@
 |---|---:|---:|---:|---|
 | **Лишити (відібрані до `.claude/skills/`)** | **9** | **`+1 544` ток.** | `46 440 B` (`~12 900` ток.) | Хірургічно додані Блок A (`safety-compliance-gate`), B2-дисклеймери, B4 (`cln-agentpay-orchestrator`) і посилання на `templates/android-ai-studio/`; перенесено до `.claude/skills/` із `license: MIT` за [`AGENT_VERIFICATION_GUIDE.md`](AGENT_VERIFICATION_GUIDE.md) |
 | **Вже в каноні (`PR #168`, `#170`, `#166`)** | 2 | — (не додавати) | `19 337 B` (`~5 371` ток.) | `M2`, `M7`, `B0–B3`, `compress()/promote()`, `STENO`/`QSS` та QPTE вже злиті в `main` (`19af396`: `ai-core-runtime` v3.14.0, `continuation-memory` v1.16.1, `rlm-harness` v0.11.0) |
-| **Злити тези в наявні скіли** | 3 | — (0 нових скілів) | `12 447 B` (`~3 458` ток.) | `PR #170` (`8ee2596`) і `PR #166` (`19af396`) уже злиті; унікальні тези переносяться за картою в [`AGENT_VERIFICATION_GUIDE.md`](AGENT_VERIFICATION_GUIDE.md) §5 |
+| **Злити тези в наявні скіли** | 3 | — (0 нових скілів) | `12 447 B` (`~3 458` ток.) | `PR #170` (`8ee2596`) і `PR #166` (`19af396`) уже злиті; унікальні тези перенесено до 4 скілів Melania за картою в [`AGENT_VERIFICATION_GUIDE.md`](AGENT_VERIFICATION_GUIDE.md) §5 |
 | **Довідники Gemini Gem (`experiments/` + `docs/`)** | 2 | — (не ставити always-on) | `33 052 B` (`~9 181` ток.) | Файли `SKILL.md` у `experiments/qpaie-skills-pack/skills/`, загальні гайди в `docs/qpaie-skills-pack/` |
 | **Відкинути (дублі / архів експерименту)** | 8 | економія `1 203` ток. | `72 938 B` (`~20 261` ток.) | Залишити виключно в архіві експерименту; в канон не переносити |
 | **Разом у пакеті експерименту** | **24** | — | **`184 214 B` (`~51 171` ток.)** | `[E]` Перераховано по всіх 24 файлах `SKILL.md` |
 
-> **Примітка щодо комплаєнсу (`PR #183`, `[C]`):** 2026-12-05 власник також погодив пропозицію `NOTICE.md` (MIT лише для власних напрацювань `PatriotAi` + атрибуція 12 зовнішніх джерел + 2-рядковий дисклеймер B2 у `SKILL.md` без перейменування каталогів `chrome-modern-web-architect`, `universal-aistudio-build-and-release`, `universal-gemini-agent-master`). У `main` також злито `PR #184` (`593aad1`: `docs/agent-teams.md` і канонічний шаблон `templates/android-ai-studio/`).
+> **Примітка щодо комплаєнсу (`PR #183` `ac2816f`, `[E]`):** 2026-12-05 власник також погодив пропозицію `NOTICE.md` (MIT лише для власних напрацювань `PatriotAi` + атрибуція 12 зовнішніх джерел + 2-рядковий дисклеймер B2 у `SKILL.md` без перейменування каталогів `chrome-modern-web-architect`, `universal-aistudio-build-and-release`, `universal-gemini-agent-master`). У `main` також злито `PR #184` (`593aad1`: `docs/agent-teams.md` і канонічний шаблон `templates/android-ai-studio/`).
 
 ---
 

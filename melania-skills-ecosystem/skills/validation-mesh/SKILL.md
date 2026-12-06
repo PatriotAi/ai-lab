@@ -152,7 +152,7 @@ When validating AI-generated content, check:
 - [ ] Code review security: checked injections (`SQL`/`XSS`/Command), hardcoded secrets, auth/input validation
 - [ ] Code review performance & memory: checked `N+1` queries and resource leaks
 - [ ] Code review resilience: exceptions handled without unhandled app crash
-- [ ] Findings strictly separated into `Blockers` (must fix) vs optional `Nitpicks`
+- [ ] Findings strictly separated into `Blockers` (must fix) vs optional `Warnings` / `Nitpicks`
 
 If any check fails → mark that claim as UNKNOWN or INVALID.
 
@@ -278,8 +278,8 @@ Load only on demand — not proactively.
 ---
 
 ## Зміни
-_⚠ Історична примітка: окремі ранні записи нижче мають дубльовані номери версій (артефакт злиттів). Усі записи збережено; нумерацію НЕ переписано без верифікації джерел._
 - **v1.9.1** (2026-12-06) — У `Hallucination Detection Checklist` додано 4 контрольні пункти рев'ю коду (ін'єкції й hardcoded-секрети, `N+1`/витоки пам'яті, перехоплення винятків без падіння, розмежування `Blockers` vs `Nitpicks`) з експерименту `QPAIE` (`advanced-code-review`, за рішенням власника `2026-12-05`). Лише додавання.
+_⚠ Історична примітка: окремі ранні записи нижче мають дубльовані номери версій (артефакт злиттів). Усі записи збережено; нумерацію НЕ переписано без верифікації джерел._
 - **v1.9.0** (2026-09-27) — Шар Claim-Evidence отримав **абстенцію**: підсекція «коли чесна відповідь — не можу знати» + рядок «тест не будується» у таблиці кроків. Ключове — маршрутизація за ФАКТОМ («тест до [E] не будується, бо специфікація не визначає відповіді»), а не за відчуттям упевненості: сліпу зону зсередини не видно, скільки б разів себе не спитати. Два запобіжники: обов'язкове «бракує: …» і guard проти над-абстенції (доказ існує → це [E], не [?]). Абстенція свідомо НЕ падає гейтом. Канон — melania Core Rule 14 (v2.24.0); харвест `gsd-core` §4.4. Лише додавання.
 - **v1.8.1** (2026-09-28) — Ліцензія скіла уніфікована до **MIT** разом з усією екосистемою (директива власника). Зміна лише метаданих; поведінка й артефакт незмінні.
 - **v1.8.0** (2026-07-26) — Секція **Critical Facts** (Core Rule 14) + посилення шару Claim-Evidence: **доказ має ІСНУВАТИ**, а не лише мати правильний формат — вказівник `[E]` на неіснуючий файл проходив формат-перевірку, тобто випадок «evals заявлені, артефакту немає» гейт пропускав. Лише додавання.
