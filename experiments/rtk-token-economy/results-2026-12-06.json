@@ -1,0 +1,183 @@
+{
+ "rows": [
+  {
+   "task": "git status (чисто)",
+   "exit": 0,
+   "raw_bytes": 101,
+   "lite_bytes": 100,
+   "raw_tok_est": 25,
+   "lite_tok_est": 25,
+   "raw_eff_tok_est": 25,
+   "lost_signals": [],
+   "signals_absent_in_raw": [],
+   "must_count": 0,
+   "probes_hidden": [],
+   "probes_absent_in_raw": []
+  },
+  {
+   "task": "git log -30 @REF",
+   "exit": 0,
+   "raw_bytes": 22740,
+   "lite_bytes": 1600,
+   "raw_tok_est": 4862,
+   "lite_tok_est": 367,
+   "raw_eff_tok_est": 4862,
+   "lost_signals": [],
+   "signals_absent_in_raw": [],
+   "must_count": 0,
+   "probes_hidden": [
+    "Merge pull request #167"
+   ],
+   "probes_absent_in_raw": []
+  },
+  {
+   "task": "git show --stat @REF~1",
+   "exit": 0,
+   "raw_bytes": 546,
+   "lite_bytes": 545,
+   "raw_tok_est": 136,
+   "lite_tok_est": 136,
+   "raw_eff_tok_est": 136,
+   "lost_signals": [],
+   "signals_absent_in_raw": [],
+   "must_count": 0,
+   "probes_hidden": [],
+   "probes_absent_in_raw": []
+  },
+  {
+   "task": "git diff REF~3..REF",
+   "exit": 0,
+   "raw_bytes": 301558,
+   "lite_bytes": 27452,
+   "raw_tok_est": 53308,
+   "lite_tok_est": 5738,
+   "raw_eff_tok_est": 7500,
+   "lost_signals": [],
+   "signals_absent_in_raw": [],
+   "must_count": 1,
+   "probes_hidden": [],
+   "probes_absent_in_raw": []
+  },
+  {
+   "task": "git grep consent @REF -- docs",
+   "exit": 0,
+   "raw_bytes": 58043,
+   "lite_bytes": 25882,
+   "raw_tok_est": 10043,
+   "lite_tok_est": 4435,
+   "raw_eff_tok_est": 7500,
+   "lost_signals": [],
+   "signals_absent_in_raw": [],
+   "must_count": 0,
+   "probes_hidden": [
+    "docs/glossary.md"
+   ],
+   "probes_absent_in_raw": []
+  },
+  {
+   "task": "ls-tree security @REF",
+   "exit": 0,
+   "raw_bytes": 364,
+   "lite_bytes": 363,
+   "raw_tok_est": 91,
+   "lite_tok_est": 90,
+   "raw_eff_tok_est": 91,
+   "lost_signals": [],
+   "signals_absent_in_raw": [],
+   "must_count": 0,
+   "probes_hidden": [],
+   "probes_absent_in_raw": []
+  },
+  {
+   "task": "ls-tree *.md @REF",
+   "exit": 0,
+   "raw_bytes": 16421,
+   "lite_bytes": 985,
+   "raw_tok_est": 4105,
+   "lite_tok_est": 239,
+   "raw_eff_tok_est": 4105,
+   "lost_signals": [],
+   "signals_absent_in_raw": [],
+   "must_count": 0,
+   "probes_hidden": [
+    "docs/methodology.md"
+   ],
+   "probes_absent_in_raw": []
+  },
+  {
+   "task": "pytest -q канарка",
+   "exit": 1,
+   "raw_bytes": 672,
+   "lite_bytes": 680,
+   "raw_tok_est": 168,
+   "lite_tok_est": 170,
+   "raw_eff_tok_est": 168,
+   "lost_signals": [],
+   "signals_absent_in_raw": [],
+   "must_count": 2,
+   "probes_hidden": [],
+   "probes_absent_in_raw": []
+  },
+  {
+   "task": "pytest -v канарка (падіння всередині)",
+   "exit": 1,
+   "raw_bytes": 10503,
+   "lite_bytes": 1899,
+   "raw_tok_est": 2625,
+   "lite_tok_est": 467,
+   "raw_eff_tok_est": 2625,
+   "lost_signals": [],
+   "signals_absent_in_raw": [],
+   "must_count": 2,
+   "probes_hidden": [],
+   "probes_absent_in_raw": []
+  },
+  {
+   "task": "git status (конфлікт)",
+   "exit": 0,
+   "raw_bytes": 1514,
+   "lite_bytes": 1513,
+   "raw_tok_est": 378,
+   "lite_tok_est": 378,
+   "raw_eff_tok_est": 378,
+   "lost_signals": [],
+   "signals_absent_in_raw": [],
+   "must_count": 2,
+   "probes_hidden": [],
+   "probes_absent_in_raw": []
+  },
+  {
+   "task": "лог збірки: помилка лише в середині",
+   "exit": 0,
+   "raw_bytes": 5831,
+   "lite_bytes": 851,
+   "raw_tok_est": 1457,
+   "lite_tok_est": 201,
+   "raw_eff_tok_est": 1457,
+   "lost_signals": [],
+   "signals_absent_in_raw": [],
+   "must_count": 1,
+   "probes_hidden": [],
+   "probes_absent_in_raw": []
+  },
+  {
+   "task": "git diff (конфлікт серед 40 файлів)",
+   "exit": 0,
+   "raw_bytes": 6557,
+   "lite_bytes": 6322,
+   "raw_tok_est": 1639,
+   "lite_tok_est": 1242,
+   "raw_eff_tok_est": 1639,
+   "lost_signals": [],
+   "signals_absent_in_raw": [],
+   "must_count": 2,
+   "probes_hidden": [
+    "CHANGED_f20"
+   ],
+   "probes_absent_in_raw": []
+  }
+ ],
+ "total_raw": 78837,
+ "total_raw_eff": 30486,
+ "total_lite": 13488
+}
