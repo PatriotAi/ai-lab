@@ -94,7 +94,7 @@ time.sleep(3)
 
 # ✓ Чекай конкретну умову
 page.wait_for_selector("[data-testid=loaded]")
-page.wait_for_load_state("networkidle")
+# page.wait_for_load_state("networkidle")  # ✗ DISCOURAGED у Playwright — зависає на WebSocket/телеметрії
 expect(page.locator(".spinner")).to_be_hidden()
 
 # ✓ Auto-retry assertions (Playwright чекає до timeout)
