@@ -166,10 +166,10 @@ Use this minimal skeleton for all generated workflows:
 - Always include `typeVersion` (check n8n docs for current version)
 - Use environment variables for all credentials: `{{ $env.MY_SECRET }}`
 - Never hardcode API keys, tokens, or passwords
-- Keys of `connections` are node **`name`** values (not `id`) — rename a node → update every connection key and every `$('…')` reference
-- Name nodes by verb + role (`Verify Signature`, `Fetch User Profile`), never leave defaults like `HTTP Request1`: expressions `$('Node Name')` depend on names
-- Wire the global error handler via `settings.errorWorkflow` — it takes the error workflow's **ID**, not its name: ask the user for the ID, or leave it out and list «bind Error Workflow after import» in Validation Notes (never a placeholder). The Error Trigger workflow logs the failed node name, `execution.id` and the error message
-- After the JSON: list which Credentials the user must bind manually in the n8n UI before switching the workflow to Active
+- [C] Keys of `connections` are node **`name`** values (not `id`) — rename a node → update every connection key and every `$('…')` reference
+- [C] Name nodes by verb + role (`Verify Signature`, `Fetch User Profile`), never leave defaults like `HTTP Request1`: expressions `$('Node Name')` depend on names
+- [C] Wire the global error handler via `settings.errorWorkflow` — it takes the error workflow's **ID**, not its name: ask the user for the ID, or leave it out and list «bind Error Workflow after import» in Validation Notes (never a placeholder). The Error Trigger workflow logs the failed node name, `execution.id` and the error message
+- [C] After the JSON: list which Credentials the user must bind manually in the n8n UI before switching the workflow to Active
 
 ---
 
@@ -177,7 +177,7 @@ Use this minimal skeleton for all generated workflows:
 _Тези з пакета власника UKIE `n8n-workflow-architect` (згода власника 2026-12-06 [C]), лише ті, яких тут ще не було._
 
 - **[C] Швидке підтвердження вебхука.** Якщо відправник чекає відповідь кілька секунд (Telegram, Stripe, CRM), став `Webhook` з `responseMode: responseNode` → базова валідація → **надійне збереження payload** (черга / БД / Data Table) → `Respond to Webhook` **до** повільних LLM-кроків чи циклів; інакше відправник ловить таймаут і доставляє повторно (див. ідемпотентність у `references/advanced-workflows.md`). Порядок важливий: після `Respond to Webhook` workflow виконується далі, але відправник уже вважає доставку успішною й не повторить її — якщо подію не збережено до підтвердження, збій пізнішого вузла її загубить.
-- **[C] `{{ $json.x }}` читає лише вихід безпосередньо попереднього вузла.** Після `Merge`/`HTTP Request` поля ранніх кроків бери явним посиланням: `{{ $('Inbound Webhook').item.json.body.id }}`.
+- **[C] `{{ $json.x }}` читає лише вихід безпосередньо попереднього вузла.** Після `Merge`/`HTTP Request` поля ранніх кроків бери явним посиланням: `{{ $('Inbound Webhook').item.json.body.id }}`. `.item` працює лише за однозначного зв'язку items (item linking); після `Merge`, що поєднує гілки чи агрегує входи, зв'язок може зникнути → `null`/помилка — тоді `$('Node').first()` або `.all()[i]`, коли відповідність відома.
 - **[C] Вузол `Code` у режимі «Run Once for All Items» повертає масив `[{ json: { … } }]`.** Бінарні вкладення передавай полем `binary` поруч із `json`, не серіалізуй великі буфери в `json`.
 
 ---

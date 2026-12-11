@@ -174,7 +174,7 @@
    "version": "2.11.0",
    "eval_cases": 4,
    "sha256_16": {
-    "SKILL.md": "0a0c84f1f6a8bae4",
+    "SKILL.md": "27f990da68a9fb47",
     "evals/evals.json": "47b92f907915d091"
    },
    "files": [
@@ -440,5 +440,5 @@
    ]
   }
  },
- "built_fingerprint": "b897bbcddd9e6414"
+ "built_fingerprint": "cfba63ded8ce4e3d"
 }
