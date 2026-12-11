@@ -21,7 +21,7 @@ metadata:
 
 ## Critical Facts
 - **[C] Інспекція DOM до готовності сторінки дає неповний/помилковий результат.** На динамічних застосунках JS ще не встиг відпрацювати — селектори, зняті одразу після `goto`, не відповідають фінальному стану. Готовність визначай **очікуванням цільового елемента** (`expect(locator).to_be_visible()` / `locator.wait_for()`) або цільової мережевої відповіді, а не «тишею мережі».
-- **[C] `networkidle` офіційно позначено DISCOURAGED.** Документація Playwright (`page.goto` → `wait_until`, `page.wait_for_load_state` → `state`, звірено 2026-12-06): «Don't use this method for testing, rely on web assertions to assess readiness instead». Сайти з WebSocket, long-polling чи телеметрією стану «0 з'єднань 500 мс» можуть не досягти ніколи → таймаут.
+- **[C] `networkidle` офіційно позначено DISCOURAGED.** Документація Playwright (`page.goto` → `wait_until`, `page.wait_for_load_state` → `state`, звірено 2026-12-06): «Don't use this method for testing, rely on web assertions to assess readiness instead». Сайти з long-polling, EventSource чи постійним опитуванням/телеметрією стану «0 запитів 500 мс» можуть не досягти ніколи → таймаут (перевірено прогоном 2026-12-06 на сторінці з опитуванням кожні 200 мс). Відкритий WebSocket сам по собі до `networkidle` не зараховується.
 - **[C] `scripts/with_server.py` і `examples/` не лежать у цьому скілі локально.** Вони живуть у повному репозиторії `anthropics/skills` — без `web_fetch` цих файлів на диску немає.
 - **[C] Playwright має вбудований API-клієнт.** `page.request` дозволяє робити HTTP-запити (GET/POST з auth) без підключення окремої HTTP-бібліотеки.
 - **[C] Більшість багів походить від взаємодії двох факторів.** Це емпіричне обґрунтування pairwise-тестування: покриття всіх ПАР значень параметрів ловить переважну частину дефектів дешевше, ніж повний перебір комбінацій.
@@ -74,7 +74,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)  # Always launch chromium in headless mode
     page = browser.new_page()
     page.goto('http://localhost:5173', wait_until='domcontentloaded')  # Server already running
-    page.locator('#app').wait_for()  # CRITICAL: wait for a concrete element, not 'networkidle'
+    page.locator('[data-testid=item]').first.wait_for()  # CRITICAL: wait for the target CONTENT, not the root container or 'networkidle'
     # ... your automation logic
     browser.close()
 ```
@@ -93,8 +93,8 @@ with sync_playwright() as p:
 ## Часта пастка
 
 ❌ **Не** інспектуй DOM одразу після `goto` на динамічних застосунках
-❌ **Не** спирайся на `networkidle` (DISCOURAGED у Playwright; зависає на сайтах із WebSocket/телеметрією) і на сліпі `wait_for_timeout(5000)`
-✅ **Чекай** конкретний елемент (`locator.wait_for()`, `expect(locator).to_be_visible()`) або цільову відповідь (`page.expect_response(...)`)
+❌ **Не** спирайся на `networkidle` (DISCOURAGED у Playwright; зависає на сайтах із long-polling/постійним опитуванням) і на сліпі `wait_for_timeout(5000)`
+✅ **Чекай** цільовий вміст, а не корінь-контейнер (він видимий ще з loader-ом) (`locator.wait_for()`, `expect(locator).to_be_visible()`) або цільову відповідь (`page.expect_response(...)`)
 ℹ️ `networkidle` прийнятний лише як тимчасовий інструмент розвідки на простій локальній сторінці без постійних з'єднань — не в тестах.
 
 ## Еко-патерни: трафік, перехоплення, пакетне читання
@@ -102,9 +102,12 @@ with sync_playwright() as p:
 
 1. **Блокуй важкий і сторонній трафік**, якщо тест не перевіряє вигляд (не для visual regression і скриншотів):
    ```python
+   from urllib.parse import urlparse
    BLOCK = {"image", "media", "font"}
+   TRACKERS = {"www.google-analytics.com", "www.googletagmanager.com"}  # домени, не підрядок URL
    def eco(route):
-       if route.request.resource_type in BLOCK or "analytics" in route.request.url:
+       host = urlparse(route.request.url).hostname or ""
+       if route.request.resource_type in BLOCK or host in TRACKERS:
            return route.abort()
        return route.continue_()
    context.route("**/*", eco)
