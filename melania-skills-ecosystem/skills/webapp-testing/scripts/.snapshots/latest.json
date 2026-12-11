@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-09-28T18:09:13.368442+00:00",
-  "md5": "4e4642b30d9f1ed72ee2b02b3cc43471",
-  "total_lines": 227,
+  "timestamp": "2026-12-11T18:32:53.541873+00:00",
+  "md5": "26ec97e604793a32c348dada6abc922d",
+  "total_lines": 259,
   "headings": [
     "## 🛡️ Протокол Збереження Перед Оновленням (ОБОВ'ЯЗКОВО)",
     "## Critical Facts",
@@ -9,6 +9,7 @@
     "## Приклад: використання with_server.py",
     "## Патерн Reconnaissance-Then-Action",
     "## Часта пастка",
+    "## Еко-патерни: трафік, перехоплення, пакетне читання",
     "## Найкращі практики",
     "## Reference-файли",
     "## Visual Regression Testing",
@@ -28,6 +29,7 @@
     "Reference",
     "Visual Regression Testing",
     "Дерево рішень",
+    "Еко",
     "Зміни",
     "Найкращі практики",
     "Патерн Reconnaissance",
