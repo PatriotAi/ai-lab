@@ -73,7 +73,7 @@
 | notebooklm-connector | 4.5.0 | усе з Google NotebookLM: джерела, Audio/Video Overview, цитовані відповіді |
 | browser-local-ai-webllm | 1.3.1 | локальний LLM прямо в браузері (WebLLM/WebGPU), без сервера й посередників |
 | webapp-testing | 1.7.0 | Playwright-тестування локальних веб-застосунків, скриншоти, UI-дебаг |
-| n8n-orchestrator | 2.10.3 | будь-що про n8n: workflow JSON, вебхуки, автоматизації, пайплайни |
+| n8n-orchestrator | 2.11.0 | будь-що про n8n: workflow JSON, вебхуки, автоматизації, пайплайни |
 | vercel-mcp-connector | 1.2.2 | робота з Vercel: деплой, build/runtime логи, "чому впав білд", домени |
 | github-collab | 1.3.0 | GitHub без знання термінів: біль своїми словами → PR/Issues/CI/releases/Pages через MCP; цикли checkup (події, без таймера)/compact/rewind; merge у main — лише за згодою власника; рутина за згодою — merge-prep.sh одним викликом |
 | pwa-to-android-app | 1.4.2 | упакувати HTML/JS-застосунок як PWA/APK, авто-оновлення, встановлення на смартфон |
