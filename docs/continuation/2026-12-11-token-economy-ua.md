@@ -22,19 +22,18 @@
 - Згоди власника 2026-12-11 (дослівно): «Погоджую запис у Ai-lab-comander, лише bridge і project/token-economy-ua» (записано в `security/consent.md`, ціль `mcp-add_repo-write@patriotai/ai-lab-comander`, до 2026-12-31) · «D1–D7: погоджую пропозиції з плану §9».
 - D1 = створити публічне `PatriotAi/claude-economy-ua` — лише на P6 і після свіжого підтвердження (незворотне).
 - `/usage` і `/context` у хмарній сесії недоступні → % ліміту в ledger «не виміряно»; власник може додати з Settings → Usage.
-- Eco-Harness: PR-1 #191 (webapp-testing 1.7.0) і PR-2 #192 (n8n-orchestrator 2.11.0) відкрито; #192 стоїть поверх #191 — зливати #191 першим, потім звести main у #192.
+- Eco-Harness: #191 (webapp-testing 1.7.0) злито 2026-12-11 (`7bb52c0`), #192 (n8n-orchestrator 2.11.0) злито 2026-12-11 (`61caca6`) — словом власника «Зливай #191, потім #192». Згоди PR-1 і PR-2 виконано.
 - Етап 5 context-transfer крок 1 (M5 «Відкинуте й чому», M6 I-id ⊂ docs/owner-ideas.md, M9 «Чекає власника» лише D-id; + ідеї ukie: ім'я пакета з `HHmm`, на старті картка показує лише відкриті `- [ ]`) — НЕ почато; гілка `claude/context-transfer-stage5-step1` порожня. Дизайн — `experiments/context-transfer/design.md`; тести — `tests/run-tests.sh` рядки ~2919–3015.
 - Відкинуто: репліки в тредах GitHub і розв'язання тредів (гейт R4 — дія назовні); встановлення Python-Playwright (гейт R4).
 - Не чіпати PR #177/#183 (QPAIE, інша сесія).
-- Чекає власника: злиття #191 → #192, PR #190 і #165 — лише словом; кнопка «Resolve conversation» на 3 застарілих тредах #191; D-1 (ключі Anthropic) з реєстру `docs/owner-decisions.md`.
+- Чекає власника: PR #190 і #165 — лише словом; PR цього пакета (відкрити — гейт не дав сесії); D-1 (ключі Anthropic) з реєстру `docs/owner-decisions.md`.
 
 ## Відкриті PR і підписки
 - #165 (`claude/windows-w53-w54`) — `dirty`, конфлікт `docs/WINDOWS.md` (розв'язати злиттям main, append-only).
 - #190 (`claude/eco-harness-intake`) — clean; 2 зауваження Codex P2 (хеш zip у SHA256SUMS; застаріле «тексту нема» в I-3) — не звірено, чи закрито комітом 08e1063.
-- #191 (`claude/webapp-testing-eco-browser` @ 6f20b20) — CI зелений, рев'ю Codex повторно без нових зауважень.
-- #192 (`claude/n8n-orchestrator-ukie` @ 163507c) — CI зелений, Codex без зауважень.
+- #191, #192 — злито 2026-12-11.
 - PR цього пакета — гілка `claude/consent-token-economy-2026-12-11` (рядок згоди + пакет).
-- Підписки цієї сесії: #165, #190, #191, #192 → у новій сесії subscribe на всі + PR цього пакета; у старій — unsubscribe.
+- Підписки цієї сесії: #165, #190 → у новій сесії subscribe на них + PR цього пакета; у старій — unsubscribe.
 
 ## Перехід (робить модель, MCP)
 1. `validate` цього файлу → коміт, пуш і **PR у main** (постійне правило власника 2026-12-04,
