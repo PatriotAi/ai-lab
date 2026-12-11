@@ -343,3 +343,4 @@ W-12).** Ціль дії визначає гейт і показує її у в�
 | github-api-write@patch repos/patriotai/gems-architect-ai-/pulls/7 | 2026-12-06 | Власник 2026-12-05 у чаті сесії «Черга рішень власника»: закриття gems-architect-ai-#7 («Закрий Gems-Architect-Ai-#7 і Ai-Marketplace#1»). |
 | github-api-write@patch repos/patriotai/ai-marketplace/pulls/1 | 2026-12-06 | Власник 2026-12-05 у чаті сесії «Черга рішень власника»: закриття ai-marketplace#1 («Закрий Gems-Architect-Ai-#7 і Ai-Marketplace#1»). |
 | github-api-write@post repos/patriotai/sfera-agent-/labels | 2026-12-06 | Власник 2026-12-05 у чаті сесії «Черга рішень власника»: «Sfera-Agent-: створи мітку dependencies через API; згода на запис» + «Sfera: варіант А — згенеруй постійний ключ підпису». |
+| github-api-write@post repos/patriotai/ai-lab/pulls | 2026-12-12 | Власник 2026-12-11 у чаті сесії «Черга рішень власника»: «Відкрий PR з гілки claude/owner-queue-2026-12-05, не зливай». |
