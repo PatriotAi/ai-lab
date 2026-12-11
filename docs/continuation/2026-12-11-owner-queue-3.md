@@ -15,12 +15,12 @@
 - відкритих вікон боргу: 35 (`docs/WINDOWS.md`)
 
 ## Рішення й наміри
-**Блок вказівок власника 2026-12-11 (дослівно в `security/consent.md`, 32 рядки, строк 2026-12-12). Виконано [E: відповіді GitHub API `merged=true` / `state=closed`]:**
-- злито: ai-lab#180, Sophie-Agent#3, think-like-gpt#5 і #18, Sophie-TMS#19, PatriotAiWIKI#6, Contribution-of-Ai-#7, Prep-Hub#3 (fallbackKey → `sk-ant-api03-FAKE_EXAMPLE_KEY_NOT_REAL_…`, `main` перевірено);
-- закрито: ai-lab#182, Sophie-Agent#5, think-like-gpt#14, Gems-Architect-Ai-#7, Ai-Marketplace#1;
-- #165 зведено з main (лише лічильник WINDOWS → 34, `check-windows.py` чисто) — чекає перегляду власника;
-- коментар `setup-node # v4` → `# v7.1.0` — PR #197 (CI 9/9, clean, Codex без зауважень) — злиття лише словом власника;
-- Sfera-Agent-: мітка `dependencies` створена;
+**Блок вказівок власника 2026-12-11 (дослівно в `security/consent.md`, 32 рядки, строк 2026-12-12). Виконано (теги — по рядках; `[E]` покриває лише рядки «злито»/«закрито»: відповіді GitHub API `merged=true` / `state=closed`, звірені попередньою сесією; збережених відповідей у репо немає):**
+- [E] злито: ai-lab#180, Sophie-Agent#3, think-like-gpt#5 і #18, Sophie-TMS#19, PatriotAiWIKI#6, Contribution-of-Ai-#7, Prep-Hub#3 (fallbackKey → `sk-ant-api03-FAKE_EXAMPLE_KEY_NOT_REAL_…`, `main` перевірено);
+- [E] закрито: ai-lab#182, Sophie-Agent#5, think-like-gpt#14, Gems-Architect-Ai-#7, Ai-Marketplace#1;
+- [C] #165 зведено з main (лише лічильник WINDOWS → 34, `check-windows.py` чисто) — чекає перегляду власника;
+- коментар `setup-node # v4` → `# v7.1.0` — PR #197 ([E] CI 9/9: `gh api repos/patriotai/ai-lab/commits/36f8531/check-runs` → success:9, перевірено 2026-12-11 21:45 UTC; clean; Codex без зауважень [C]) — злиття лише словом власника;
+- [C] Sfera-Agent-: мітка `dependencies` створена;
 - #196: 4 зауваження Codex виправлено в дизайн-документі (`cff8dc0`); відповіді в тредах не дано (кожна потребує окремої згоди).
 
 **Заблоковано / чекає власника:**
