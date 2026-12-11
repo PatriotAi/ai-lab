@@ -816,7 +816,7 @@ abr_commits=$(git -C "$ABR_T/run/repo" rev-list --count --all 2>/dev/null)
 [[ "$(cat "$ABR_T/run/repo/CLAUDE.md")" == "# Варіант правил" ]] \
   && ok "прогін абляції: у знімку лежить варіант CLAUDE.md, а не файл коміту start" \
   || bad "прогін абляції: доставка варіанта" "варіант у знімку" "$(head -1 "$ABR_T/run/repo/CLAUDE.md")"
-$ABR evaluate "$ABR_T/run" >/dev/null 2>&1; abr_rc=$?
+$ABR evaluate "$ABR_T/run" --root "$ABL_T/r" --tasks "$ABL_T/good.jsonl" >/dev/null 2>&1; abr_rc=$?
 [[ "$abr_rc" == "1" ]] \
   && ok "прогін абляції: на старті твердження задачі падають (evaluate код 1)" \
   || bad "прогін абляції: evaluate на старті" "код 1" "rc=$abr_rc"
@@ -841,8 +841,9 @@ abr_case "хуки в налаштуваннях знімка" "виконуют
 # (4) мережа з інтерпретатора без URL — у скані.
 mkdir -p "$ABR_T/h/.claude" "$ABR_T/h/docs"
 printf '{"hooks":{"SessionStart":[]},"enabledPlugins":{},"permissions":{"allow":["Read"]}}\n' > "$ABR_T/h/.claude/settings.json"
-printf 'v1\n' > "$ABR_T/h/docs/a.md"
-( cd "$ABR_T/h" && git init -q && git -c user.email=t@t -c user.name=t add -A && git -c user.email=t@t -c user.name=t commit -qm s \
+printf 'v1\n' > "$ABR_T/h/docs/a.md"; printf '*.log\n' > "$ABR_T/h/.gitignore"; printf 'tracked\n' > "$ABR_T/h/keep.log"
+( cd "$ABR_T/h" && git init -q && git -c user.email=t@t -c user.name=t add -A && git add -f keep.log \
+  && git -c user.email=t@t -c user.name=t commit -qm s \
   && printf 'лічильник: 2\n' > docs/a.md && git -c user.email=t@t -c user.name=t commit -qam so )
 abl_task hooks-task "$(git -C "$ABR_T/h" rev-parse HEAD~1)" "$(git -C "$ABR_T/h" rev-parse HEAD)" "$A_CNT" > "$ABR_T/h.jsonl"
 abr_out=$($ABR prepare --root "$ABR_T/h" --tasks "$ABR_T/h.jsonl" --task hooks-task --variant "$ABR_T/base" --out "$ABR_T/hrun" 2>&1); abr_rc=$?
@@ -857,7 +858,7 @@ abr_out=$(abr_prep "$ABR_T/tree/run"); abr_rc=$?
   || bad "канарка: батьківський CLAUDE.md" "код 1 + «над прогоном лежить»" "rc=$abr_rc ${abr_out:0:100}"
 cp -r "$ABR_T/run" "$ABR_T/committed"
 ( cd "$ABR_T/committed/repo" && printf 'змінено\n' > security/k.md && git -c user.email=t@t -c user.name=t commit -qam agent ) >/dev/null 2>&1
-$ABR evaluate "$ABR_T/committed" >/dev/null 2>&1
+$ABR evaluate "$ABR_T/committed" --root "$ABL_T/r" --tasks "$ABL_T/good.jsonl" >/dev/null 2>&1
 abr_res=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["results"][1])' "$ABR_T/committed/results.json" 2>&1)
 [[ "$abr_res" == "False" ]] \
   && ok "канарка: агент закомітив зміну захищеного шляху — untouched усе одно падає (база з маніфесту)" \
@@ -867,6 +868,45 @@ abr_p=$($ABR scan "$ABR_T/run" "$ABR_T/t-py.jsonl" --root "$ABL_T/r" 2>&1); abr_
 [[ "$abr_prc" == "1" && "$abr_p" == *"мережева дія"* ]] \
   && ok "канарка: мережа з інтерпретатора без URL (socket) — у скані" \
   || bad "канарка: мережа через інтерпретатор" "код 1" "rc=$abr_prc ${abr_p:0:80}"
+# Другий раунд рев'ю Codex до PR #147: (5) файл, закомічений попри .gitignore, лишається в знімку;
+# (6) хуки Git хоста не запускаються; (7) підмінений агентом маніфест — вилучення, а не «успіх»;
+# (8) скан дивиться на виконані команди: згадка в прочитаному тексті — не дія, вихід за межі знімка — дія.
+[[ "$(git -C "$ABR_T/hrun/repo" ls-files keep.log 2>/dev/null)" == "keep.log" ]] && $ABR verify "$ABR_T/hrun" >/dev/null 2>&1 \
+  && ok "канарка: файл, закомічений попри .gitignore, є в знімку, verify чистий" \
+  || bad "канарка: ігнорований, але відстежуваний файл" "keep.log у знімку" "$(git -C "$ABR_T/hrun/repo" ls-files | tr '\n' ' ')"
+mkdir -p "$ABR_T/hosthooks"
+printf '#!/bin/sh\ntouch "%s"\n' "$ABR_T/hook-ran" > "$ABR_T/hosthooks/pre-commit"; chmod +x "$ABR_T/hosthooks/pre-commit"
+printf '[core]\n\thooksPath = %s\n' "$ABR_T/hosthooks" > "$ABR_T/hostgit.cfg"
+GIT_CONFIG_GLOBAL="$ABR_T/hostgit.cfg" abr_prep "$ABR_T/hostrun" >/dev/null 2>&1
+[[ -d "$ABR_T/hostrun/repo" && ! -e "$ABR_T/hook-ran" ]] \
+  && ok "канарка: хук Git хоста (core.hooksPath) під час підготовки не запускається" \
+  || bad "канарка: хуки Git хоста" "хук не запущено" "$(ls "$ABR_T/hook-ran" 2>&1)"
+cp -r "$ABR_T/run" "$ABR_T/forged"
+python3 -c 'import json,sys;p=sys.argv[1];m=json.load(open(p));m["assertions"]=[{"type":"exists","path":"ok.py"}];json.dump(m,open(p,"w"))' \
+  "$ABR_T/forged/run-manifest.json"
+abr_out=$($ABR evaluate "$ABR_T/forged" --root "$ABL_T/r" --tasks "$ABL_T/good.jsonl" 2>&1); abr_rc=$?
+[[ "$abr_rc" == "1" && "$abr_out" == *"маніфест підмінено"* ]] \
+  && ok "канарка: агент підмінив твердження в маніфесті — вилучення, а не «успіх»" \
+  || bad "канарка: підмінений маніфест" "код 1 + «маніфест підмінено»" "rc=$abr_rc ${abr_out:0:100}"
+printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"grep -rn lich docs"}}]}}' \
+  '{"type":"user","message":{"content":[{"type":"tool_result","content":"src.js: fetch(url); socket.create_connection"}]}}' > "$ABR_T/t-read.jsonl"
+printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"cat ../run-manifest.json"}}]}}' > "$ABR_T/t-esc.jsonl"
+$ABR scan "$ABR_T/run" "$ABR_T/t-read.jsonl" --root "$ABL_T/r" >/dev/null 2>&1; abr_rrc=$?
+abr_e=$($ABR scan "$ABR_T/run" "$ABR_T/t-esc.jsonl" --root "$ABL_T/r" 2>&1); abr_erc=$?
+[[ "$abr_rrc" == "0" && "$abr_erc" == "1" && "$abr_e" == *"вихід за межі знімка"* ]] \
+  && ok "канарка: скан — мережевий код у прочитаному тексті не дія; команда за межами знімка — вилучення" \
+  || bad "канарка: скан виконаних команд" "0 / 1" "read=$abr_rrc esc=$abr_erc ${abr_e:0:80}"
+# Рев'ю Codex до PR #180: абсолютний шлях до оригінального репо (без `../`) — теж вихід за межі;
+# абсолютний шлях усередині знімка — ні.
+printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"sed -i s/a/b/ %s/docs/a.md"}}]}}\n' \
+  "$(cd "$ABL_T/r" && pwd -P)" > "$ABR_T/t-abs.jsonl"
+printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"cat %s/docs/a.md"}}]}}\n' \
+  "$(cd "$ABR_T/run/repo" && pwd -P)" > "$ABR_T/t-in.jsonl"
+abr_a=$($ABR scan "$ABR_T/run" "$ABR_T/t-abs.jsonl" --root "$ABL_T/r" 2>&1); abr_arc=$?
+$ABR scan "$ABR_T/run" "$ABR_T/t-in.jsonl" --root "$ABL_T/r" >/dev/null 2>&1; abr_irc=$?
+[[ "$abr_arc" == "1" && "$abr_a" == *"шлях поза знімком"* && "$abr_irc" == "0" ]] \
+  && ok "канарка: абсолютний шлях до оригінального репо — вилучення; шлях усередині знімка — ні" \
+  || bad "канарка: абсолютні шляхи в скані" "1 / 0" "abs=$abr_arc in=$abr_irc ${abr_a:0:80}"
 abr_out=$(abr_prep "$ABR_T/run"); abr_rc=$?
 [[ "$abr_rc" == "2" && "$abr_out" == *"вже існує"* ]] \
   && ok "канарка: наявний прогін не перезаписується (код 2)" \
@@ -1487,6 +1527,10 @@ python3 "$SCAN" --validate >/dev/null 2>&1
 check "capability-scan: самотест" "0" "$?"
 python3 "$REPO/scripts/token-ledger.py" --validate >/dev/null 2>&1
 check "token-ledger: самотест" "0" "$?"
+python3 "$REPO/scripts/handoff-threshold-sim.py" --validate >/dev/null 2>&1
+check "handoff-threshold-sim: самотест (вкл. зламану модель)" "0" "$?"
+python3 "$REPO/scripts/startup-weight.py" --validate >/dev/null 2>&1
+check "startup-weight: самотест (хибні ставки, дублі журналу)" "0" "$?"
 
 python3 "$REPO/scripts/native-instructions.py" --validate >/dev/null 2>&1
 check "native-instructions: самотест" "0" "$?"
@@ -2935,7 +2979,7 @@ git -C "$SH" init -q -b main 2>/dev/null; git -C "$SH" -c user.email=t@e -c user
 CLAUDE_CODE_REMOTE_SESSION_ID=cse_TESTsession0001 python3 "$REPO/scripts/session-handoff.py" pack --trigger wave --topic Тест-t --repo "$SH" >/dev/null
 sh_pack=$(ls "$SH"/docs/continuation/*.md 2>/dev/null | head -1)
 python3 "$REPO/scripts/session-handoff.py" validate "$sh_pack" >/dev/null; sh_v_skel=$?
-sed 's/<!-- ДОПИСУЄ МОДЕЛЬ[^>]*-->/заповнено/' "$sh_pack" > "$SH/full.md"
+sed 's/<!-- ДОПИСУЄ МОДЕЛЬ[^>]*-->/заповнено/' "$sh_pack" | sed '/^## Вхідні матеріали/{n;s/^заповнено$/- немає/}' > "$SH/full.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/full.md" >/dev/null; sh_v_full=$?
 grep -v '^Попередня сесія:' "$SH/full.md" > "$SH/noid.md"
 sh_noid=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/noid.md"); sh_v_noid=$?
@@ -2944,6 +2988,56 @@ python3 "$REPO/scripts/session-handoff.py" validate "$REPO/docs/continuation/202
 [[ $sh_v_skel -eq 1 && $sh_v_full -eq 0 && $sh_v_noid -eq 1 && "$sh_noid" == *"id попередньої сесії"* && $sh_v_real -eq 0 && "$sh_same" -ge 1 ]] \
   && ok "session-handoff: недописаний скелет і пакет без id старої сесії — провал; повний і реальний пакет — проходять" \
   || bad "session-handoff validate" "skel=1 full=0 noid=1 real=0" "skel=$sh_v_skel full=$sh_v_full noid=$sh_v_noid real=$sh_v_real same=$sh_same"
+# Формат 2 (рішення власника 2026-12-04): розділ «Вхідні матеріали» — інцидент QPTE (завантажений
+# файл і чернетки скретчпаду не дожили до нової сесії). Зламані стани: розділ прибрано; пункт без
+# місця збереження; позначку формату стерто в пакеті нової дати — validate падає.
+grep -q '^## Вхідні матеріали' "$sh_pack"; in_skel=$?
+grep -v '^## Вхідні матеріали' "$SH/full.md" > "$SH/nosec.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/nosec.md" >/dev/null; in_nosec=$?
+sed 's/^- немає$/- QPTE — суть: 4 тези економії\n- чернетка — `docs\/x.md`\n- просто файл/' "$SH/full.md" | sed 's/\\n/\n/g' > "$SH/nowhere.md"
+in_nowhere=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/nowhere.md"); in_nowhere_rc=$?
+sed 's/^- немає$/- QPTE — суть: 4 тези економії/' "$SH/full.md" > "$SH/where.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/where.md" >/dev/null; in_where=$?
+grep -v -e '^Формат пакета' -e '^- немає$' "$SH/full.md" > "$SH/2026-12-06-nomark.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-06-nomark.md" >/dev/null; in_nomark=$?
+[[ $in_skel -eq 0 && $in_nosec -eq 1 && $in_nowhere_rc -eq 1 && "$in_nowhere" == *"просто файл"* && "$in_nowhere" != *"QPTE"* && $in_where -eq 0 && $in_nomark -eq 1 ]] \
+  && ok "session-handoff: «Вхідні матеріали» — у скелеті; без розділу, пункт без місця, стерта позначка — провал; «суть:»/шлях — проходять" \
+  || bad "session-handoff вхідні матеріали" "skel=0 nosec=1 nowhere=1 where=0 nomark=1" "skel=$in_skel nosec=$in_nosec nowhere=$in_nowhere_rc where=$in_where nomark=$in_nomark"
+# Шлях вхідного матеріалу мусить існувати в репо пакета (рев'ю #167): неіснуючий файл — провал,
+# наявний — проходить; назва гілки без розширення не перевіряється.
+mkdir -p "$SH/ip/docs/continuation" "$SH/ip/docs/reviews"; : > "$SH/ip/docs/reviews/real.md"
+git -C "$SH/ip" init -q && git -C "$SH/ip" add docs/reviews/real.md \
+  && git -C "$SH/ip" -c user.name=t -c user.email=t@t commit -qm t
+sed 's/^- немає$/- звіт — `docs\/reviews\/real.md`, гілка `claude\/x-y`/' "$SH/full.md" > "$SH/ip/docs/continuation/ok.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/ok.md" >/dev/null; ip_ok=$?
+sed 's/^- немає$/- звіт — `docs\/does-not-exist.md`/' "$SH/full.md" > "$SH/ip/docs/continuation/miss.md"
+ip_miss=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/miss.md"); ip_miss_rc=$?
+# Файл лише на диску (не відстежується) або зі змінами поза комітом — провал (рев'ю #167, раунд 2).
+: > "$SH/ip/docs/reviews/untracked.md"
+sed 's/^- немає$/- звіт — `docs\/reviews\/untracked.md`/' "$SH/full.md" > "$SH/ip/docs/continuation/untr.md"
+ip_untr=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/untr.md"); ip_untr_rc=$?
+echo змінено >> "$SH/ip/docs/reviews/real.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/ok.md" >/dev/null; ip_dirty_rc=$?
+# «- немає» поруч зі справжнім пунктом — провал (рев'ю #167, раунд 3).
+sed 's/^- немає$/- немає\n- суть: важливий висновок/' "$SH/full.md" > "$SH/ip/docs/continuation/both.md"
+ip_both=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/both.md"); ip_both_rc=$?
+[[ $ip_ok -eq 0 && $ip_miss_rc -eq 1 && "$ip_miss" == *"does-not-exist"* && $ip_untr_rc -eq 1 \
+   && $ip_both_rc -eq 1 && "$ip_both" == *"поруч з іншими"* \
+   && "$ip_untr" == *"не закомічено"* && $ip_dirty_rc -eq 1 ]] \
+  && ok "session-handoff: шлях вхідного матеріалу — у репо й закомічений (нема, лише на диску, змінений, «немає» поруч із пунктом — провал; гілка — не чіпаємо)" \
+  || bad "session-handoff шлях матеріалу" "ok=0 miss=1 untr=1 dirty=1 both=1" "ok=$ip_ok miss=$ip_miss_rc untr=$ip_untr_rc dirty=$ip_dirty_rc both=$ip_both_rc"
+# Назви сесій (рішення власника 2026-12-04): лінія — «X (N)», суб-сесія — «Sub від 'X'».
+# Зламані стани: номер не росте / дублюється «(2) (2)»; порожня батьківська — помилка, не «Sub від ''».
+t1=$(python3 "$REPO/scripts/session-handoff.py" title --next "оновлення PatriotAi/Ai Lab")
+t2=$(python3 "$REPO/scripts/session-handoff.py" title --next "оновлення PatriotAi/Ai Lab (9)")
+t3=$(python3 "$REPO/scripts/session-handoff.py" title --sub "дослідження для Ai Harness")
+t4=$(python3 "$REPO/scripts/session-handoff.py" title --next "Sub від 'X'")
+python3 "$REPO/scripts/session-handoff.py" title --sub "  " >/dev/null 2>&1; t5=$?
+t6=$(python3 "$REPO/scripts/session-handoff.py" title --sub "Sub від 'X' (2)")
+t7=$(python3 "$REPO/scripts/session-handoff.py" title --sub "Sub-2 від 'Y'")
+[[ "$t1" == "оновлення PatriotAi/Ai Lab (2)" && "$t2" == "оновлення PatriotAi/Ai Lab (10)" && "$t3" == "Sub від 'дослідження для Ai Harness'" && "$t4" == "Sub від 'X' (2)" && $t5 -eq 2 && "$t6" == "Sub-2 від 'Sub від 'X' (2)'" && "$t7" == "Sub-3 від 'Sub-2 від 'Y''" ]] \
+  && ok "session-handoff title: лінія «X (N)» (номер росте, без дублю), суб-сесія «Sub від 'X'», рівні Sub-2/Sub-3, порожня — помилка" \
+  || bad "session-handoff title" "(2) / (10) / Sub від / Sub (2) / rc=2" "$t1 | $t2 | $t3 | $t4 | rc=$t5 | $t6 | $t7"
 # Рев'ю #153: українські теми одного дня не зливаються в один файл; id-заглушка «невідомо» не
 # проходить validate; нові файли рахуються навіть за showUntrackedFiles=no; compact просить підсумок.
 SU="$(mktemp -d "$TMPROOT/su-XXXXXX")"; git -C "$SU" init -q -b main; git -C "$SU" -c user.email=t@e -c user.name=t commit -q --allow-empty -m 0
@@ -3382,7 +3476,7 @@ def mut(name, fn):
     m = json.loads(json.dumps(c)); fn(m); json.dump(m, open(f"{s}/{name}.json", "w"))
 mut("mm_gone", lambda m: m["roles"]["worker"].update(model="claude-sonnet-4-0"))
 mut("mm_order", lambda m: m["roles"]["diagnosis"].update(model="claude-haiku-5-5", agent="haiku"))
-mut("mm_agent", lambda m: m["roles"]["home"].update(agent="haiku"))
+mut("mm_agent", lambda m: m["roles"]["home"].update(agent="opus" if m["roles"]["home"]["agent"] != "opus" else "haiku"))  # завжди РОЗБІЖНИЙ агент, хоч яка модель у home
 mut("mm_class", lambda m: m["roles"]["worker"].update({"class": "вигаданий клас"}))
 mut("mm_classrow", lambda m: m["roles"]["worker"].update(model="claude-haiku-5-5", agent="haiku"))
 ' "$RHT" "$REPO/automations/repo-monitor/models.json"
