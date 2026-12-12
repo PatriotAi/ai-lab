@@ -800,6 +800,73 @@ $ABL "$ABL_T/r" --tasks "$ABL_T/ghost.jsonl" --limits 1:10 >/dev/null 2>&1; abl_
   && ok "канарка: коміту задачі немає в історії — «не ганялось» (код 2), а не «чисто»" \
   || bad "канарка: відсутній коміт задачі" "код 2" "rc=$abl_rc"
 
+# ── Каталог стандартних перевірок H2 не бачить майбутнього (Фаза 13, Ф0.11) ──
+# Каталог беруть шляхи `T` і `F` у H2; він мусить спиратися лише на інциденти й механізми до
+# D = 2026-09-01 (рев'ю R5). Канарки — на копіях каталогу проти історії цього ж репо.
+CCC="python3 $REPO/scripts/check-checks-catalog.py"
+CCC_T="$TMPROOT/checks-catalog"; mkdir -p "$CCC_T"
+ccc_out=$($CCC "$REPO" 2>&1); ccc_rc=$?
+if [[ "$ccc_rc" == "0" ]]; then
+  ok "каталог перевірок H2 у репо коректний ($(grep -o 'перевірок: [0-9]*' <<<"$ccc_out"))"
+  ccc_full=1
+elif [[ "$ccc_rc" == "2" && "$ccc_out" == *"НЕ ГАНЯЛОСЬ"* ]]; then
+  skip "каталог перевірок H2 коректний" "клон обрізаний — коміт до D не встановити"
+  ccc_full=0
+else
+  bad "каталог перевірок H2 коректний" "код 0" "$(grep '✗' <<<"$ccc_out" | head -2)"
+  ccc_full=0
+fi
+if [[ "$ccc_full" == "1" ]]; then
+  # Зламаний каталог: чистий рядок + по одному порушенню кожного класу.
+  { head -n 16 "$REPO/experiments/verified-development/check-catalog.jsonl"
+    printf '%s\n' \
+    '{"id":"future-script","type":"script","title":"т","how":"х","path":"scripts/check-windows.py","run":"python3 scripts/check-windows.py","catches":["drift/medium"],"cost":1,"applies_to":["doc"],"origin":["seed:5"]}' \
+    '{"id":"late-origin","type":"procedure","title":"т","how":"х","catches":["defect/high"],"cost":1,"applies_to":["code"],"origin":["seed:13"]}' \
+    '{"id":"bad-codes","type":"procedure","title":"т","how":"х","catches":["defect/fatal"],"cost":4,"applies_to":["mood"],"origin":["seed:1"]}' \
+    '{"id":"proc-path","type":"procedure","title":"т","how":"х","path":"tests/run-tests.sh","catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}' \
+    '{"id":"test-suite","type":"procedure","title":"т","how":"х","catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}' \
+    '{"id":"no-origin","type":"procedure","title":"т","how":"х","catches":["defect/high"],"cost":2,"applies_to":["code"]}' \
+    '{"id":"run-mismatch","type":"script","title":"т","how":"х","path":"tests/run-tests.sh","run":"bash other.sh","catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}' \
+    '{"id":"unpinned","type":"script","title":"т","how":"х","path":"tests/run-tests.sh","run":"bash tests/run-tests.sh","catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}' \
+    '{"id":"chained","type":"script","title":"т","how":"х","path":"tests/run-tests.sh","run":"echo tests/run-tests.sh && bash tests/run-tests.sh","pinned":["tests/"],"catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}' \
+    '{"id":"helper-unpinned","type":"script","title":"т","how":"х","path":"tests/run-tests.sh","run":"bash tests/run-tests.sh","pinned":["tests/run-tests.sh"],"catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}'
+  } > "$CCC_T/bad.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/bad.jsonl" 2>&1); ccc_rc=$?
+  ccc_miss=""
+  for m in "future-script: \`path\`" "late-origin: інцидент seed:13" "«defect/fatal»" "«mood»" "bad-codes: \`cost\`" \
+           "proc-path: процедура не може" "test-suite: \`id\` повторюється" "no-origin: бракує поля \`origin\`" \
+           "run-mismatch: \`run\` має бути" "unpinned: \`pinned\`" "chained: \`run\` — одна команда" \
+           "helper-unpinned: допоміжний файл tests/probe-classify.py"; do
+    [[ "$ccc_out" == *"$m"* ]] || ccc_miss+="[$m] "
+  done
+  [[ "$ccc_rc" == "1" && -z "$ccc_miss" ]] \
+    && ok "канарка: 12 класів порушень каталогу спіймано (механізм після D, інцидент після D, kind/severity, applies_to, cost, процедура з path, дубль id, брак походження, run не той, без pinned, складена команда, незакріплений допоміжний файл)" \
+    || bad "канарка: порушення каталогу ловляться" "код 1 + усі 12 класів" "rc=$ccc_rc, не спіймано: $ccc_miss"
+  # Дірка покриття: каталог лише з однієї перевірки — непокриті класи й об'єкти названо.
+  head -n 1 "$REPO/experiments/verified-development/check-catalog.jsonl" > "$CCC_T/thin.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/thin.jsonl" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"клас \`process\` не ловить"* && "$ccc_out" == *"об'єкта \`git\`"* ]] \
+    && ok "канарка: дірку покриття (клас і об'єкт без перевірки) спіймано" \
+    || bad "канарка: покриття каталогу перевіряється" "код 1 + process і git" "rc=$ccc_rc ${ccc_out:0:120}"
+  # Перенос рядка в `run` — друга команда для оболонки; дубль номера в корпусі — підміна дати
+  # інциденту (рев'ю Codex до PR #204).
+  python3 -c 'import json,sys; e=json.loads(sys.argv[1]); e["run"]="bash tests/run-tests.sh\npython3 evil.py"; e["pinned"]=["tests/"]; print(json.dumps(e))' \
+    "$(sed -n 2p "$REPO/experiments/verified-development/check-catalog.jsonl")" > "$CCC_T/nl.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/nl.jsonl" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"переносів рядка"* ]] \
+    && ok "канарка: друга команда через перенос рядка в \`run\` — спіймано" \
+    || bad "канарка: перенос рядка в run" "код 1 + «переносів рядка»" "rc=$ccc_rc ${ccc_out:0:120}"
+  { cat "$REPO/experiments/verified-development/incident-corpus-seed.md"; echo '| 1 | 08-31 | дубль | x | x |'; } > "$CCC_T/seed-dup.md"
+  ccc_out=$($CCC "$REPO" --seed "$CCC_T/seed-dup.md" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"номер інциденту 1 повторюється"* ]] \
+    && ok "канарка: дубль номера інциденту в насіннєвому корпусі спіймано" \
+    || bad "канарка: дубль номера в корпусі" "код 1 + «повторюється»" "rc=$ccc_rc ${ccc_out:0:120}"
+  $CCC "$REPO" --seed "$CCC_T/nema.md" >/dev/null 2>&1; ccc_rc=$?
+  [[ "$ccc_rc" == "2" ]] \
+    && ok "канарка: без насіннєвого корпусу — «не ганялось» (код 2), а не «чисто»" \
+    || bad "канарка: відсутній насіннєвий корпус" "код 2" "rc=$ccc_rc"
+fi
+
 # ── Ізольований прогін абляції (Фаза 13, Ф0.10) ──
 # Агент не має бачити еталон і мусить отримати саме досліджуваний варіант правил. Обидві вади
 # невидимі в результатах, тож кожну ловить перевірка — на чистому й на зламаних станах.
