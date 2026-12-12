@@ -826,18 +826,19 @@ if [[ "$ccc_full" == "1" ]]; then
     '{"id":"proc-path","type":"procedure","title":"т","how":"х","path":"tests/run-tests.sh","catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}' \
     '{"id":"test-suite","type":"procedure","title":"т","how":"х","catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}' \
     '{"id":"no-origin","type":"procedure","title":"т","how":"х","catches":["defect/high"],"cost":2,"applies_to":["code"]}' \
-    '{"id":"run-mismatch","type":"script","title":"т","how":"х","path":"tests/run-tests.sh","run":"bash other.sh","catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}'
+    '{"id":"run-mismatch","type":"script","title":"т","how":"х","path":"tests/run-tests.sh","run":"bash other.sh","catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}' \
+    '{"id":"unpinned","type":"script","title":"т","how":"х","path":"tests/run-tests.sh","run":"bash tests/run-tests.sh","catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}'
   } > "$CCC_T/bad.jsonl"
   ccc_out=$($CCC "$REPO" --catalog "$CCC_T/bad.jsonl" 2>&1); ccc_rc=$?
   ccc_miss=""
   for m in "future-script: \`path\`" "late-origin: інцидент seed:13" "«defect/fatal»" "«mood»" "bad-codes: \`cost\`" \
            "proc-path: процедура не може" "test-suite: \`id\` повторюється" "no-origin: бракує поля \`origin\`" \
-           "run-mismatch: \`run\`"; do
+           "run-mismatch: \`run\`" "unpinned: \`run\` має запускати"; do
     [[ "$ccc_out" == *"$m"* ]] || ccc_miss+="[$m] "
   done
   [[ "$ccc_rc" == "1" && -z "$ccc_miss" ]] \
-    && ok "канарка: 9 класів порушень каталогу спіймано (механізм після D, інцидент після D, kind/severity, applies_to, cost, процедура з path, дубль id, брак походження, run не той)" \
-    || bad "канарка: порушення каталогу ловляться" "код 1 + усі 9 класів" "rc=$ccc_rc, не спіймано: $ccc_miss"
+    && ok "канарка: 10 класів порушень каталогу спіймано (механізм після D, інцидент після D, kind/severity, applies_to, cost, процедура з path, дубль id, брак походження, run не той, поточна версія скрипта замість версії до D)" \
+    || bad "канарка: порушення каталогу ловляться" "код 1 + усі 10 класів" "rc=$ccc_rc, не спіймано: $ccc_miss"
   # Дірка покриття: каталог лише з однієї перевірки — непокриті класи й об'єкти названо.
   head -n 1 "$REPO/experiments/verified-development/check-catalog.jsonl" > "$CCC_T/thin.jsonl"
   ccc_out=$($CCC "$REPO" --catalog "$CCC_T/thin.jsonl" 2>&1); ccc_rc=$?

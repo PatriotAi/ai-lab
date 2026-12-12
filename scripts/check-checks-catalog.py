@@ -11,7 +11,8 @@
 - `catches` — пари `kind/severity`, коди беруться з кодової книги `preregistration.md` (одне джерело).
 - `applies_to` і `cost` — коди з таблиць `check-catalog.md` (одне джерело).
 - `origin` — `seed:N` з `incident-corpus-seed.md`; дата інциденту (перший день діапазону) < D.
-- `script`: `path` існує в останньому коміті першої лінії історії HEAD до D; `run` згадує `path`.
+- `script`: `path` існує в останньому коміті першої лінії історії HEAD до D; `run` запускає його
+  через `{at}/path` — версію з робочого дерева цього коміту, а не поточну.
   `procedure`: `path` і `run` відсутні — процедура не залежить від файлів репо.
 - Покриття: кожен код `kind` і кожен код `applies_to` має хоча б одну перевірку.
 
@@ -43,6 +44,7 @@ YEAR = 2026
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 REQUIRED = {"id", "type", "title", "how", "catches", "cost", "applies_to", "origin"}
 SCRIPT_ONLY = {"path", "run"}
+AT = "{at}"  # мітка робочого дерева коміту до D у `run`
 SEED_ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*(\d{2})-(\d{2})")
 
 
@@ -102,8 +104,10 @@ def errors(entries: list[dict], kinds: set[str], sevs: set[str], applies: set[st
                 errs.append(f"{cid}: `path` «{path}» виходить за межі репо")
             elif not exists_at_d(path):
                 errs.append(f"{cid}: `path` «{path}» не існував у коміті до D ({D}) — механізм із майбутнього")
-            if not isinstance(run, str) or not isinstance(path, str) or path not in run:
-                errs.append(f"{cid}: `run` має запускати саме `path`")
+            # Запускається версія з коміту до D, а не поточна: шлях існував і тоді, але скрипт
+            # міг вирости після D (рев'ю Codex до PR #204: run-tests.sh — 943 рядки в fae665c, 3627 нині).
+            if not isinstance(run, str) or not isinstance(path, str) or f"{AT}/{path}" not in run:
+                errs.append(f"{cid}: `run` має запускати `{AT}/path` — версію з коміту до D, а не поточну")
         catches = e.get("catches")
         if not isinstance(catches, list) or not catches:
             errs.append(f"{cid}: `catches` — непорожній список `kind/severity`")
