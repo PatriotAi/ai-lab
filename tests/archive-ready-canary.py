@@ -191,8 +191,15 @@ def main() -> int:
     rc, _ = run(CLEAN, "--append", "--consent-dir", str(link))
     if rc != 2:
         fails.append(f"--append у теку-посилання: очікували 2, отримали {rc}")
+    # Посилання ВИЩЕ за теку (`security/` → зовнішня тека) — теж відмова, поза ним нічого не з'явилось.
+    real = TMP / "outside-sec"
+    real.mkdir()
+    (TMP / "sec-link").symlink_to(real)
+    rc, _ = run(CLEAN, "--append", "--consent-dir", str(TMP / "sec-link" / "consent.d"))
+    if rc != 2 or any(real.iterdir()):
+        fails.append(f"--append крізь посилання в батьківській теці: очікували 2 і порожню теку, отримали {rc}")
     shutil.rmtree(TMP, ignore_errors=True)
-    total = 1 + len(MUTANTS) + len(EXTRA) + len(CLEAN_TOO) + 2 + 1 + 2
+    total = 1 + len(MUTANTS) + len(EXTRA) + len(CLEAN_TOO) + 2 + 1 + 3
     for f in fails:
         print("❌", f)
     print(f"archive-ready: {total - len(fails)}/{total}")

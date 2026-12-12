@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -241,7 +242,10 @@ def main() -> int:
     print("ГОТОВА. Рядок згоди:\n" + row)
     if a.append and a.consent is None:
         d = Path(a.consent_dir)
-        if d.is_symlink() or (d.exists() and not d.is_dir()):
+        # Посилання в самій теці чи вище за неї (напр. `security/` → зовнішня тека) — відмова:
+        # інакше mkdir/write пройшли б крізь нього поза репо (рев'ю Codex #207).
+        if d.is_symlink() or (d.exists() and not d.is_dir()) \
+                or os.path.realpath(d.parent) != os.path.abspath(d.parent):
             print(f"{d} — не звичайна тека: рядок не записано", file=sys.stderr)
             return 2
         d.mkdir(parents=True, exist_ok=True)

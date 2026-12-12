@@ -111,7 +111,13 @@ CFILE="security/consent.d/$(date -u +%F)-merge-${REPO//\//-}-$PR.md"
 CHEAD='# Згода: злиття PR (записав merge-prep.sh)'
 if [ -f security/consent.md ] || [ -d security/consent.d ]; then
   # Повторний виклик з тими самими словами власника не дублює запис (ключ: ціль + строк + цитата).
-  ROW="$(cat security/consent.md security/consent.d/*.md 2>/dev/null \
+  # Ті самі джерела, що читає гейт (`pretooluse.consent_files`): consent.md і звичайні *.md
+  # безпосередньо в consent.d/, без посилань і без README.md (рев'ю Codex #207).
+  SRCS=(); [ -f security/consent.md ] && [ ! -L security/consent.md ] && SRCS+=(security/consent.md)
+  for f in security/consent.d/*.md; do
+    [ -f "$f" ] && [ ! -L "$f" ] && [ "$(basename "$f")" != README.md ] && SRCS+=("$f")
+  done
+  ROW="$( { [ ${#SRCS[@]} -gt 0 ] && cat "${SRCS[@]}"; } 2>/dev/null \
          | grep -F "| $TOKEN | $until | Власник " | grep -F "«$QUOTE»" | head -1 || true)"
   if [ -z "$ROW" ]; then
     if [ -L "$CFILE" ]; then echo "$CFILE — посилання: запис заборонено"; exit 2; fi
