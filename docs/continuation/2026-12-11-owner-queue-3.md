@@ -26,7 +26,7 @@
 **Заблоковано / чекає власника:**
 - Ai-lab-comander#1: оновлено з main, `build-apk` падає через квоту артефактів акаунта (не PR); злиття погоджене після зеленого CI — один перезапуск після скидання квоти (6–12 год).
 - Гілка `claude/blissful-babbage-pbtlj0` (ahead=0) — видалення з сесії заблоковано проксі (API і git 403); власник видаляє в UI.
-- Гілка `claude/sim-conditions` НЕ видалена: 4 рядки тестів redact_logs відсутні в main.
+- Гілка `claude/sim-conditions` НЕ видалена. Уточнення 2026-12-12 [E: `diff` файлу `projects/android-simulator/tests/test_scripts.py` між origin/main і origin/claude/sim-conditions]: тести redact_logs у main уже є — переписані так, щоб значення збиралися під час запуску (інакше червоніє gitleaks); у гілці — старі літерали. Решта вмісту гілки (learnings 2026-11-22) теж у main. PR із гілки не потрібен (повернув би літерали під сканер) — гілки `claude/sim-conditions` і `claude/sim-conditions-v2` (0 комітів понад main) власник може видалити.
 - System-2-Studio#1 — принести власнику: CI тепер є (android-ci.yml), на гілці PR не запускався (гілка старша).
 - Без деталей (не знайдено ні в репо, ні в транскрипті попередньої сесії): передачі сесіям Sophie «AI Studio A/B» і «Пульт», передача GitHub-автоматизації, емулятор think-like-gpt#7/Nano-Agent#10, ключ підпису Sfera (варіант А; секрет — клас власника).
 - Codex P2: гейт зіставляє `gh api` POST pulls лише за шляхом, не за тілом (`security/spine/classify.py::_gh_api_call`) — обмеження `security/`, без згоди не чіпати; кандидат у `docs/WINDOWS.md`.
