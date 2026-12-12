@@ -848,6 +848,19 @@ if [[ "$ccc_full" == "1" ]]; then
   [[ "$ccc_rc" == "1" && "$ccc_out" == *"клас \`process\` не ловить"* && "$ccc_out" == *"об'єкта \`git\`"* ]] \
     && ok "канарка: дірку покриття (клас і об'єкт без перевірки) спіймано" \
     || bad "канарка: покриття каталогу перевіряється" "код 1 + process і git" "rc=$ccc_rc ${ccc_out:0:120}"
+  # Перенос рядка в `run` — друга команда для оболонки; дубль номера в корпусі — підміна дати
+  # інциденту (рев'ю Codex до PR #204).
+  python3 -c 'import json,sys; e=json.loads(sys.argv[1]); e["run"]="bash tests/run-tests.sh\npython3 evil.py"; e["pinned"]=["tests/"]; print(json.dumps(e))' \
+    "$(sed -n 2p "$REPO/experiments/verified-development/check-catalog.jsonl")" > "$CCC_T/nl.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/nl.jsonl" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"переносів рядка"* ]] \
+    && ok "канарка: друга команда через перенос рядка в \`run\` — спіймано" \
+    || bad "канарка: перенос рядка в run" "код 1 + «переносів рядка»" "rc=$ccc_rc ${ccc_out:0:120}"
+  { cat "$REPO/experiments/verified-development/incident-corpus-seed.md"; echo '| 1 | 08-31 | дубль | x | x |'; } > "$CCC_T/seed-dup.md"
+  ccc_out=$($CCC "$REPO" --seed "$CCC_T/seed-dup.md" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"номер інциденту 1 повторюється"* ]] \
+    && ok "канарка: дубль номера інциденту в насіннєвому корпусі спіймано" \
+    || bad "канарка: дубль номера в корпусі" "код 1 + «повторюється»" "rc=$ccc_rc ${ccc_out:0:120}"
   $CCC "$REPO" --seed "$CCC_T/nema.md" >/dev/null 2>&1; ccc_rc=$?
   [[ "$ccc_rc" == "2" ]] \
     && ok "канарка: без насіннєвого корпусу — «не ганялось» (код 2), а не «чисто»" \

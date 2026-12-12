@@ -67,12 +67,22 @@ def git(root: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
 
 
+def seed_dupes(text: str) -> list[int]:
+    """Номери інцидентів, що трапляються в корпусі більше одного разу."""
+    nums = [int(m.group(1)) for ln in text.splitlines() if (m := SEED_ROW.match(ln))]
+    return sorted({n for n in nums if nums.count(n) > 1})
+
+
 def seed_dates(text: str) -> dict[int, dt.date]:
-    """№ інциденту → дата (перший день діапазону, правило H4)."""
+    """№ інциденту → дата (перший день діапазону, правило H4).
+
+    Дубль номера не перезаписує дату: інакше дописаний рядок «№13 від 08-31» підмінив би
+    інцидент після D на «до D» (рев'ю Codex до PR #204). Дублі звітує `seed_dupes`.
+    """
     out = {}
     for ln in text.splitlines():
         m = SEED_ROW.match(ln)
-        if m:
+        if m and int(m.group(1)) not in out:
             try:
                 out[int(m.group(1))] = dt.date(YEAR, int(m.group(2)), int(m.group(3)))
             except ValueError:
@@ -107,8 +117,8 @@ def run_errors(cid: str, path: str, run) -> list[str]:
     """`run` запускає саме `path` інтерпретатором, без складених команд."""
     if not isinstance(run, str) or not run.strip():
         return [f"{cid}: скрипт без `run`"]
-    if SHELL_META.search(run):
-        return [f"{cid}: `run` — одна команда без `;`, `&&`, `|`, перенаправлень і підстановок"]
+    if SHELL_META.search(run) or "\n" in run or "\r" in run:
+        return [f"{cid}: `run` — одна команда без `;`, `&&`, `|`, переносів рядка, перенаправлень і підстановок"]
     try:
         tokens = shlex.split(run)
     except ValueError:
@@ -229,7 +239,8 @@ def main(argv: list[str]) -> int:
         if not s:
             print(f"⊘ НЕ ГАНЯЛОСЬ: таблиця «Поле `{name}`» порожня або відсутня")
             return 2
-    seeds = seed_dates(paths["насіннєвий корпус"].read_text(encoding="utf-8"))
+    seed_text = paths["насіннєвий корпус"].read_text(encoding="utf-8")
+    seeds = seed_dates(seed_text)
     if git(root, "rev-parse", "--is-shallow-repository").stdout.strip() != "false":
         print("⊘ НЕ ГАНЯЛОСЬ: клон обрізаний або це не git-репо — коміт до D не встановити")
         return 2
@@ -248,6 +259,8 @@ def main(argv: list[str]) -> int:
     errs = errors(entries, kinds, sevs, applies, costs, seeds,
                   lambda p: git(root, "cat-file", "-e", f"{d_commit}:{p}").returncode == 0,
                   lambda p: git(root, "show", f"{d_commit}:{p}").stdout)
+    errs += [f"насіннєвий корпус: номер інциденту {n} повторюється — дата неоднозначна"
+             for n in seed_dupes(seed_text)]
     for e in errs:
         print(f"  ✗ {e}")
     print(f"\n  перевірок: {len(entries)} · коміт до D: {d_commit[:7]} · "
