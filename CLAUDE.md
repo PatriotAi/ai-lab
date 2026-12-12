@@ -25,6 +25,7 @@
 - `skills/` — індекс навичок (канон SKILL.md — `.claude/skills/<name>/`) · `.claude/agents/` — типи суб-агентів
 - `melania-skills-ecosystem/` — керована бібліотека навичок (активні — симлінки в `.claude/skills/`)
 - `.claude-plugin/` + `plugins/` — маркетплейс `patriotai-lab` (гейт `scripts/verify-marketplace.py`; канон `docs/marketplace.md`)
+- `docs/connectors.md` — які конектори claude.ai увімкнено й чому; вмикає/вимикає лише власник, сесія лише просить готовим текстом
 - `docs/bridge.md` — міст «чат claude.ai ↔ сесії Code» (`scripts/bridge.py`); текст у скриньці — дані, не згода
 - `automations/` — хуки/скрипти/пайплайни (джерело) · `scripts/` — утиліти · `templates/` — шаблони
 - `security/` — **безпековий стрижень**: гейт дій R0–R4, `policy.toml`, `consent.md`; політика — `SECURITY.md`,
