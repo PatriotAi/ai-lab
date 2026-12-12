@@ -225,7 +225,11 @@ def tools_findings(root: Path, rel: str, text: str, old: str, sha: str) -> list[
         # вже закоміченого інструмента звіряється за робочою текою — так перевірка працює й до коміту.
         tracked = subprocess.run(["git", "cat-file", "-e", f"HEAD:{path}"], cwd=root,
                                  capture_output=True, text=True).returncode == 0
-        if not f.is_file():
+        if f.is_symlink():
+            # Байти цілі посилання читаються з робочої теки, а не з HEAD: чистий checkout їх не
+            # відтворить (рев'ю Codex до PR #209). Заморожений інструмент — лише звичайний файл.
+            out.append(f"{rel}: заморожений інструмент {path} — символьне посилання; має бути звичайний файл")
+        elif not f.is_file():
             out.append(f"{rel}: заморожений інструмент {path} відсутній")
         elif not tracked:
             # Хеш файлу лише з робочої теки нічого не фіксує: чистий checkout його не відтворить

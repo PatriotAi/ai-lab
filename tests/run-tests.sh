@@ -744,6 +744,19 @@ prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
   && ok "канарка: третій хеш інструмента на старому записі журналу про v2 — спіймано" \
   || bad "канарка: запис журналу на кожен рядок" "код 1 + «без власного запису»" "rc=$prf_rc ${prf_out:0:120}"
 sed -i '/вимір v3 |$/d' "$pri_f"
+# Символьне посилання як інструмент: хеш цілі з робочої теки — не з коміту (рев'ю Codex до PR #209).
+echo 'ціль' > "$TMPROOT/link-target"; ln -s "$TMPROOT/link-target" "$PRI_T/experiments/x/link.txt"
+pri_h5=$(sha256sum "$TMPROOT/link-target"); pri_h5=${pri_h5%% *}
+git -C "$PRI_T" add experiments/x/link.txt && "${GIT_T[@]}" -C "$PRI_T" commit -qm link
+printf '%s\n' "| \`experiments/x/link.txt\` | $pri_h5 | посилання |" > "$TMPROOT/pri-link"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-link" "$pri_f"
+sed -i "s/^| 2026-12-12 | \`experiments\/x\/tool.txt\` v2 |$/&\n| 2026-12-12 | \`experiments\/x\/link.txt\` додано |/" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"link.txt — символьне посилання"* ]] \
+  && ok "канарка: символьне посилання як заморожений інструмент — спіймано" \
+  || bad "канарка: симлінк-інструмент" "код 1 + «символьне посилання»" "rc=$prf_rc ${prf_out:0:120}"
+sed -i '/посилання |$/d; /link.txt` додано |$/d' "$pri_f"
+git -C "$PRI_T" rm -q experiments/x/link.txt && "${GIT_T[@]}" -C "$PRI_T" commit -qm unlink
 # Дані після заморозки — чисто; дані в самому коміті заморозки чи при незамороженій
 # пре-реєстрації — знахідка.
 ( cd "$PRI_T" && "${GIT_T[@]}" commit -qam tool-v2 )
