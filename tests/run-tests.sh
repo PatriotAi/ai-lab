@@ -695,7 +695,7 @@ prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
 pri_h2=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$PRI_T/experiments/x/tool.txt")
 sed -i "/^| \`experiments\/x\/tool.txt\` | $pri_h1/a | \`experiments/x/tool.txt\` | $pri_h2 | вимір v2 |" "$pri_f"
 prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
-[[ "$prf_rc" == "1" && "$prf_out" == *"без запису в журналі"* ]] \
+[[ "$prf_rc" == "1" && "$prf_out" == *"без власного запису в журналі"* ]] \
   && ok "канарка: новий sha256 інструмента без запису в журналі відхилень спіймано" \
   || bad "канарка: підміна хеша дописаним рядком" "код 1 + «без запису в журналі»" "rc=$prf_rc ${prf_out:0:80}"
 sed -i 's/^| — | — |$/| 2026-12-12 | `experiments\/x\/tool.txt` v2 |/' "$pri_f"
@@ -724,7 +724,26 @@ prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
 [[ "$prf_rc" == "1" && "$prf_out" == *"новий інструмент experiments/x/new.txt"* && "$prf_out" == *"не відстежується git"* ]] \
   && ok "канарка: новий інструмент без запису в журналі й не під git — спіймано" \
   || bad "канарка: новий інструмент" "код 1 + «новий інструмент» + «не відстежується»" "rc=$prf_rc ${prf_out:0:120}"
-sed -i '/новий вимір |$/d' "$pri_f"; rm -f "$PRI_T/experiments/x/new.txt"
+# Лише в індексі (`git add` без коміту) — теж не під git; третій хеш при старому записі журналу про v2 —
+# знахідка: кожен дописаний рядок має власний запис (рев'ю Codex до PR #209).
+sed -i "/^| \`experiments\/x\/new.txt\`/d" "$pri_f"
+sed -i "s/^| 2026-12-12 | \`experiments\/x\/tool.txt\` v2 |$/&\n| 2026-12-12 | \`experiments\/x\/new.txt\` додано |/" "$pri_f"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-new" "$pri_f"
+git -C "$PRI_T" add experiments/x/new.txt
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"new.txt не відстежується git"* && "$prf_out" != *"new.txt дописано без"* ]] \
+  && ok "канарка: інструмент лише в індексі (без коміту) — спіймано" \
+  || bad "канарка: інструмент лише в індексі" "код 1 + «не відстежується»" "rc=$prf_rc ${prf_out:0:120}"
+git -C "$PRI_T" rm -q --cached experiments/x/new.txt
+sed -i '/новий вимір |$/d; /new.txt` додано |$/d' "$pri_f"; rm -f "$PRI_T/experiments/x/new.txt"
+echo 'інструмент v3' > "$TMPROOT/v3"; pri_h4=$(sha256sum "$TMPROOT/v3"); pri_h4=${pri_h4%% *}
+printf '%s\n' "| \`experiments/x/tool.txt\` | $pri_h4 | вимір v3 |" > "$TMPROOT/pri-v3"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-v3" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"новий sha256 для experiments/x/tool.txt дописано без власного запису"* ]] \
+  && ok "канарка: третій хеш інструмента на старому записі журналу про v2 — спіймано" \
+  || bad "канарка: запис журналу на кожен рядок" "код 1 + «без власного запису»" "rc=$prf_rc ${prf_out:0:120}"
+sed -i '/вимір v3 |$/d' "$pri_f"
 # Дані після заморозки — чисто; дані в самому коміті заморозки чи при незамороженій
 # пре-реєстрації — знахідка.
 ( cd "$PRI_T" && "${GIT_T[@]}" commit -qam tool-v2 )

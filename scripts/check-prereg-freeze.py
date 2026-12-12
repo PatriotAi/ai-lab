@@ -197,7 +197,10 @@ def tools_findings(root: Path, rel: str, text: str, old: str, sha: str) -> list[
         gone = next((r for r, c in zip(then, now + [""] * len(then)) if r != c), then[-1])
         return [f"{rel}: рядок таблиці «Заморожені інструменти» змінено чи видалено після "
                 f"заморозки {sha} — «{gone[:70]}»"]
-    journal = " ".join(journal_rows(text))
+    # Кожен дописаний рядок забирає СВІЙ запис журналу, доданий після заморозки й названий шляхом:
+    # інакше старий запис про v2 покривав би й v3 (рев'ю Codex до PR #209).
+    at_freeze = journal_rows(old)
+    fresh = [r for r in journal_rows(text) if r not in at_freeze]
     frozen_paths = {parse_tool(r)[0] for r in then}
     latest: dict[str, str] = {}
     for i, row in enumerate(now):
@@ -207,20 +210,27 @@ def tools_findings(root: Path, rel: str, text: str, old: str, sha: str) -> list[
             continue
         # Будь-який дописаний після заморозки рядок — і новий хеш, і новий інструмент — лише із
         # записом у журналі, що називає шлях (рев'ю Codex до PR #209: новий шлях проходив мовчки).
-        if i >= len(then) and path not in journal:
-            what = "новий sha256 для" if path in frozen_paths else "новий інструмент"
-            out.append(f"{rel}: {what} {path} дописано без запису в журналі відхилень")
+        if i >= len(then):
+            entry = next((r for r in fresh if path in r), None)
+            if entry is None:
+                what = "новий sha256 для" if path in frozen_paths else "новий інструмент"
+                out.append(f"{rel}: {what} {path} дописано без власного запису в журналі відхилень")
+            else:
+                fresh.remove(entry)
         latest[path] = digest
     for path, digest in latest.items():
         f = root / path
-        tracked = subprocess.run(["git", "ls-files", "--error-unmatch", "--", path], cwd=root,
+        # У зафіксованому дереві HEAD, а не лише в індексі: доданий `git add`, але не закомічений
+        # файл чистий checkout не відтворить (рев'ю Codex до PR #209). Межа [C]: незакомічена зміна
+        # вже закоміченого інструмента звіряється за робочою текою — так перевірка працює й до коміту.
+        tracked = subprocess.run(["git", "cat-file", "-e", f"HEAD:{path}"], cwd=root,
                                  capture_output=True, text=True).returncode == 0
         if not f.is_file():
             out.append(f"{rel}: заморожений інструмент {path} відсутній")
         elif not tracked:
             # Хеш файлу лише з робочої теки нічого не фіксує: чистий checkout його не відтворить
             # (рев'ю Codex до PR #209).
-            out.append(f"{rel}: заморожений інструмент {path} не відстежується git")
+            out.append(f"{rel}: заморожений інструмент {path} не відстежується git (нема в коміті HEAD)")
         elif file_sha256(f) != digest:
             out.append(f"{rel}: sha256 {path} не збігається з таблицею — інструмент змінено "
                        f"після заморозки (зараз {file_sha256(f)[:12]}…, у таблиці {digest[:12]}…)")
