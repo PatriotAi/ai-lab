@@ -11,8 +11,12 @@
 - `catches` — пари `kind/severity`, коди беруться з кодової книги `preregistration.md` (одне джерело).
 - `applies_to` і `cost` — коди з таблиць `check-catalog.md` (одне джерело).
 - `origin` — `seed:N` з `incident-corpus-seed.md`; дата інциденту (перший день діапазону) < D.
-- `script`: `path` існує в останньому коміті першої лінії історії HEAD до D; `run` запускає його
-  через `{at}/path` — версію з робочого дерева цього коміту, а не поточну.
+- `script`: `path` існує в останньому коміті першої лінії історії HEAD до D (коміт D). `pinned` —
+  файли й теки (`тека/`), що їх накладають із коміту D на копію дерева рішення перед запуском; кожен
+  існував у коміті D, `path` серед них, і кожен файл тієї ж теки, на який посилається версія
+  скрипта з коміту D, теж закріплений (допоміжні файли — рев'ю Codex до PR #204: `run-tests.sh`
+  запускає `tests/probe-classify.py`, що виріс після D). `run` — рівно `python3|bash <path> [арг…]`,
+  без `;`, `&&`, `|`, підстановок: інакше рядок міг би запустити поточну версію поруч із закріпленою.
   `procedure`: `path` і `run` відсутні — процедура не залежить від файлів репо.
 - Покриття: кожен код `kind` і кожен код `applies_to` має хоча б одну перевірку.
 
@@ -31,6 +35,7 @@ import hashlib
 import importlib.util
 import json
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -43,8 +48,11 @@ D = dt.date(2026, 9, 1)
 YEAR = 2026
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 REQUIRED = {"id", "type", "title", "how", "catches", "cost", "applies_to", "origin"}
-SCRIPT_ONLY = {"path", "run"}
-AT = "{at}"  # мітка робочого дерева коміту до D у `run`
+SCRIPT_ONLY = {"path", "run", "pinned"}
+INTERP = {"python3", "bash"}
+SHELL_META = re.compile(r"[;&|`<>]|\$\(")
+EXEC_REF = re.compile(r"(?:python3|bash|sh|source|\.)\s+[\"']?(?:\$\{?\w+\}?/)?([\w./-]+\.(?:py|sh))\b")
+IMPORT = re.compile(r"^\s*(?:from|import)\s+(\w+)", re.M)
 SEED_ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*(\d{2})-(\d{2})")
 
 
@@ -72,8 +80,46 @@ def seed_dates(text: str) -> dict[int, dt.date]:
     return out
 
 
+def covered(path: str, pinned: list[str]) -> bool:
+    return any(path == p or (p.endswith("/") and path.startswith(p)) for p in pinned)
+
+
+def helpers(path: str, text: str, exists_at_d) -> set[str]:
+    """Файли тієї ж теки, що й `path`, які запускає чи імпортує версія скрипта з коміту D.
+
+    Лише в контексті виконання: після `python3|bash|sh|source|.` (з можливим `$VAR/`) чи як
+    `import`/`from … import` сусіднього модуля. Згадка в тексті повідомлення чи docstring — не
+    допоміжний файл. Межа [C]: шлях, зібраний у змінній, евристика не бачить.
+    """
+    folder = path.rsplit("/", 1)[0] + "/" if "/" in path else ""
+    refs = set(EXEC_REF.findall(text))
+    refs |= {m + ".py" for m in IMPORT.findall(text)}
+    out = set()
+    for ref in refs:
+        ref = ref.lstrip("./") if ref.startswith("./") else ref
+        for cand in (ref, folder + ref):
+            if cand != path and cand.startswith(folder) and exists_at_d(cand):
+                out.add(cand)
+    return out
+
+
+def run_errors(cid: str, path: str, run) -> list[str]:
+    """`run` запускає саме `path` інтерпретатором, без складених команд."""
+    if not isinstance(run, str) or not run.strip():
+        return [f"{cid}: скрипт без `run`"]
+    if SHELL_META.search(run):
+        return [f"{cid}: `run` — одна команда без `;`, `&&`, `|`, перенаправлень і підстановок"]
+    try:
+        tokens = shlex.split(run)
+    except ValueError:
+        return [f"{cid}: `run` не розбирається як команда"]
+    if len(tokens) < 2 or tokens[0] not in INTERP or tokens[1] != path:
+        return [f"{cid}: `run` має бути `python3|bash {path} …` — запуск саме закріпленого файлу"]
+    return []
+
+
 def errors(entries: list[dict], kinds: set[str], sevs: set[str], applies: set[str], costs: set[str],
-           seeds: dict[int, dt.date], exists_at_d) -> list[str]:
+           seeds: dict[int, dt.date], exists_at_d, read_at_d=lambda p: "") -> list[str]:
     errs: list[str] = []
     seen: set[str] = set()
     for n, e in enumerate(entries, 1):
@@ -104,10 +150,22 @@ def errors(entries: list[dict], kinds: set[str], sevs: set[str], applies: set[st
                 errs.append(f"{cid}: `path` «{path}» виходить за межі репо")
             elif not exists_at_d(path):
                 errs.append(f"{cid}: `path` «{path}» не існував у коміті до D ({D}) — механізм із майбутнього")
-            # Запускається версія з коміту до D, а не поточна: шлях існував і тоді, але скрипт
-            # міг вирости після D (рев'ю Codex до PR #204: run-tests.sh — 943 рядки в fae665c, 3627 нині).
-            if not isinstance(run, str) or not isinstance(path, str) or f"{AT}/{path}" not in run:
-                errs.append(f"{cid}: `run` має запускати `{AT}/path` — версію з коміту до D, а не поточну")
+            else:
+                errs += run_errors(cid, path, run)
+                # Запускається версія з коміту D, а не поточна: скрипт і його допоміжні файли могли
+                # вирости після D (рев'ю Codex до PR #204: run-tests.sh — 943 рядки в fae665c, 3627 нині).
+                pinned = e.get("pinned")
+                if not isinstance(pinned, list) or not pinned or not all(isinstance(x, str) for x in pinned):
+                    errs.append(f"{cid}: `pinned` — непорожній список файлів і тек із коміту D")
+                else:
+                    for x in pinned:
+                        if Path(x).is_absolute() or ".." in Path(x).parts or not exists_at_d(x.rstrip("/")):
+                            errs.append(f"{cid}: закріплений «{x}» не існував у коміті D")
+                    if not covered(path, pinned):
+                        errs.append(f"{cid}: `path` не серед `pinned` — запуститься поточна версія")
+                    for h in sorted(helpers(path, read_at_d(path), exists_at_d)):
+                        if not covered(h, pinned):
+                            errs.append(f"{cid}: допоміжний файл {h} не закріплено — запуститься його поточна версія")
         catches = e.get("catches")
         if not isinstance(catches, list) or not catches:
             errs.append(f"{cid}: `catches` — непорожній список `kind/severity`")
@@ -188,7 +246,8 @@ def main(argv: list[str]) -> int:
                 print(f"  ✗ рядок {n}: не JSON ({exc.msg})")
                 return 1
     errs = errors(entries, kinds, sevs, applies, costs, seeds,
-                  lambda p: git(root, "cat-file", "-e", f"{d_commit}:{p}").returncode == 0)
+                  lambda p: git(root, "cat-file", "-e", f"{d_commit}:{p}").returncode == 0,
+                  lambda p: git(root, "show", f"{d_commit}:{p}").stdout)
     for e in errs:
         print(f"  ✗ {e}")
     print(f"\n  перевірок: {len(entries)} · коміт до D: {d_commit[:7]} · "

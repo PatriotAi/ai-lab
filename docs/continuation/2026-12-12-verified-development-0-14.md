@@ -10,7 +10,7 @@
 - немає (усе в репо: `experiments/verified-development/` — README, preregistration.md, check-catalog.{jsonl,md}; `scripts/check-prereg-freeze.py`, `scripts/check-checks-catalog.py`)
 
 ## Живий стан (зібрано скриптом, без моделі)
-- гілка `claude/vd-0-11-check-catalog` @ `a51e9c8` · main попереду на 0 · незбережених файлів: 0
+- гілка `claude/vd-0-11-check-catalog` @ `a51e9c8` (знімок ДО коміту з цим пакетом; актуальна голова — `git log`) · main попереду на 0 · незбережених файлів: 0
 - незлиті гілки claude/*: `origin/claude/consent-merge-198`, `origin/claude/consent-merge-199`, `origin/claude/consent-merge-200`, `origin/claude/consent-merge-201`, `origin/claude/consent-omnisearch-2026-12-06`, `origin/claude/consent-token-economy-2026-12-11`, `origin/claude/context-transfer-research`, `origin/claude/custom-plugin-marketplace-6nnd7t`, `origin/claude/eco-harness-intake`, `origin/claude/handoff-6`, `origin/claude/handoff-debt-sweep`, `origin/claude/handoff-monitor-2026-12-11`
 - відкритих вікон боргу: 34 (`docs/WINDOWS.md`)
 
@@ -22,7 +22,7 @@
 - **Чекає згоди власника:** злиття #204. Готова фраза: «Погоджую злиття ai-lab#204».
 
 ## Відкриті PR і підписки
-- **#204** (гілка `claude/vd-0-11-check-catalog`, голова `a51e9c8`): CI 9/9 зелений, mergeable clean; рев'ю Codex запущено 2026-12-12 06:43 UTC, зауважень на момент пакета нема. Злиття — лише словом власника.
+- **#204** (гілка `claude/vd-0-11-check-catalog`, голова `a51e9c8` на момент знімка; пізніше додано `9df24f1` і `2b91383`): CI 9/9 зелений, mergeable clean; рев'ю Codex запущено 2026-12-12 06:43 UTC, зауважень на момент пакета нема. Злиття — лише словом власника.
 - Підписка на #204 — у старій сесії; нова підписується (`subscribe_pr_activity` #204), стара відписується. У старій є одноразова перевірка `trig_019D5LvBov1KJHwuUpsUsoZt` (07:34 UTC) — стара її скасовує після переходу.
 
 ## Перехід (робить модель, MCP)
