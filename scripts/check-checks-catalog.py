@@ -31,7 +31,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import fnmatch
 import hashlib
 import importlib.util
 import json
@@ -45,6 +44,11 @@ BASE = "experiments/verified-development"
 CATALOG = f"{BASE}/check-catalog.jsonl"
 LEGEND = f"{BASE}/check-catalog.md"
 SEED = f"{BASE}/incident-corpus-seed.md"
+README = f"{BASE}/README.md"
+# Склад каталогу, заявлений у рядку 0.11 README: «16 перевірок: 7 скриптів, 9 процедур». Випалий рядок
+# каталогу інакше пройшов би, бо інші записи перекривають його покриття (рев'ю Codex до #204);
+# після заморозки склад тримає ще й sha256 каталогу в таблиці «Заморожені інструменти».
+COMPOSITION = re.compile(r"(\d+) перевірок: (\d+) скрипт\w*, (\d+) процедур\w*")
 D = dt.date(2026, 9, 1)
 YEAR = 2026
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -94,10 +98,31 @@ def seed_dates(text: str) -> dict[int, dt.date]:
     return out
 
 
+def git_glob(pattern: str) -> re.Pattern:
+    """Шаблон за семантикою `:(glob)` у git: `*` і `?` не перетинають `/`, `**/` — будь-яка глибина.
+
+    Python `fnmatch` пускає `*` через `/`: `tests/*` «закріпив» би `tests/sub/x.py`, якого git checkout
+    не накладе (рев'ю Codex до #204).
+    """
+    out, i = "", 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out, i = out + "(?:.*/)?", i + 3
+        elif pattern.startswith("/**", i) and i + 3 == len(pattern):
+            out, i = out + "/.*", i + 3
+        elif pattern[i] == "*":
+            out, i = out + "[^/]*", i + 1
+        elif pattern[i] == "?":
+            out, i = out + "[^/]", i + 1
+        else:
+            out, i = out + re.escape(pattern[i]), i + 1
+    return re.compile(out + r"\Z")
+
+
 def covered(path: str, pinned: list[str]) -> bool:
-    """Шлях закріплено: збіг, тека `x/` чи шаблон з `*` (fnmatch, як `:(glob)` у git checkout)."""
+    """Шлях закріплено: збіг, тека `x/` чи шаблон з `*` (семантика `:(glob)` у git checkout)."""
     return any(path == p or (p.endswith("/") and path.startswith(p))
-               or ("*" in p and fnmatch.fnmatchcase(path, p)) for p in pinned)
+               or ("*" in p and git_glob(p).match(path)) for p in pinned)
 
 
 def helpers(path: str, text: str, exists_at_d, d_files=()) -> set[str]:
@@ -185,6 +210,10 @@ def errors(entries: list[dict], kinds: set[str], sevs: set[str], applies: set[st
                 errs.append(f"{cid}: `path` «{path}» — шаблон; шаблони дозволено лише в `pinned`")
             elif not exists_at_d(path):
                 errs.append(f"{cid}: `path` «{path}» не існував у коміті до D ({D}) — механізм із майбутнього")
+            elif d_files and path not in d_files:
+                # Тека в `path`: `python3 scripts/` запустить `__main__.py`, доданий після D, — overlay-режим
+                # git checkout не прибирає файлів рішення, яких не було в D (рев'ю Codex до #204).
+                errs.append(f"{cid}: `path` «{path}» — не файл коміту D (тека?); має бути файл")
             else:
                 errs += run_errors(cid, path, run)
                 # Запускається версія з коміту D, а не поточна: скрипт і його допоміжні файли могли
@@ -253,7 +282,8 @@ def main(argv: list[str]) -> int:
     paths = {"каталог": Path(args.catalog) if args.catalog else root / CATALOG,
              "опис": Path(args.legend) if args.legend else root / LEGEND,
              "насіннєвий корпус": Path(args.seed) if args.seed else root / SEED,
-             "кодова книга": root / cc.CODEBOOK}
+             "кодова книга": root / cc.CODEBOOK,
+             "README дослідження": root / README}
     for name, p in paths.items():
         if not p.is_file():
             print(f"⊘ НЕ ГАНЯЛОСЬ: нема файлу ({name}) — {p}")
@@ -285,9 +315,17 @@ def main(argv: list[str]) -> int:
                 return 1
     d_files = git(root, "ls-tree", "-r", "--name-only", d_commit).stdout.split()
     errs = errors(entries, kinds, sevs, applies, costs, seeds,
-                  lambda p: (any(fnmatch.fnmatchcase(f, p) for f in d_files) if "*" in p
+                  lambda p: (any(git_glob(p).match(f) for f in d_files) if "*" in p
                              else git(root, "cat-file", "-e", f"{d_commit}:{p}").returncode == 0),
                   lambda p: git(root, "show", f"{d_commit}:{p}").stdout, d_files)
+    m = COMPOSITION.search(paths["README дослідження"].read_text(encoding="utf-8"))
+    n_script = sum(e.get("type") == "script" for e in entries)
+    n_proc = sum(e.get("type") == "procedure" for e in entries)
+    if not m:
+        errs.append("склад: README не заявляє «N перевірок: S скриптів, P процедур» — склад нема з чим звірити")
+    elif (int(m[1]), int(m[2]), int(m[3])) != (len(entries), n_script, n_proc):
+        errs.append(f"склад: README заявляє {m[1]} перевірок ({m[2]} скриптів, {m[3]} процедур), "
+                    f"у каталозі {len(entries)} ({n_script} скриптів, {n_proc} процедур)")
     errs += [f"насіннєвий корпус: номер інциденту {n} повторюється — дата неоднозначна"
              for n in seed_dupes(seed_text)]
     for e in errs:

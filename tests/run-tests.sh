@@ -884,6 +884,16 @@ if [[ "$ccc_full" == "1" ]]; then
   [[ "$ccc_rc" == "1" && "$ccc_out" == *"допоміжний файл security/tests/test-standalone.sh не закріплено"* && "$ccc_out" == *"glob-path: \`path\` «scripts/*.py» — шаблон"* ]] \
     && ok "канарка: незакріплений тестовий помічник поза tests/ і шаблон у path — спіймано" \
     || bad "канарка: тестовий помічник поза tests/ і шаблон у path" "код 1 + обидві знахідки" "rc=$ccc_rc ${ccc_out:0:160}"
+  # Семантика git-шаблону (`*` не перетинає `/`), тека в `path`, випалий рядок каталогу (рев'ю Codex до #204).
+  python3 -c 'import json,sys; e=json.loads(sys.argv[1]); e["pinned"]=["melania-skills-ecosystem/*"]; print(json.dumps(e)); print(json.dumps(dict(e, id="dir-path", path="scripts/", run="python3 scripts/", pinned=["scripts/"])))' \
+    "$(sed -n 1p "$REPO/experiments/verified-development/check-catalog.jsonl")" > "$CCC_T/glob-dir.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/glob-dir.jsonl" 2>&1); ccc_rc=$?
+  sed '$d' "$REPO/experiments/verified-development/check-catalog.jsonl" > "$CCC_T/dropped.jsonl"
+  drop_out=$($CCC "$REPO" --catalog "$CCC_T/dropped.jsonl" 2>&1); drop_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"допоміжний файл melania-skills-ecosystem/skills/semantic-router/scripts/skill_guard.py не закріплено"* && "$ccc_out" == *"dir-path: \`path\` «scripts/» — не файл"* \
+     && "$drop_rc" == "1" && "$drop_out" == *"склад: README заявляє 16 перевірок"* ]] \
+    && ok "канарка: \`melania-skills-ecosystem/*\` не закріплює вкладене, тека в path і випалий рядок каталогу — спіймано" \
+    || bad "канарка: git-шаблон, тека в path, склад каталогу" "код 1 + три знахідки" "rc=$ccc_rc/$drop_rc ${ccc_out:0:120} ${drop_out:0:120}"
   $CCC "$REPO" --seed "$CCC_T/nema.md" >/dev/null 2>&1; ccc_rc=$?
   [[ "$ccc_rc" == "2" ]] \
     && ok "канарка: без насіннєвого корпусу — «не ганялось» (код 2), а не «чисто»" \
