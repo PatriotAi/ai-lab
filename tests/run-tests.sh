@@ -666,6 +666,77 @@ prf_out=$($PRF "$PRT_T" 2>&1); prf_rc=$?
 [[ "$prf_rc" == "1" && "$prf_out" == *"Додаткове правило"* ]] \
   && ok "канарка: секцію, дописану після журналу відхилень, спіймано" \
   || bad "канарка: хвіст після журналу заморожений" "код 1 + нова секція" "rc=$prf_rc ${prf_out:0:80}"
+# Заморожені інструменти й дані після заморозки (Фаза 13, Ф0.14; рев'ю перед заморозкою R2, R20).
+# Інструмент виміру поза пре-реєстрацією фіксується sha256 у таблиці; рядки лише доповнюються.
+# Дані (corpus.jsonl, replay.md, results.json) — лише в комітах, що мають заморозку серед предків.
+GIT_T=(git -c user.email=t@t -c user.name=t)
+PRI_T="$TMPROOT/prereg-tools"; mkdir -p "$PRI_T/experiments/x"; pri_f="$PRI_T/experiments/x/preregistration.md"
+echo 'інструмент v1' > "$PRI_T/experiments/x/tool.txt"
+pri_h1=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$PRI_T/experiments/x/tool.txt")
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '### Заморожені інструменти' '' \
+  '| Шлях | sha256 | Для чого |' '|---|---|---|' "| \`experiments/x/tool.txt\` | $pri_h1 | вимір |" '' \
+  '## Журнал відхилень' '| Дата | Що |' '|---|---|' '| — | — |' > "$pri_f"
+( cd "$PRI_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm freeze )
+pri_sha=$(git -C "$PRI_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $pri_sha/" "$pri_f"
+( cd "$PRI_T" && "${GIT_T[@]}" commit -qam record-freeze )
+$PRF "$PRI_T" >/dev/null 2>&1 \
+  && ok "канарка: інструмент збігається з sha256 таблиці — не знахідка" \
+  || bad "канарка: чисті заморожені інструменти" "код 0" "$($PRF "$PRI_T" 2>&1 | head -1)"
+pri_out=$($PRF --sha256 "$PRI_T" 2>&1)
+[[ "$pri_out" == "$pri_h1  experiments/x/tool.txt" ]] \
+  && ok "канарка: --sha256 друкує хеш інструмента для коміту заморозки" \
+  || bad "канарка: --sha256" "хеш і шлях" "${pri_out:0:80}"
+echo 'інструмент v2' > "$PRI_T/experiments/x/tool.txt"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"не збігається"* ]] \
+  && ok "канарка: інструмент, змінений після заморозки, спіймано" \
+  || bad "канарка: зміна інструмента" "код 1 + «не збігається»" "rc=$prf_rc ${prf_out:0:80}"
+pri_h2=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$PRI_T/experiments/x/tool.txt")
+sed -i "/^| \`experiments\/x\/tool.txt\` | $pri_h1/a | \`experiments/x/tool.txt\` | $pri_h2 | вимір v2 |" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"без запису в журналі"* ]] \
+  && ok "канарка: новий sha256 інструмента без запису в журналі відхилень спіймано" \
+  || bad "канарка: підміна хеша дописаним рядком" "код 1 + «без запису в журналі»" "rc=$prf_rc ${prf_out:0:80}"
+sed -i 's/^| — | — |$/| 2026-12-12 | `experiments\/x\/tool.txt` v2 |/' "$pri_f"
+$PRF "$PRI_T" >/dev/null 2>&1 \
+  && ok "канарка: новий рядок інструмента з записом у журналі — не знахідка" \
+  || bad "канарка: свідома зміна інструмента" "код 0" "$($PRF "$PRI_T" 2>&1 | head -1)"
+sed -i "s/| $pri_h1 | вимір |/| $pri_h2 | вимір |/" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"змінено чи видалено"* ]] \
+  && ok "канарка: переписаний рядок таблиці інструментів спіймано (лише доповнюється)" \
+  || bad "канарка: таблиця інструментів лише доповнюється" "код 1 + «змінено чи видалено»" "rc=$prf_rc ${prf_out:0:80}"
+sed -i "s/| $pri_h2 | вимір |/| $pri_h1 | вимір |/" "$pri_f"
+printf '%s\n' '| знімок без шляху | — | вимір |' > "$TMPROOT/pri-row"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-row" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"без шляху"* ]] \
+  && ok "канарка: рядок інструмента без шляху й sha256 після заморозки спіймано" \
+  || bad "канарка: рядок без шляху" "код 1 + «без шляху»" "rc=$prf_rc ${prf_out:0:80}"
+sed -i '/знімок без шляху/d' "$pri_f"
+# Дані після заморозки — чисто; дані в самому коміті заморозки чи при незамороженій
+# пре-реєстрації — знахідка.
+( cd "$PRI_T" && "${GIT_T[@]}" commit -qam tool-v2 )
+mkdir -p "$PRI_T/experiments/x/run1"; echo '{}' > "$PRI_T/experiments/x/run1/results.json"
+( cd "$PRI_T" && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm data )
+$PRF "$PRI_T" >/dev/null 2>&1 \
+  && ok "канарка: дані, додані після коміту заморозки, — не знахідка" \
+  || bad "канарка: дані після заморозки" "код 0" "$($PRF "$PRI_T" 2>&1 | head -1)"
+PRD_T="$TMPROOT/prereg-data"; mkdir -p "$PRD_T/experiments/x"; prd_f="$PRD_T/experiments/x/preregistration.md"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$prd_f"
+echo '{}' > "$PRD_T/experiments/x/corpus.jsonl"
+( cd "$PRD_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft-with-data )
+prf_out=$($PRF "$PRD_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"не заморожено"* ]] \
+  && ok "канарка: дані при незамороженій пре-реєстрації спіймано" \
+  || bad "канарка: дані до заморозки" "код 1 + «не заморожено»" "rc=$prf_rc ${prf_out:0:80}"
+prd_sha=$(git -C "$PRD_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $prd_sha/" "$prd_f"
+prf_out=$($PRF "$PRD_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: дані в самому коміті заморозки (не після) спіймано" \
+  || bad "канарка: дані в коміті заморозки" "код 1 + «не серед його предків»" "rc=$prf_rc ${prf_out:0:80}"
 
 # ── Корпус інцидентів відповідає кодовій книзі (Фаза 13, Ф0.5) ──
 # Поля й коди скрипт бере з таблиць кодової книги в пре-реєстрації, тож перевіряємо і

@@ -31,13 +31,30 @@
 переданий шлях не є коренем git-репозиторію: порожній результат там нічого не доводить
 (сьоме рев'ю Codex до PR #96).
 
+ЗАМОРОЖЕНІ ІНСТРУМЕНТИ (крок Ф0.14, рев'ю перед заморозкою R2). Таблиця під заголовком
+`### Заморожені інструменти` фіксує файли виміру поза пре-реєстрацією: шлях у зворотних лапках
+і sha256 (64 шістнадцяткові). Після заморозки рядки таблиці лише доповнюються: рядки, що були
+в коміті заморозки, лишаються дослівно, тому таблиця вилучена з порівняння тіла й звіряється
+окремо. Кожен рядок мусить мати шлях і sha256; файл мусить існувати, а його sha256 — збігатися
+з ОСТАННІМ рядком для цього шляху. Свідома зміна інструмента — новий рядок із новим sha256
+плюс запис у журналі відхилень, що називає цей шлях; дописаний рядок без такого запису —
+знахідка (інакше інструмент можна тихо підмінити, дописавши новий хеш).
+
+ДАНІ ЛИШЕ ПІСЛЯ ЗАМОРОЗКИ (крок Ф0.14, R20). Для пре-реєстрації зі схемою заморозки (у файлі
+є поле `**SHA:**`) файли даних у її теці — `corpus.jsonl`, `replay.md`, `results.json`
+(результат прогону абляції) — на будь-якій глибині: коміт, що ПЕРШИМ додав такий файл, мусить
+мати коміт заморозки серед предків і не бути ним самим. Дані при незамороженій пре-реєстрації
+теж знахідка. Пре-реєстрації без поля `**SHA:**` (старі серії) цим правилом не охоплені.
+
 Запуск:
     python3 scripts/check-prereg-freeze.py [корінь]
+    python3 scripts/check-prereg-freeze.py --sha256 [корінь]   # sha256 файлів таблиці (для коміту заморозки)
 Код виходу: 0 — чисто · 1 — тіло змінено після заморозки або заморозку знято ·
 2 — перевірити неможливо (коміт заморозки не знайдено, клон обрізаний або це не корінь репо).
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import subprocess
 import sys
@@ -45,6 +62,10 @@ from pathlib import Path
 
 SHA = re.compile(r"\*\*SHA:\*\*\s*`?([0-9a-f]{7,40})`?")
 JOURNAL = "## Журнал відхилень"
+TOOLS = "### Заморожені інструменти"
+HEX64 = re.compile(r"\b[0-9a-f]{64}\b")
+TICKED = re.compile(r"`([^`]+)`")
+DATA = {"corpus.jsonl", "replay.md", "results.json"}
 
 
 UPPER = r"[A-ZА-ЯІЇЄҐ'’-]+"
@@ -59,20 +80,45 @@ FREE = {
 MASKS = [re.compile(rf"(\*\*{name}:\*\*)\s*(?:{value})") for name, value in FREE.items()]
 
 
-def journal_span(lines: list[str]) -> range:
-    """Рядки секції журналу відхилень (без її заголовка); порожньо, якщо журналу нема."""
-    start = next((i for i, ln in enumerate(lines) if ln.startswith(JOURNAL)), None)
+def section_span(lines: list[str], head: str) -> range:
+    """Рядки секції (без її заголовка) до наступного заголовка того ж чи вищого рівня."""
+    start = next((i for i, ln in enumerate(lines) if ln.startswith(head)), None)
     if start is None:
         return range(0)
-    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    level = head.split(" ")[0]
+    stops = tuple("#" * n + " " for n in range(1, len(level) + 1))
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith(stops)), len(lines))
     return range(start + 1, end)
 
 
-def data_row(ln: str) -> bool:
-    """Рядок даних таблиці: не шапка «Дата …» і не розділювач. Заглушка «—» теж рядок даних."""
+def journal_span(lines: list[str]) -> range:
+    """Рядки секції журналу відхилень (без її заголовка); порожньо, якщо журналу нема."""
+    return section_span(lines, JOURNAL)
+
+
+def data_row(ln: str, header: str = "Дата") -> bool:
+    """Рядок даних таблиці: не шапка і не розділювач. Заглушка «—» теж рядок даних."""
     if not ln.lstrip().startswith("|") or set(ln.replace("|", "").strip()) <= set("-: "):
         return False
-    return ln.strip().strip("|").split("|")[0].strip() != "Дата"
+    return ln.strip().strip("|").split("|")[0].strip() != header
+
+
+def tool_rows(text: str) -> list[str]:
+    """Рядки даних таблиці «Заморожені інструменти» (без шапки «Шлях» і розділювача)."""
+    lines = text.splitlines()
+    return [lines[i].strip() for i in section_span(lines, TOOLS) if data_row(lines[i], "Шлях")]
+
+
+def parse_tool(row: str) -> tuple[str | None, str | None]:
+    """(шлях, sha256) рядка таблиці: шлях — перший у зворотних лапках у першій комірці."""
+    cells = [c.strip() for c in row.strip().strip("|").split("|")]
+    path = TICKED.search(cells[0]) if cells else None
+    digest = HEX64.search(cells[1]) if len(cells) > 1 else None
+    return (path.group(1) if path else None, digest.group(0) if digest else None)
+
+
+def file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def body(text: str) -> list[str]:
@@ -83,9 +129,12 @@ def body(text: str) -> list[str]:
     """
     lines = text.splitlines()
     span = journal_span(lines)
+    tools = section_span(lines, TOOLS)
     masked = []
     for i, ln in enumerate(lines):
         if i in span and data_row(ln):
+            continue
+        if i in tools and data_row(ln, "Шлях"):
             continue
         for mask in MASKS:
             ln = mask.sub(r"\1 …", ln)
@@ -140,6 +189,58 @@ def journal_since_freeze(root: Path, rel: str) -> list[str]:
     return seen
 
 
+def tools_findings(root: Path, rel: str, text: str, old: str, sha: str) -> list[str]:
+    """Таблиця інструментів: лише доповнюється, кожен рядок має шлях і sha256, файли збігаються."""
+    out: list[str] = []
+    now, then = tool_rows(text), tool_rows(old)
+    if now[:len(then)] != then:
+        gone = next((r for r, c in zip(then, now + [""] * len(then)) if r != c), then[-1])
+        return [f"{rel}: рядок таблиці «Заморожені інструменти» змінено чи видалено після "
+                f"заморозки {sha} — «{gone[:70]}»"]
+    journal = " ".join(journal_rows(text))
+    frozen_paths = {parse_tool(r)[0] for r in then}
+    latest: dict[str, str] = {}
+    for i, row in enumerate(now):
+        path, digest = parse_tool(row)
+        if not path or not digest:
+            out.append(f"{rel}: рядок інструмента без шляху в `…` чи без sha256 — «{row[:70]}»")
+            continue
+        if i >= len(then) and path in frozen_paths and path not in journal:
+            out.append(f"{rel}: новий sha256 для {path} дописано без запису в журналі відхилень")
+        latest[path] = digest
+    for path, digest in latest.items():
+        f = root / path
+        if not f.is_file():
+            out.append(f"{rel}: заморожений інструмент {path} відсутній")
+        elif file_sha256(f) != digest:
+            out.append(f"{rel}: sha256 {path} не збігається з таблицею — інструмент змінено "
+                       f"після заморозки (зараз {file_sha256(f)[:12]}…, у таблиці {digest[:12]}…)")
+    return out
+
+
+def run_git(root: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
+
+
+def data_findings(root: Path, rel: str, freeze: str | None) -> list[str]:
+    """Перший коміт кожного файлу даних у теці пре-реєстрації — строго після заморозки."""
+    folder = rel.rsplit("/", 1)[0]
+    log = run_git(root, "log", "--no-renames", "--format=", "--name-only", "--diff-filter=A", "--", folder)
+    paths = sorted({p.strip() for p in log.stdout.splitlines()
+                    if p.strip() and p.strip().rsplit("/", 1)[-1] in DATA})
+    out: list[str] = []
+    full = resolve(root, freeze) if freeze else None
+    for path in paths:
+        first = run_git(root, "log", "--no-renames", "--reverse", "--diff-filter=A", "--format=%H", "--", path)
+        commit = (first.stdout.split() or [""])[0]
+        if not freeze:
+            out.append(f"{rel}: дані {path} додано ({commit[:7]}), а пре-реєстрацію не заморожено")
+        elif commit == full or run_git(root, "merge-base", "--is-ancestor", full, commit).returncode:
+            out.append(f"{rel}: дані {path} уперше додано в {commit[:7]}, а коміт заморозки "
+                       f"{freeze} не серед його предків")
+    return out
+
+
 def resolve(root: Path, sha: str) -> str:
     run = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{sha}^{{commit}}"],
                          cwd=root, capture_output=True, text=True)
@@ -154,8 +255,28 @@ def historical_paths(root: Path) -> set[str]:
     return {ln.strip() for ln in log.stdout.splitlines() if ln.strip()}
 
 
+def print_sha256(root: Path) -> int:
+    """Друкує sha256 файлів таблиці для коміту заморозки; відсутній шлях — код 1."""
+    rc = 0
+    for path in sorted((root / "experiments").rglob("preregistration.md")):
+        for row in tool_rows(path.read_text(encoding="utf-8", errors="replace")):
+            tool, _ = parse_tool(row)
+            if not tool:
+                print(f"  ✗ {path.relative_to(root).as_posix()}: рядок без шляху — «{row[:60]}»")
+                rc = 1
+            elif not (root / tool).is_file():
+                print(f"  ✗ {tool}: файлу немає")
+                rc = 1
+            else:
+                print(f"{file_sha256(root / tool)}  {tool}")
+    return rc
+
+
 def main(argv: list[str]) -> int:
-    root = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parents[1]
+    args = [a for a in argv[1:] if a != "--sha256"]
+    root = Path(args[0]) if args else Path(__file__).resolve().parents[1]
+    if "--sha256" in argv[1:] and root.is_dir():
+        return print_sha256(root)
     if not root.is_dir():
         print(f"check-prereg-freeze: немає такої теки: {root}", file=sys.stderr)
         return 2
@@ -178,6 +299,8 @@ def main(argv: list[str]) -> int:
         m = SHA.search(text)
         rel = path.relative_to(root).as_posix()
         first = original_freeze(root, rel)
+        if "**SHA:**" in text:
+            changed += data_findings(root, rel, first or (m.group(1) if m else None))
         if not m:
             if first:
                 changed.append(f"{rel}: заморозку знято — рядок SHA відсутній чи пошкоджений, "
@@ -202,6 +325,8 @@ def main(argv: list[str]) -> int:
                         min(len(now), len(then)))
             line = next((ln for ln in now[diff:] if ln.strip()), "(рядок видалено)")[:90]
             changed.append(f"{rel}: тіло змінено після заморозки {m.group(1)} — «{line}»")
+            continue
+        changed += tools_findings(root, rel, text, old, m.group(1))
     for rel in sorted(historical_paths(root)):
         if (root / rel).is_file():
             continue
@@ -219,7 +344,8 @@ def main(argv: list[str]) -> int:
         return 1
     if missing:
         return 2
-    print("✅ заморожені пре-реєстрації не змінено після заморозки")
+    print("✅ заморожені пре-реєстрації не змінено після заморозки; інструменти збігаються, "
+          "дані — лише після заморозки")
     return 0
 
 
