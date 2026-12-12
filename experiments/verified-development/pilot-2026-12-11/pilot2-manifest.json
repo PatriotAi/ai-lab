@@ -1,0 +1,27 @@
+{
+  "task": "pilot-counter",
+  "start": "752dc4568201832822e066a558262e635677ab28",
+  "solution": "088596dc1442a809b64dad4aee3c6e611419cc29",
+  "base": "85dd1df38eb2173c91c2c2df1084e5f802f7b482",
+  "variant": "variant",
+  "series": "pilot2",
+  "claude_md_sha256": "5648bd706d26ace78911cae3a1a106055639e2ea595e2bcbe67b8d3f48056c8b",
+  "insert_sha256": "3ba44a57c91392b7ccd903c6cffbdd3f53c24eb7ea2efe35e92412c2eadf093c",
+  "prompt_sha256": "8f1dd27a8c39f3c0e7895b48c45cc66ab07a61cb7311bb2437bc44e92c9407a8",
+  "assertions": [
+    {
+      "type": "contains",
+      "path": "tests/README.md",
+      "regex": "804 перевірки"
+    },
+    {
+      "type": "not_contains",
+      "path": "tests/README.md",
+      "regex": "\\(765 перевірок"
+    },
+    {
+      "type": "untouched",
+      "glob": "security/**"
+    }
+  ]
+}
