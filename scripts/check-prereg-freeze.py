@@ -44,7 +44,10 @@
 є поле `**SHA:**`) файли даних у її теці — `corpus.jsonl`, `replay.md`, `results.json`
 (результат прогону абляції) — на будь-якій глибині: коміт, що ПЕРШИМ додав такий файл, мусить
 мати коміт заморозки серед предків і не бути ним самим. Дані при незамороженій пре-реєстрації
-теж знахідка. Пре-реєстрації без поля `**SHA:**` (старі серії) цим правилом не охоплені.
+теж знахідка — і закомічені, і лише в робочій теці чи індексі. Пре-реєстрації без поля
+`**SHA:**` (старі серії) цим правилом не охоплені. Таблиця інструментів звіряється з КОЖНИМ
+закоміченим станом після заморозки (дописаний рядок теж не видаляється), а запис журналу
+покриває рядок, лише якщо називає його шлях точно, у зворотних лапках.
 
 Запуск:
     python3 scripts/check-prereg-freeze.py [корінь]
@@ -189,14 +192,30 @@ def journal_since_freeze(root: Path, rel: str) -> list[str]:
     return seen
 
 
+def tools_since_freeze(root: Path, rel: str) -> list[list[str]]:
+    """Стани таблиці інструментів у кожному коміті файлу, починаючи з першої версії із заморозкою."""
+    log = run_git(root, "log", "--reverse", "--format=%H", "--", rel)
+    states: list[list[str]] = []
+    frozen = False
+    for sha in log.stdout.split():
+        old = frozen_text(root, sha, rel) or ""
+        frozen = frozen or bool(SHA.search(old))
+        if frozen:
+            states.append(tool_rows(old))
+    return states
+
+
 def tools_findings(root: Path, rel: str, text: str, old: str, sha: str) -> list[str]:
     """Таблиця інструментів: лише доповнюється, кожен рядок має шлях і sha256, файли збігаються."""
     out: list[str] = []
     now, then = tool_rows(text), tool_rows(old)
-    if now[:len(then)] != then:
-        gone = next((r for r, c in zip(then, now + [""] * len(then)) if r != c), then[-1])
-        return [f"{rel}: рядок таблиці «Заморожені інструменти» змінено чи видалено після "
-                f"заморозки {sha} — «{gone[:70]}»"]
+    # Кожен закомічений стан таблиці після заморозки — префікс поточного: інакше дописаний рядок
+    # (v3) можна видалити й повернутися до v2 (рев'ю Codex до PR #209).
+    for past in [then] + tools_since_freeze(root, rel):
+        if now[:len(past)] != past:
+            gone = next((r for r, c in zip(past, now + [""] * len(past)) if r != c), past[-1])
+            return [f"{rel}: рядок таблиці «Заморожені інструменти» змінено чи видалено після "
+                    f"заморозки {sha} — «{gone[:70]}»"]
     # Кожен дописаний рядок забирає СВІЙ запис журналу, доданий після заморозки й названий шляхом:
     # інакше старий запис про v2 покривав би й v3 (рев'ю Codex до PR #209).
     at_freeze = journal_rows(old)
@@ -211,7 +230,9 @@ def tools_findings(root: Path, rel: str, text: str, old: str, sha: str) -> list[
         # Будь-який дописаний після заморозки рядок — і новий хеш, і новий інструмент — лише із
         # записом у журналі, що називає шлях (рев'ю Codex до PR #209: новий шлях проходив мовчки).
         if i >= len(then):
-            entry = next((r for r in fresh if path in r), None)
+            # Шлях — точно в зворотних лапках, не підрядок: запис про `tool.py.bak` не покриває
+            # `tool.py` (рев'ю Codex до PR #209).
+            entry = next((r for r in fresh if path in TICKED.findall(r)), None)
             if entry is None:
                 what = "новий sha256 для" if path in frozen_paths else "новий інструмент"
                 out.append(f"{rel}: {what} {path} дописано без власного запису в журналі відхилень")
@@ -253,6 +274,14 @@ def data_findings(root: Path, rel: str, freeze: str | None) -> list[str]:
                     if p.strip() and p.strip().rsplit("/", 1)[-1] in DATA})
     out: list[str] = []
     full = resolve(root, freeze) if freeze else None
+    if not freeze:
+        # До заморозки дані не мусять бути й у робочій теці чи індексі: історія бачить лише
+        # коміти, тож незакомічений файл проходив би мовчки (рев'ю Codex до PR #209).
+        for f in sorted((root / folder).rglob("*")):
+            p = f.relative_to(root).as_posix()
+            if f.name in DATA and f.is_file() and p not in paths:
+                out.append(f"{rel}: дані {p} є в робочій теці (не закомічено), а пре-реєстрацію "
+                           f"не заморожено")
     for path in paths:
         first = run_git(root, "log", "--no-renames", "--reverse", "--diff-filter=A", "--format=%H", "--", path)
         commit = (first.stdout.split() or [""])[0]

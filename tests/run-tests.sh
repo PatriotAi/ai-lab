@@ -744,6 +744,14 @@ prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
   && ok "канарка: третій хеш інструмента на старому записі журналу про v2 — спіймано" \
   || bad "канарка: запис журналу на кожен рядок" "код 1 + «без власного запису»" "rc=$prf_rc ${prf_out:0:120}"
 sed -i '/вимір v3 |$/d' "$pri_f"
+# Шлях у записі журналу — точно, не підрядок: запис про `tool.txt.bak` не покриває `tool.txt` (рев'ю Codex до PR #209).
+sed -i "/вимір v2 |$/r $TMPROOT/pri-v3" "$pri_f"
+sed -i "s/^| 2026-12-12 | \`experiments\/x\/tool.txt\` v2 |$/&\n| 2026-12-12 | \`experiments\/x\/tool.txt.bak\` копія |/" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"новий sha256 для experiments/x/tool.txt дописано без власного запису"* ]] \
+  && ok "канарка: запис журналу про схожий шлях (tool.txt.bak) не покриває tool.txt — спіймано" \
+  || bad "канарка: шлях у журналі точно" "код 1 + «без власного запису»" "rc=$prf_rc ${prf_out:0:120}"
+sed -i '/вимір v3 |$/d; /tool.txt.bak` копія |$/d' "$pri_f"
 # Символьне посилання як інструмент: хеш цілі з робочої теки — не з коміту (рев'ю Codex до PR #209).
 echo 'ціль' > "$TMPROOT/link-target"; ln -s "$TMPROOT/link-target" "$PRI_T/experiments/x/link.txt"
 pri_h5=$(sha256sum "$TMPROOT/link-target"); pri_h5=${pri_h5%% *}
@@ -765,6 +773,21 @@ mkdir -p "$PRI_T/experiments/x/run1"; echo '{}' > "$PRI_T/experiments/x/run1/res
 $PRF "$PRI_T" >/dev/null 2>&1 \
   && ok "канарка: дані, додані після коміту заморозки, — не знахідка" \
   || bad "канарка: дані після заморозки" "код 0" "$($PRF "$PRI_T" 2>&1 | head -1)"
+# Дописаний і закомічений рядок (v3) не можна потім видалити: таблиця звіряється з кожним
+# закоміченим станом після заморозки, а не лише з комітом заморозки (рев'ю Codex до PR #209).
+echo 'інструмент v3' > "$PRI_T/experiments/x/tool.txt"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-v3" "$pri_f"
+sed -i "s/^| 2026-12-12 | \`experiments\/x\/tool.txt\` v2 |$/&\n| 2026-12-12 | \`experiments\/x\/tool.txt\` v3 |/" "$pri_f"
+( cd "$PRI_T" && "${GIT_T[@]}" commit -qam tool-v3 )
+$PRF "$PRI_T" >/dev/null 2>&1 \
+  && ok "канарка: закомічений v3 із записом у журналі — не знахідка" \
+  || bad "канарка: чистий v3" "код 0" "$($PRF "$PRI_T" 2>&1 | head -1)"
+echo 'інструмент v2' > "$PRI_T/experiments/x/tool.txt"; sed -i '/вимір v3 |$/d' "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"змінено чи видалено"* ]] \
+  && ok "канарка: видалений після коміту рядок v3 (повернення до v2) — спіймано" \
+  || bad "канарка: дописані рядки не видаляються" "код 1 + «змінено чи видалено»" "rc=$prf_rc ${prf_out:0:120}"
+git -C "$PRI_T" checkout -q -- .
 PRD_T="$TMPROOT/prereg-data"; mkdir -p "$PRD_T/experiments/x"; prd_f="$PRD_T/experiments/x/preregistration.md"
 printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$prd_f"
 echo '{}' > "$PRD_T/experiments/x/corpus.jsonl"
@@ -773,6 +796,16 @@ prf_out=$($PRF "$PRD_T" 2>&1); prf_rc=$?
 [[ "$prf_rc" == "1" && "$prf_out" == *"не заморожено"* ]] \
   && ok "канарка: дані при незамороженій пре-реєстрації спіймано" \
   || bad "канарка: дані до заморозки" "код 1 + «не заморожено»" "rc=$prf_rc ${prf_out:0:80}"
+# До заморозки дані ловляться й незакоміченими — у робочій теці чи лише в індексі (рев'ю Codex до PR #209).
+PRU_T="$TMPROOT/prereg-data-uncommitted"; mkdir -p "$PRU_T/experiments/x/run"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$PRU_T/experiments/x/preregistration.md"
+( cd "$PRU_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft )
+echo '{}' > "$PRU_T/experiments/x/run/results.json"; echo '# r' > "$PRU_T/experiments/x/replay.md"
+git -C "$PRU_T" add experiments/x/replay.md
+prf_out=$($PRF "$PRU_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"run/results.json є в робочій теці"* && "$prf_out" == *"replay.md є в робочій теці"* ]] \
+  && ok "канарка: незакомічені й staged дані при незамороженій пре-реєстрації — спіймано" \
+  || bad "канарка: незакомічені дані до заморозки" "код 1 + обидва файли" "rc=$prf_rc ${prf_out:0:160}"
 prd_sha=$(git -C "$PRD_T" rev-parse --short HEAD)
 sed -i "s/\*\*SHA:\*\* —/**SHA:** $prd_sha/" "$prd_f"
 prf_out=$($PRF "$PRD_T" 2>&1); prf_rc=$?
