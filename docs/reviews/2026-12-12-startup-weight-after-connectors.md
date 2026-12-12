@@ -9,7 +9,7 @@
 - Після того як власник вимкнув 9 конекторів (Linear, Figma, Base44, Coursera, Hugging Face, Slack,
   Notion, Vercel, Canva), нова сесія до першого слова читає **101 357 токенів** замість **132 254** —
   **на ≈30,9 тис. менше (−23 %)** [E: `…after-connectors.data.json` → `first.context`; база —
-  `docs/reviews/2026-12-04-handoff-threshold.data.json` → `base_context`].
+  `docs/reviews/2026-12-04-handoff-threshold.data.json` → `base_context.first_call_context`].
 - Це в межах прогнозу бази («до ≈33 тис.» за крок 1). За моделлю вартості бази (−10 тис. старту ≈ −4 %
   вартості роботи) це **≈ −12 % вартості** типової сесії [C: модель `handoff-threshold-sim.py`, не вимір].
 - Головне джерело виграшу — перелік імен інструментів конекторів: ≈27,9 тис. → ≈0,5 тис.; інструкції
