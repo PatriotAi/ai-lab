@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import fnmatch
 import hashlib
 import importlib.util
 import json
@@ -91,7 +92,9 @@ def seed_dates(text: str) -> dict[int, dt.date]:
 
 
 def covered(path: str, pinned: list[str]) -> bool:
-    return any(path == p or (p.endswith("/") and path.startswith(p)) for p in pinned)
+    """Шлях закріплено: збіг, тека `x/` чи шаблон з `*` (fnmatch, як `:(glob)` у git checkout)."""
+    return any(path == p or (p.endswith("/") and path.startswith(p))
+               or ("*" in p and fnmatch.fnmatchcase(path, p)) for p in pinned)
 
 
 def helpers(path: str, text: str, exists_at_d) -> set[str]:
@@ -170,6 +173,8 @@ def errors(entries: list[dict], kinds: set[str], sevs: set[str], applies: set[st
                 else:
                     for x in pinned:
                         if Path(x).is_absolute() or ".." in Path(x).parts or not exists_at_d(x.rstrip("/")):
+                            # Шаблон (`skills/*/scripts/skill_guard.py`) мусить збігатися хоч з одним файлом
+                            # коміту D: інакше закріплення порожнє (рев'ю Codex до #204 — guard-и maintain.py).
                             errs.append(f"{cid}: закріплений «{x}» не існував у коміті D")
                     if not covered(path, pinned):
                         errs.append(f"{cid}: `path` не серед `pinned` — запуститься поточна версія")
@@ -256,8 +261,10 @@ def main(argv: list[str]) -> int:
             except json.JSONDecodeError as exc:
                 print(f"  ✗ рядок {n}: не JSON ({exc.msg})")
                 return 1
+    d_files = git(root, "ls-tree", "-r", "--name-only", d_commit).stdout.split()
     errs = errors(entries, kinds, sevs, applies, costs, seeds,
-                  lambda p: git(root, "cat-file", "-e", f"{d_commit}:{p}").returncode == 0,
+                  lambda p: (any(fnmatch.fnmatchcase(f, p) for f in d_files) if "*" in p
+                             else git(root, "cat-file", "-e", f"{d_commit}:{p}").returncode == 0),
                   lambda p: git(root, "show", f"{d_commit}:{p}").stdout)
     errs += [f"насіннєвий корпус: номер інциденту {n} повторюється — дата неоднозначна"
              for n in seed_dupes(seed_text)]

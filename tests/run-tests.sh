@@ -856,6 +856,13 @@ if [[ "$ccc_full" == "1" ]]; then
   [[ "$ccc_rc" == "1" && "$ccc_out" == *"переносів рядка"* ]] \
     && ok "канарка: друга команда через перенос рядка в \`run\` — спіймано" \
     || bad "канарка: перенос рядка в run" "код 1 + «переносів рядка»" "rc=$ccc_rc ${ccc_out:0:120}"
+  # Шаблон у `pinned`, що не збігається з жодним файлом коміту D, — порожнє закріплення.
+  sed -n 1p "$REPO/experiments/verified-development/check-catalog.jsonl" \
+    | sed 's#skills/\*/scripts/skill_guard.py#skills/*/scripts/nema_guard.py#' > "$CCC_T/glob.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/glob.jsonl" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"nema_guard.py» не існував"* ]] \
+    && ok "канарка: шаблон у pinned без жодного файлу в коміті D — спіймано" \
+    || bad "канарка: порожній шаблон pinned" "код 1 + «не існував»" "rc=$ccc_rc ${ccc_out:0:120}"
   { cat "$REPO/experiments/verified-development/incident-corpus-seed.md"; echo '| 1 | 08-31 | дубль | x | x |'; } > "$CCC_T/seed-dup.md"
   ccc_out=$($CCC "$REPO" --seed "$CCC_T/seed-dup.md" 2>&1); ccc_rc=$?
   [[ "$ccc_rc" == "1" && "$ccc_out" == *"номер інциденту 1 повторюється"* ]] \
