@@ -715,6 +715,16 @@ prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
   && ok "канарка: рядок інструмента без шляху й sha256 після заморозки спіймано" \
   || bad "канарка: рядок без шляху" "код 1 + «без шляху»" "rc=$prf_rc ${prf_out:0:80}"
 sed -i '/знімок без шляху/d' "$pri_f"
+# Новий інструмент без запису в журналі й файл, якого git не відстежує, — знахідки (рев'ю Codex до PR #209).
+echo 'новий' > "$PRI_T/experiments/x/new.txt"
+pri_h3=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$PRI_T/experiments/x/new.txt")
+printf '%s\n' "| \`experiments/x/new.txt\` | $pri_h3 | новий вимір |" > "$TMPROOT/pri-new"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-new" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"новий інструмент experiments/x/new.txt"* && "$prf_out" == *"не відстежується git"* ]] \
+  && ok "канарка: новий інструмент без запису в журналі й не під git — спіймано" \
+  || bad "канарка: новий інструмент" "код 1 + «новий інструмент» + «не відстежується»" "rc=$prf_rc ${prf_out:0:120}"
+sed -i '/новий вимір |$/d' "$pri_f"; rm -f "$PRI_T/experiments/x/new.txt"
 # Дані після заморозки — чисто; дані в самому коміті заморозки чи при незамороженій
 # пре-реєстрації — знахідка.
 ( cd "$PRI_T" && "${GIT_T[@]}" commit -qam tool-v2 )
