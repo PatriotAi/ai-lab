@@ -36,6 +36,9 @@ done
 [ -n "$BRANCH" ] && [ -n "$PR" ] && [ -n "$REPO" ] && [ ${#QUOTE} -ge 5 ] \
   || { echo "merge-prep: потрібні --branch --pr --repo --quote" >&2; exit 2; }
 case "$BRANCH" in main|master) echo "merge-prep: гілка PR не може бути $BRANCH" >&2; exit 2 ;; esac
+# Номер PR і репо йдуть у шлях файла згоди (consent.d/) — лише безпечні символи (рев'ю Codex #207).
+case "$PR" in ''|*[!0-9]*) echo "merge-prep: --pr має бути числом" >&2; exit 2 ;; esac
+case "$REPO" in */*/*|*..*|*[!a-z0-9._/-]*|/*|*/) echo "merge-prep: --repo має бути owner/name" >&2; exit 2 ;; esac
 
 # Автоматично об'єднується лише docs/learnings.md і лише ЧИСТЕ дописування: у кожному блоці
 # конфлікту базова частина порожня (нічого не видалено й не змінено). security/consent.md —

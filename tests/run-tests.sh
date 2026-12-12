@@ -3283,6 +3283,11 @@ mpe=$(cd "$EMP" && bash "$REPO/scripts/merge-prep.sh" --dir w --branch b --pr 1 
    && $mperc -eq 0 && "$mpe" == *"GATE=нема гейта в репо"* && $mpRrc -eq 0 && $mpRn -eq 1 ]] \
   && ok "merge-prep: прострочену згоду поновлено; рядок у consent.d/README.md — не згода; симлінк consent.md зупиняє; гейт і згода з гілки не діють; «ask» — не успіх; репо без гейта — успіх" \
   || bad "merge-prep: довіра/згода" "0·2·ВІДМОВА·2·0" "rc3=$mp3rc rc4=$mp4rc rc9=$mp9rc rce=$mperc | ${mp5:0:120} | ${mpe:0:100}"
+# --pr і --repo йдуть у шлях файла згоди: не число / не owner/name — вихід 2 до будь-якого запису (рев'ю Codex #207).
+mpbp=$(cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch pr1 --pr "x/../../p" --repo T/r --quote "Погоджую злиття r#1" >/dev/null 2>&1; echo $?)
+mpbr=$(cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch pr1 --pr 1 --repo "t/../x" --quote "Погоджую злиття r#1" >/dev/null 2>&1; echo $?)
+[[ $mpbp -eq 2 && $mpbr -eq 2 && ! -e "$MP/p" ]] && ok "merge-prep: --pr не число чи --repo не owner/name — вихід 2, файл поза репо не створено" \
+  || bad "merge-prep: перевірка --pr/--repo" "2,2" "pr=$mpbp repo=$mpbr"
 rm -rf "$MP" "$EMP"
 rl_out=$(python3 "$REPO/tests/run-ledger-canary.py" 2>&1); rl_rc=$?
 rl_ok=$(grep -c '^✅' <<<"$rl_out")
