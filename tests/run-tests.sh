@@ -737,6 +737,17 @@ prf_out=$($PRF "$PRD_T" 2>&1); prf_rc=$?
 [[ "$prf_rc" == "1" && "$prf_out" == *"не серед його предків"* ]] \
   && ok "канарка: дані в самому коміті заморозки (не після) спіймано" \
   || bad "канарка: дані в коміті заморозки" "код 1 + «не серед його предків»" "rc=$prf_rc ${prf_out:0:80}"
+PRE_T="$TMPROOT/prereg-data-early"; mkdir -p "$PRE_T/experiments/x"; pre_f="$PRE_T/experiments/x/preregistration.md"
+echo '# replay' > "$PRE_T/experiments/x/replay.md"
+( cd "$PRE_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm data-first )
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$pre_f"
+( cd "$PRE_T" && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm freeze )
+pre_sha=$(git -C "$PRE_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $pre_sha/" "$pre_f"
+prf_out=$($PRF "$PRE_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"replay.md"* && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: дані, закомічені до коміту заморозки, спіймано" \
+  || bad "канарка: дані до коміту заморозки" "код 1 + replay.md" "rc=$prf_rc ${prf_out:0:80}"
 
 # ── Корпус інцидентів відповідає кодовій книзі (Фаза 13, Ф0.5) ──
 # Поля й коди скрипт бере з таблиць кодової книги в пре-реєстрації, тож перевіряємо і
