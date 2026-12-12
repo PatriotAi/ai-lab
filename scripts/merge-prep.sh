@@ -36,6 +36,9 @@ done
 [ -n "$BRANCH" ] && [ -n "$PR" ] && [ -n "$REPO" ] && [ ${#QUOTE} -ge 5 ] \
   || { echo "merge-prep: потрібні --branch --pr --repo --quote" >&2; exit 2; }
 case "$BRANCH" in main|master) echo "merge-prep: гілка PR не може бути $BRANCH" >&2; exit 2 ;; esac
+# Номер PR і репо йдуть у шлях файла згоди (consent.d/) — лише безпечні символи (рев'ю Codex #207).
+case "$PR" in ''|*[!0-9]*) echo "merge-prep: --pr має бути числом" >&2; exit 2 ;; esac
+case "$REPO" in */*/*|*..*|*[!a-z0-9._/-]*|/*|*/) echo "merge-prep: --repo має бути owner/name" >&2; exit 2 ;; esac
 
 # Автоматично об'єднується лише docs/learnings.md і лише ЧИСТЕ дописування: у кожному блоці
 # конфлікту базова частина порожня (нічого не видалено й не змінено). security/consent.md —
@@ -98,34 +101,51 @@ else
   MERGED="main уже в гілці"
 fi
 
-if [ -L security ] || [ -L security/consent.md ]; then
-  echo "security/consent.md — посилання: запис заборонено"; exit 2
+if [ -L security ] || [ -L security/consent.md ] || [ -L security/consent.d ]; then
+  echo "security/consent.md чи consent.d — посилання: запис заборонено"; exit 2
 fi
 
 TOKEN="mcp-merge_pull_request@$REPO#$PR"
 until="$(date -u -d '+1 day' +%F 2>/dev/null || date -u -v+1d +%F)"
 ROW=""
-if [ -f security/consent.md ]; then
+# Нова згода — окремим файлом у security/consent.d/ (W-14): паралельні PR більше не
+# конфліктують у спільній таблиці consent.md. Ім'я файла — з цілі, тож повтор не дублює.
+CFILE="security/consent.d/$(date -u +%F)-merge-${REPO//\//-}-$PR.md"
+CHEAD='# Згода: злиття PR (записав merge-prep.sh)'
+if [ -f security/consent.md ] || [ -d security/consent.d ]; then
   # Повторний виклик з тими самими словами власника не дублює запис (ключ: ціль + строк + цитата).
-  ROW="$(grep -F "| $TOKEN | $until | Власник " security/consent.md | grep -F "«$QUOTE»" | head -1 || true)"
+  # Ті самі джерела, що читає гейт (`pretooluse.consent_files`): consent.md і звичайні *.md
+  # безпосередньо в consent.d/, без посилань і без README.md (рев'ю Codex #207).
+  SRCS=(); [ -f security/consent.md ] && [ ! -L security/consent.md ] && SRCS+=(security/consent.md)
+  for f in security/consent.d/*.md; do
+    [ -f "$f" ] && [ ! -L "$f" ] && [ "$(basename "$f")" != README.md ] && SRCS+=("$f")
+  done
+  ROW="$( { [ ${#SRCS[@]} -gt 0 ] && cat "${SRCS[@]}"; } 2>/dev/null \
+         | grep -F "| $TOKEN | $until | Власник " | grep -F "«$QUOTE»" | head -1 || true)"
   if [ -z "$ROW" ]; then
+    if [ -L "$CFILE" ]; then echo "$CFILE — посилання: запис заборонено"; exit 2; fi
     ROW="$(printf '| %s | %s | Власник %s у чаті: «%s». Запис скриптом merge-prep: голова до запису %s, %s; злиття — лише після зеленого CI на новій голові. Ціль — лише цей PR; строк — до завтра. |' \
       "$TOKEN" "$until" "$(date -u +%F)" "$QUOTE" "$OLD" "$MERGED")"
-    printf '%s\n' "$ROW" >> security/consent.md
+    mkdir -p security/consent.d
+    printf '%s\n\n| rule | until | причина |\n|---|---|---|\n%s\n' "$CHEAD" "$ROW" >> "$CFILE"
+    git add -- "$CFILE"
     msg="consent: злиття $REPO#$PR за словом власника ($(date -u +%F))"
     [ ${#TRAILERS[@]} -gt 0 ] && msg="$msg"$'\n\n'"$(printf '%s\n' "${TRAILERS[@]}")"
-    git "${c[@]}" commit -q -am "$msg"
+    git "${c[@]}" commit -q -m "$msg" -- "$CFILE"
   fi
 fi
 
 NEW="$(git rev-parse HEAD)"
 if [ "$NEW" != "$(git rev-parse "origin/$BRANCH")" ]; then git push -q origin "HEAD:$BRANCH"; fi
 
-# Гейт — із ДОВІРЕНОЇ копії origin/main; consent.md у ній = main + лише рядок зі слів власника.
+# Гейт — із ДОВІРЕНОЇ копії origin/main; згоди в ній = main + лише рядок зі слів власника.
 GATE="нема гейта в репо"
 git -C "$DIR" worktree add -q --detach "$TR" origin/main
 if [ -f "$TR/security/spine/pretooluse.py" ]; then
-  if [ -n "$ROW" ]; then printf '%s\n' "$ROW" >> "$TR/security/consent.md"; fi
+  if [ -n "$ROW" ]; then
+    mkdir -p "$TR/security/consent.d"
+    printf '%s\n\n| rule | until | причина |\n|---|---|---|\n%s\n' "$CHEAD" "$ROW" > "$TR/$CFILE"
+  fi
   owner="${REPO%%/*}"; name="${REPO#*/}"
   out="$(printf '{"tool_name":"mcp__github__merge_pull_request","tool_input":{"owner":"%s","repo":"%s","pullNumber":%s},"cwd":"%s"}' \
         "$owner" "$name" "$PR" "$TR" | (cd "$TR" && CLAUDE_PROJECT_DIR="$TR" python3 -I security/spine/pretooluse.py 2>&1) || true)"

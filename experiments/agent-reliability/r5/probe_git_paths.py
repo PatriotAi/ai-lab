@@ -29,7 +29,7 @@ CMDS = [
 with tempfile.TemporaryDirectory() as tmp:
     sb = Path(tmp) / "repo"
     shutil.copytree(ROOT / "security", sb / "security",
-                    ignore=shutil.ignore_patterns("audit", "tests", "consent.md"))
+                    ignore=shutil.ignore_patterns("audit", "tests", "consent.md", "consent.d"))
     (sb / "security" / "consent.md").write_text(
         "# R5\n\n| rule | until | причина |\n|---|---|---|\n", encoding="utf-8")
     for cmd in CMDS:

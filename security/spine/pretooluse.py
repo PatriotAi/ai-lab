@@ -58,6 +58,24 @@ def record(entry: dict) -> None:
 
 
 CONSENT = ROOT / "security" / "consent.md"
+# Нові згоди — окремим файлом на згоду (W-14): паралельні PR дописували рядки в одне
+# місце `consent.md` і щоразу конфліктували. Файл з унікальним ім'ям конфлікту не дає,
+# відкликання — видалити файл. Читаються лише звичайні `*.md` безпосередньо в теці
+# (без посилань, без підтек, без README.md) — той самий формат рядка, що й у consent.md.
+CONSENT_DIR = ROOT / "security" / "consent.d"
+
+
+def consent_files() -> list[Path]:
+    """`consent.md` і файли `consent.d/*.md` (крім README.md), у сталому порядку."""
+    files = [CONSENT] if CONSENT.is_file() and not CONSENT.is_symlink() else []
+    try:
+        if CONSENT_DIR.is_dir() and not CONSENT_DIR.is_symlink():
+            files += sorted(p for p in CONSENT_DIR.iterdir()
+                            if p.suffix == ".md" and p.name != "README.md"
+                            and p.is_file() and not p.is_symlink())
+    except OSError:
+        pass
+    return files
 
 
 def is_self_modification(target: str, policy: dict) -> bool:
@@ -78,7 +96,7 @@ def is_self_modification(target: str, policy: dict) -> bool:
 
 
 def active_consent(rule_id: str, scope: str = "") -> tuple[str, str] | None:
-    """Шукає ЧИННУ записану згоду для правила у `security/consent.md`.
+    """Шукає ЧИННУ записану згоду для правила у `security/consent.md` і `consent.d/`.
 
     Повертає (до-якої-дати, причина) або None. Прострочений запис ігнорується
     мовчки — згода не має «залипати» назавжди. Порожній rule_id ніколи не
@@ -89,12 +107,16 @@ def active_consent(rule_id: str, scope: str = "") -> tuple[str, str] | None:
     відома, а рядок із ціллю — дію без цілі. Інакше згода «лише на PR #45»
     відкривала б злиття будь-якого PR до кінця свого строку.
     """
-    if not rule_id or not CONSENT.is_file():
+    if not rule_id:
         return None
     scope = (scope or "").lower()
     today = datetime.now(timezone.utc).date().isoformat()
-    try:
-        for line in CONSENT.read_text(encoding="utf-8").splitlines():
+    for path in consent_files():
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError):
+            continue
+        for line in lines:
             if not line.startswith("|"):
                 continue
             cells = [c.strip() for c in line.strip("|").split("|")]
@@ -109,8 +131,6 @@ def active_consent(rule_id: str, scope: str = "") -> tuple[str, str] | None:
             until, reason = cells[1], cells[2]
             if len(until) == 10 and until >= today and len(reason) >= 20:
                 return until, reason
-    except OSError:
-        return None
     return None
 
 
