@@ -824,6 +824,20 @@ prf_out=$($PRF "$PRE_T" 2>&1); prf_rc=$?
   && ok "канарка: дані, закомічені до коміту заморозки, спіймано" \
   || bad "канарка: дані до коміту заморозки" "код 1 + replay.md" "rc=$prf_rc ${prf_out:0:80}"
 
+# Дані, уперше додані в коміті злиття до заморозки: git log без `-m` не бачить diff злиття (рев'ю Codex до PR #209).
+PRM2_T="$TMPROOT/prereg-data-merge"; mkdir -p "$PRM2_T/experiments/x"; prm2_f="$PRM2_T/experiments/x/preregistration.md"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$prm2_f"
+( cd "$PRM2_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft && git checkout -qb side \
+  && echo s > s.txt && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm side && git checkout -q - \
+  && "${GIT_T[@]}" merge -q --no-commit --no-ff side >/dev/null && echo '{}' > experiments/x/results.json \
+  && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm merge-with-data && "${GIT_T[@]}" commit -q --allow-empty -m freeze )
+prm2_sha=$(git -C "$PRM2_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $prm2_sha/" "$prm2_f"; ( cd "$PRM2_T" && "${GIT_T[@]}" commit -qam record-freeze )
+prf_out=$($PRF "$PRM2_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"results.json"* && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: дані, уперше додані в коміті злиття до заморозки, — спіймано" \
+  || bad "канарка: дані в коміті злиття" "код 1 + results.json" "rc=$prf_rc ${prf_out:0:120}"
+
 # ── Корпус інцидентів відповідає кодовій книзі (Фаза 13, Ф0.5) ──
 # Поля й коди скрипт бере з таблиць кодової книги в пре-реєстрації, тож перевіряємо і
 # корпус-фікстури, і те, що джерело справді одне: код, дописаний у кодову книгу, приймається.

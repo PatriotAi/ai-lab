@@ -269,7 +269,9 @@ def run_git(root: Path, *args: str) -> subprocess.CompletedProcess:
 def data_findings(root: Path, rel: str, freeze: str | None) -> list[str]:
     """Перший коміт кожного файлу даних у теці пре-реєстрації — строго після заморозки."""
     folder = rel.rsplit("/", 1)[0]
-    log = run_git(root, "log", "--no-renames", "--format=", "--name-only", "--diff-filter=A", "--", folder)
+    # `-m`: без нього git log не показує diff комітів злиття, і файл, уперше доданий у коміті
+    # злиття, проходив би мовчки (рев'ю Codex до PR #209).
+    log = run_git(root, "log", "-m", "--no-renames", "--format=", "--name-only", "--diff-filter=A", "--", folder)
     paths = sorted({p.strip() for p in log.stdout.splitlines()
                     if p.strip() and p.strip().rsplit("/", 1)[-1] in DATA})
     out: list[str] = []
@@ -283,7 +285,7 @@ def data_findings(root: Path, rel: str, freeze: str | None) -> list[str]:
                 out.append(f"{rel}: дані {p} є в робочій теці (не закомічено), а пре-реєстрацію "
                            f"не заморожено")
     for path in paths:
-        first = run_git(root, "log", "--no-renames", "--reverse", "--diff-filter=A", "--format=%H", "--", path)
+        first = run_git(root, "log", "-m", "--no-renames", "--reverse", "--diff-filter=A", "--format=%H", "--", path)
         commit = (first.stdout.split() or [""])[0]
         if not freeze:
             out.append(f"{rel}: дані {path} додано ({commit[:7]}), а пре-реєстрацію не заморожено")
