@@ -118,6 +118,16 @@ def helpers(path: str, text: str, exists_at_d, d_files=()) -> set[str]:
         for cand in (ref, folder + ref):
             if cand != path and cand.startswith(folder) and exists_at_d(cand):
                 out.add(cand)
+    # Тестовий помічник будь-якої теки (шлях від кореня з сегментом `tests`), що його запускає скрипт:
+    # тести — частина перевірки, а не перевірюваний код (рев'ю Codex до PR #204: `run-tests.sh` з
+    # коміту D запускає `security/tests/test-standalone.sh`, який виріс після D). Перевірюваний код
+    # (`security/spine/classify.py`) береться з дерева рішення — так і має бути.
+    # Лише для shell-скриптів: у Python рядок «bash tests/…» — це текст повідомлення (security-drift.py),
+    # а справжній запуск іде списком аргументів subprocess. Межа [C]: такий запуск евристика не бачить.
+    for ref in EXEC_REF.findall(text) if path.endswith(".sh") else ():
+        ref = ref[2:] if ref.startswith("./") else ref
+        if ref != path and "tests" in Path(ref).parts[:-1] and exists_at_d(ref):
+            out.add(ref)
     for join, _ in PATH_JOIN.findall(text):
         tail = "/" + "/".join(re.findall(r"[\"']([\w.-]+)[\"']", join))
         out |= {f for f in d_files if f != path and f.endswith(tail)}
@@ -169,6 +179,10 @@ def errors(entries: list[dict], kinds: set[str], sevs: set[str], applies: set[st
                 errs.append(f"{cid}: скрипт без `path`")
             elif Path(path).is_absolute() or ".." in Path(path).parts:
                 errs.append(f"{cid}: `path` «{path}» виходить за межі репо")
+            elif any(c in path for c in "*?["):
+                # Шаблон у `path` оболонка розгорне й у файли дерева рішення після D (рев'ю Codex до #204);
+                # шаблони — лише в `pinned`.
+                errs.append(f"{cid}: `path` «{path}» — шаблон; шаблони дозволено лише в `pinned`")
             elif not exists_at_d(path):
                 errs.append(f"{cid}: `path` «{path}» не існував у коміті до D ({D}) — механізм із майбутнього")
             else:

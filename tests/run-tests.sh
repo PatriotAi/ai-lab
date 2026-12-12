@@ -876,6 +876,14 @@ if [[ "$ccc_full" == "1" ]]; then
   [[ "$ccc_rc" == "1" && "$ccc_out" == *"допоміжний файл melania-skills-ecosystem/skills/semantic-router/scripts/skill_guard.py не закріплено"* ]] \
     && ok "канарка: незакріплений guard навички, який запускає maintain.py, — спіймано" \
     || bad "канарка: guard-и maintain.py закріплені" "код 1 + skill_guard.py" "rc=$ccc_rc ${ccc_out:0:120}"
+  # Тестовий помічник поза `tests/`: `run-tests.sh` з коміту D запускає `security/tests/test-standalone.sh`;
+  # шаблон у `path` оболонка розгорнула б і в файли після D (рев'ю Codex до PR #204).
+  python3 -c 'import json,sys; e=json.loads(sys.argv[1]); e["pinned"]=["tests/"]; print(json.dumps(e)); g=dict(e, id="glob-path", path="scripts/*.py", run="python3 scripts/*.py", pinned=["scripts/"]); print(json.dumps(g))' \
+    "$(sed -n 2p "$REPO/experiments/verified-development/check-catalog.jsonl")" > "$CCC_T/ext-helper.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/ext-helper.jsonl" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"допоміжний файл security/tests/test-standalone.sh не закріплено"* && "$ccc_out" == *"glob-path: \`path\` «scripts/*.py» — шаблон"* ]] \
+    && ok "канарка: незакріплений тестовий помічник поза tests/ і шаблон у path — спіймано" \
+    || bad "канарка: тестовий помічник поза tests/ і шаблон у path" "код 1 + обидві знахідки" "rc=$ccc_rc ${ccc_out:0:160}"
   $CCC "$REPO" --seed "$CCC_T/nema.md" >/dev/null 2>&1; ccc_rc=$?
   [[ "$ccc_rc" == "2" ]] \
     && ok "канарка: без насіннєвого корпусу — «не ганялось» (код 2), а не «чисто»" \
