@@ -868,6 +868,14 @@ if [[ "$ccc_full" == "1" ]]; then
   [[ "$ccc_rc" == "1" && "$ccc_out" == *"номер інциденту 1 повторюється"* ]] \
     && ok "канарка: дубль номера інциденту в насіннєвому корпусі спіймано" \
     || bad "канарка: дубль номера в корпусі" "код 1 + «повторюється»" "rc=$ccc_rc ${ccc_out:0:120}"
+  # Динамічно знайдені guard-и: `maintain.py` з коміту D складає шлях через pathlib і запускає
+  # guard-и навичок; закріпити лише `maintain.py` — запуститься поточна версія guard-ів (рев'ю Codex до PR #204).
+  python3 -c 'import json,sys; e=json.loads(sys.argv[1]); e["pinned"]=[e["path"]]; print(json.dumps(e))' \
+    "$(sed -n 1p "$REPO/experiments/verified-development/check-catalog.jsonl")" > "$CCC_T/guards.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/guards.jsonl" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"допоміжний файл melania-skills-ecosystem/skills/semantic-router/scripts/skill_guard.py не закріплено"* ]] \
+    && ok "канарка: незакріплений guard навички, який запускає maintain.py, — спіймано" \
+    || bad "канарка: guard-и maintain.py закріплені" "код 1 + skill_guard.py" "rc=$ccc_rc ${ccc_out:0:120}"
   $CCC "$REPO" --seed "$CCC_T/nema.md" >/dev/null 2>&1; ccc_rc=$?
   [[ "$ccc_rc" == "2" ]] \
     && ok "канарка: без насіннєвого корпусу — «не ганялось» (код 2), а не «чисто»" \

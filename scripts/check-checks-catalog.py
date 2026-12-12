@@ -54,6 +54,9 @@ INTERP = {"python3", "bash"}
 SHELL_META = re.compile(r"[;&|`<>]|\$\(")
 EXEC_REF = re.compile(r"(?:python3|bash|sh|source|\.)\s+[\"']?(?:\$\{?\w+\}?/)?([\w./-]+\.(?:py|sh))\b")
 IMPORT = re.compile(r"^\s*(?:from|import)\s+(\w+)", re.M)
+# Шлях, складений через pathlib: `… / "scripts" / "skill_guard.py"` — виклик файлів у чужих теках
+# (рев'ю Codex до PR #204: `maintain.py` з коміту D сам знаходить і запускає guard-и навичок).
+PATH_JOIN = re.compile(r"((?:/\s*[\"'][\w.-]+[\"']\s*)*/\s*[\"']([\w.-]+\.(?:py|sh))[\"'])")
 SEED_ROW = re.compile(r"^\|\s*(\d+)\s*\|\s*(\d{2})-(\d{2})")
 
 
@@ -97,12 +100,14 @@ def covered(path: str, pinned: list[str]) -> bool:
                or ("*" in p and fnmatch.fnmatchcase(path, p)) for p in pinned)
 
 
-def helpers(path: str, text: str, exists_at_d) -> set[str]:
+def helpers(path: str, text: str, exists_at_d, d_files=()) -> set[str]:
     """Файли тієї ж теки, що й `path`, які запускає чи імпортує версія скрипта з коміту D.
 
     Лише в контексті виконання: після `python3|bash|sh|source|.` (з можливим `$VAR/`) чи як
     `import`/`from … import` сусіднього модуля. Згадка в тексті повідомлення чи docstring — не
-    допоміжний файл. Межа [C]: шлях, зібраний у змінній, евристика не бачить.
+    допоміжний файл. Будь-якої теки — шлях, складений через pathlib (`… / "scripts" / "skill_guard.py"`):
+    кожен файл коміту D, чий шлях закінчується цими частинами. Межа [C]: шлях, зібраний у змінній
+    чи рядковою склейкою, евристика не бачить.
     """
     folder = path.rsplit("/", 1)[0] + "/" if "/" in path else ""
     refs = set(EXEC_REF.findall(text))
@@ -113,6 +118,9 @@ def helpers(path: str, text: str, exists_at_d) -> set[str]:
         for cand in (ref, folder + ref):
             if cand != path and cand.startswith(folder) and exists_at_d(cand):
                 out.add(cand)
+    for join, _ in PATH_JOIN.findall(text):
+        tail = "/" + "/".join(re.findall(r"[\"']([\w.-]+)[\"']", join))
+        out |= {f for f in d_files if f != path and f.endswith(tail)}
     return out
 
 
@@ -132,7 +140,7 @@ def run_errors(cid: str, path: str, run) -> list[str]:
 
 
 def errors(entries: list[dict], kinds: set[str], sevs: set[str], applies: set[str], costs: set[str],
-           seeds: dict[int, dt.date], exists_at_d, read_at_d=lambda p: "") -> list[str]:
+           seeds: dict[int, dt.date], exists_at_d, read_at_d=lambda p: "", d_files=()) -> list[str]:
     errs: list[str] = []
     seen: set[str] = set()
     for n, e in enumerate(entries, 1):
@@ -178,7 +186,7 @@ def errors(entries: list[dict], kinds: set[str], sevs: set[str], applies: set[st
                             errs.append(f"{cid}: закріплений «{x}» не існував у коміті D")
                     if not covered(path, pinned):
                         errs.append(f"{cid}: `path` не серед `pinned` — запуститься поточна версія")
-                    for h in sorted(helpers(path, read_at_d(path), exists_at_d)):
+                    for h in sorted(helpers(path, read_at_d(path), exists_at_d, d_files)):
                         if not covered(h, pinned):
                             errs.append(f"{cid}: допоміжний файл {h} не закріплено — запуститься його поточна версія")
         catches = e.get("catches")
@@ -265,7 +273,7 @@ def main(argv: list[str]) -> int:
     errs = errors(entries, kinds, sevs, applies, costs, seeds,
                   lambda p: (any(fnmatch.fnmatchcase(f, p) for f in d_files) if "*" in p
                              else git(root, "cat-file", "-e", f"{d_commit}:{p}").returncode == 0),
-                  lambda p: git(root, "show", f"{d_commit}:{p}").stdout)
+                  lambda p: git(root, "show", f"{d_commit}:{p}").stdout, d_files)
     errs += [f"насіннєвий корпус: номер інциденту {n} повторюється — дата неоднозначна"
              for n in seed_dupes(seed_text)]
     for e in errs:
