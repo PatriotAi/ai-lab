@@ -3288,6 +3288,15 @@ mpbp=$(cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch pr1 --pr "x/../
 mpbr=$(cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch pr1 --pr 1 --repo "t/../x" --quote "Погоджую злиття r#1" >/dev/null 2>&1; echo $?)
 [[ $mpbp -eq 2 && $mpbr -eq 2 && ! -e "$MP/p" ]] && ok "merge-prep: --pr не число чи --repo не owner/name — вихід 2, файл поза репо не створено" \
   || bad "merge-prep: перевірка --pr/--repo" "2,2" "pr=$mpbp repo=$mpbr"
+# 4-та хвиля рев'ю Codex #207: `--pr 01` дав би згоду `#01` і зламаний JSON гейта; `--repo r` без власника —
+# згоду для `r#N`, а гейт шукав би `r/r#N`. Обидва — вихід 2, і гілку pr1 не змінено.
+mph0=$(g -C "$MP/w" rev-parse origin/pr1 2>/dev/null)
+mpz=$(cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch pr1 --pr 01 --repo T/r --quote "Погоджую злиття r#1" >/dev/null 2>&1; echo $?)
+mpo=$(cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch pr1 --pr 1 --repo r --quote "Погоджую злиття r#1" >/dev/null 2>&1; echo $?)
+g -C "$MP/w" fetch -q origin 2>/dev/null
+[[ $mpz -eq 2 && $mpo -eq 2 && "$(g -C "$MP/w" rev-parse origin/pr1 2>/dev/null)" == "$mph0" ]] \
+  && ok "merge-prep: --pr з початковим нулем і --repo без власника — вихід 2, гілку не змінено" \
+  || bad "merge-prep: --pr 01 / --repo без власника" "2,2, голова та сама" "pr=$mpz repo=$mpo"
 rm -rf "$MP" "$EMP"
 rl_out=$(python3 "$REPO/tests/run-ledger-canary.py" 2>&1); rl_rc=$?
 rl_ok=$(grep -c '^✅' <<<"$rl_out")
