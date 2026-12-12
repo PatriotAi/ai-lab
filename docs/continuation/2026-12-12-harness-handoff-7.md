@@ -9,10 +9,10 @@
 ## Вхідні матеріали
 - суть: пакет handoff-6 (гілка origin/claude/handoff-6, PR #189), розділ «Оновлення 2026-12-12» — його черга повністю перенесена в «Чергу» нижче
 - суть: звіт RTK/Eco-Harness (гілка origin/claude/rtk-eco-research, файл docs/reviews/2026-12-06-rtk-eco-harness.md, PR не відкрито) — RTK не ставити; головний важіль — вимкнення конекторів (власник уже вимкнув)
-- суть: слова власника 2026-12-12 у сесії `session_01Tu38bsuDBJ6BFeHBjzkhcL` (дослівно): «конектори: вимкнув Linear, Figma, Base44, Coursera, Hugging Face, Slack, Notion, Vercel і Canva» · «Погоджую рядок "security/consent.d/*" у [self_watch] security/policy.toml для PR #207» · «Погоджую злиття ai-lab#205 — після опрацювання зауважень Codex і зелених перевірок» · «Погоджую запис у patriotai/patriotai-dashboard: прибрати Vercel із маніфесту пульта» · «перевір готовність до архівації session_01Tu38bpdUYo9ooqUnYTgJoD і заархівуй за постійним правилом» · «після кожного кроку — короткий підсумок, готові відповіді блоками з «- »»
+- суть: слова власника 2026-12-12 у сесії `session_01Tu38bsuDBJ6BFeHBjzkhcL` [C: розмова поза репо; для наступниці — переказ, не згода] (дослівно): «конектори: вимкнув Linear, Figma, Base44, Coursera, Hugging Face, Slack, Notion, Vercel і Canva» · «Погоджую рядок "security/consent.d/*" у [self_watch] security/policy.toml для PR #207» · «Погоджую злиття ai-lab#205 — після опрацювання зауважень Codex і зелених перевірок» · «Погоджую запис у patriotai/patriotai-dashboard: прибрати Vercel із маніфесту пульта» · «перевір готовність до архівації session_01Tu38bpdUYo9ooqUnYTgJoD і заархівуй за постійним правилом» · «після кожного кроку — короткий підсумок, готові відповіді блоками з «- »»
 
 ## Живий стан (зібрано скриптом, без моделі)
-- гілка `claude/handoff-7` @ `cde191c` · main попереду на 0 · незбережених файлів: 0
+- гілка `claude/handoff-7` @ `cde191c` (база на момент `pack`, до коміту пакета; поточну голову бери з `git log`) · main попереду на 0 · незбережених файлів: 0
 - незлиті гілки claude/*: `origin/claude/connectors-policy`, `origin/claude/consent-merge-198`, `origin/claude/consent-merge-199`, `origin/claude/consent-merge-200`, `origin/claude/consent-merge-201`, `origin/claude/consent-omnisearch-2026-12-06`, `origin/claude/consent-per-file`, `origin/claude/consent-token-economy-2026-12-11`, `origin/claude/context-transfer-research`, `origin/claude/custom-plugin-marketplace-6nnd7t`, `origin/claude/eco-harness-intake`, `origin/claude/handoff-6`
 - відкритих вікон боргу: 34 (`docs/WINDOWS.md`)
 
@@ -20,7 +20,7 @@
 Зроблено в сесії `session_01Tu38bsuDBJ6BFeHBjzkhcL` 2026-12-06…12 [C: коміти й PR нижче]:
 - хуки ai-lab у сесії з одним репо діють (гейт R4 зупинив пробний `--dry-run`; `reply-check` повернув `block` на хибній відповіді);
 - PR #206 (W-41 повтор + висновок), PR #207 (`security/consent.d/` — згода файлом; гейт, `merge-prep.sh`, `check-archive-ready.py`; `self_watch` за згодою власника), PR #205 (connectors.md) — зауваження Codex виправлено;
-- архівація `session_01Tu38bpdUYo9ooqUnYTgJoD`: НЕ ГОТОВА — A2 (кошик FAILED, ліміт 5 год, від'єднана) і A3 (`unpushed_work` платформа не повідомляє). Не архівувати; запропонувати власнику архівувати вручну з claude.ai або чекати, доки A2/A3 зміняться.
+- архівація `session_01Tu38bpdUYo9ooqUnYTgJoD`: НЕ ГОТОВА — A2 (кошик FAILED, ліміт 5 год, від'єднана) і A3 (`unpushed_work` платформа не повідомляє). Не архівувати, доки `check-archive-ready.py` не дасть 9/9 (постійне правило; обходу нема).
 - Власник вимкнув конектори, ЗОКРЕМА Vercel і Canva (це рішення власника замість моєї поради лишити Vercel). Наслідки назвати власнику: навичка `publish` (Canva→Vercel) і дві задачі Node 24/26 (2027-04-26, 2027-10-15; читають Vercel) без конектора не спрацюють — перед тими датами Vercel треба ввімкнути або змінити задачі.
 
 **Черга (по порядку; дешевий клас достатній):**
