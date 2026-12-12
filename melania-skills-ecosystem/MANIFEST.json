@@ -171,10 +171,10 @@
    ]
   },
   "n8n-orchestrator": {
-   "version": "2.10.3",
+   "version": "2.11.0",
    "eval_cases": 4,
    "sha256_16": {
-    "SKILL.md": "252895a41a3b2f4e",
+    "SKILL.md": "27f990da68a9fb47",
     "evals/evals.json": "47b92f907915d091"
    },
    "files": [
@@ -440,5 +440,5 @@
    ]
   }
  },
- "built_fingerprint": "aa6d6bda5e1329b7"
+ "built_fingerprint": "cfba63ded8ce4e3d"
 }

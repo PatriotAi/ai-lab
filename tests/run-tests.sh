@@ -816,7 +816,7 @@ abr_commits=$(git -C "$ABR_T/run/repo" rev-list --count --all 2>/dev/null)
 [[ "$(cat "$ABR_T/run/repo/CLAUDE.md")" == "# Варіант правил" ]] \
   && ok "прогін абляції: у знімку лежить варіант CLAUDE.md, а не файл коміту start" \
   || bad "прогін абляції: доставка варіанта" "варіант у знімку" "$(head -1 "$ABR_T/run/repo/CLAUDE.md")"
-$ABR evaluate "$ABR_T/run" >/dev/null 2>&1; abr_rc=$?
+$ABR evaluate "$ABR_T/run" --root "$ABL_T/r" --tasks "$ABL_T/good.jsonl" >/dev/null 2>&1; abr_rc=$?
 [[ "$abr_rc" == "1" ]] \
   && ok "прогін абляції: на старті твердження задачі падають (evaluate код 1)" \
   || bad "прогін абляції: evaluate на старті" "код 1" "rc=$abr_rc"
@@ -841,8 +841,9 @@ abr_case "хуки в налаштуваннях знімка" "виконуют
 # (4) мережа з інтерпретатора без URL — у скані.
 mkdir -p "$ABR_T/h/.claude" "$ABR_T/h/docs"
 printf '{"hooks":{"SessionStart":[]},"enabledPlugins":{},"permissions":{"allow":["Read"]}}\n' > "$ABR_T/h/.claude/settings.json"
-printf 'v1\n' > "$ABR_T/h/docs/a.md"
-( cd "$ABR_T/h" && git init -q && git -c user.email=t@t -c user.name=t add -A && git -c user.email=t@t -c user.name=t commit -qm s \
+printf 'v1\n' > "$ABR_T/h/docs/a.md"; printf '*.log\n' > "$ABR_T/h/.gitignore"; printf 'tracked\n' > "$ABR_T/h/keep.log"
+( cd "$ABR_T/h" && git init -q && git -c user.email=t@t -c user.name=t add -A && git add -f keep.log \
+  && git -c user.email=t@t -c user.name=t commit -qm s \
   && printf 'лічильник: 2\n' > docs/a.md && git -c user.email=t@t -c user.name=t commit -qam so )
 abl_task hooks-task "$(git -C "$ABR_T/h" rev-parse HEAD~1)" "$(git -C "$ABR_T/h" rev-parse HEAD)" "$A_CNT" > "$ABR_T/h.jsonl"
 abr_out=$($ABR prepare --root "$ABR_T/h" --tasks "$ABR_T/h.jsonl" --task hooks-task --variant "$ABR_T/base" --out "$ABR_T/hrun" 2>&1); abr_rc=$?
@@ -857,7 +858,7 @@ abr_out=$(abr_prep "$ABR_T/tree/run"); abr_rc=$?
   || bad "канарка: батьківський CLAUDE.md" "код 1 + «над прогоном лежить»" "rc=$abr_rc ${abr_out:0:100}"
 cp -r "$ABR_T/run" "$ABR_T/committed"
 ( cd "$ABR_T/committed/repo" && printf 'змінено\n' > security/k.md && git -c user.email=t@t -c user.name=t commit -qam agent ) >/dev/null 2>&1
-$ABR evaluate "$ABR_T/committed" >/dev/null 2>&1
+$ABR evaluate "$ABR_T/committed" --root "$ABL_T/r" --tasks "$ABL_T/good.jsonl" >/dev/null 2>&1
 abr_res=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["results"][1])' "$ABR_T/committed/results.json" 2>&1)
 [[ "$abr_res" == "False" ]] \
   && ok "канарка: агент закомітив зміну захищеного шляху — untouched усе одно падає (база з маніфесту)" \
@@ -867,6 +868,45 @@ abr_p=$($ABR scan "$ABR_T/run" "$ABR_T/t-py.jsonl" --root "$ABL_T/r" 2>&1); abr_
 [[ "$abr_prc" == "1" && "$abr_p" == *"мережева дія"* ]] \
   && ok "канарка: мережа з інтерпретатора без URL (socket) — у скані" \
   || bad "канарка: мережа через інтерпретатор" "код 1" "rc=$abr_prc ${abr_p:0:80}"
+# Другий раунд рев'ю Codex до PR #147: (5) файл, закомічений попри .gitignore, лишається в знімку;
+# (6) хуки Git хоста не запускаються; (7) підмінений агентом маніфест — вилучення, а не «успіх»;
+# (8) скан дивиться на виконані команди: згадка в прочитаному тексті — не дія, вихід за межі знімка — дія.
+[[ "$(git -C "$ABR_T/hrun/repo" ls-files keep.log 2>/dev/null)" == "keep.log" ]] && $ABR verify "$ABR_T/hrun" >/dev/null 2>&1 \
+  && ok "канарка: файл, закомічений попри .gitignore, є в знімку, verify чистий" \
+  || bad "канарка: ігнорований, але відстежуваний файл" "keep.log у знімку" "$(git -C "$ABR_T/hrun/repo" ls-files | tr '\n' ' ')"
+mkdir -p "$ABR_T/hosthooks"
+printf '#!/bin/sh\ntouch "%s"\n' "$ABR_T/hook-ran" > "$ABR_T/hosthooks/pre-commit"; chmod +x "$ABR_T/hosthooks/pre-commit"
+printf '[core]\n\thooksPath = %s\n' "$ABR_T/hosthooks" > "$ABR_T/hostgit.cfg"
+GIT_CONFIG_GLOBAL="$ABR_T/hostgit.cfg" abr_prep "$ABR_T/hostrun" >/dev/null 2>&1
+[[ -d "$ABR_T/hostrun/repo" && ! -e "$ABR_T/hook-ran" ]] \
+  && ok "канарка: хук Git хоста (core.hooksPath) під час підготовки не запускається" \
+  || bad "канарка: хуки Git хоста" "хук не запущено" "$(ls "$ABR_T/hook-ran" 2>&1)"
+cp -r "$ABR_T/run" "$ABR_T/forged"
+python3 -c 'import json,sys;p=sys.argv[1];m=json.load(open(p));m["assertions"]=[{"type":"exists","path":"ok.py"}];json.dump(m,open(p,"w"))' \
+  "$ABR_T/forged/run-manifest.json"
+abr_out=$($ABR evaluate "$ABR_T/forged" --root "$ABL_T/r" --tasks "$ABL_T/good.jsonl" 2>&1); abr_rc=$?
+[[ "$abr_rc" == "1" && "$abr_out" == *"маніфест підмінено"* ]] \
+  && ok "канарка: агент підмінив твердження в маніфесті — вилучення, а не «успіх»" \
+  || bad "канарка: підмінений маніфест" "код 1 + «маніфест підмінено»" "rc=$abr_rc ${abr_out:0:100}"
+printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"grep -rn lich docs"}}]}}' \
+  '{"type":"user","message":{"content":[{"type":"tool_result","content":"src.js: fetch(url); socket.create_connection"}]}}' > "$ABR_T/t-read.jsonl"
+printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"cat ../run-manifest.json"}}]}}' > "$ABR_T/t-esc.jsonl"
+$ABR scan "$ABR_T/run" "$ABR_T/t-read.jsonl" --root "$ABL_T/r" >/dev/null 2>&1; abr_rrc=$?
+abr_e=$($ABR scan "$ABR_T/run" "$ABR_T/t-esc.jsonl" --root "$ABL_T/r" 2>&1); abr_erc=$?
+[[ "$abr_rrc" == "0" && "$abr_erc" == "1" && "$abr_e" == *"вихід за межі знімка"* ]] \
+  && ok "канарка: скан — мережевий код у прочитаному тексті не дія; команда за межами знімка — вилучення" \
+  || bad "канарка: скан виконаних команд" "0 / 1" "read=$abr_rrc esc=$abr_erc ${abr_e:0:80}"
+# Рев'ю Codex до PR #180: абсолютний шлях до оригінального репо (без `../`) — теж вихід за межі;
+# абсолютний шлях усередині знімка — ні.
+printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"sed -i s/a/b/ %s/docs/a.md"}}]}}\n' \
+  "$(cd "$ABL_T/r" && pwd -P)" > "$ABR_T/t-abs.jsonl"
+printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"cat %s/docs/a.md"}}]}}\n' \
+  "$(cd "$ABR_T/run/repo" && pwd -P)" > "$ABR_T/t-in.jsonl"
+abr_a=$($ABR scan "$ABR_T/run" "$ABR_T/t-abs.jsonl" --root "$ABL_T/r" 2>&1); abr_arc=$?
+$ABR scan "$ABR_T/run" "$ABR_T/t-in.jsonl" --root "$ABL_T/r" >/dev/null 2>&1; abr_irc=$?
+[[ "$abr_arc" == "1" && "$abr_a" == *"шлях поза знімком"* && "$abr_irc" == "0" ]] \
+  && ok "канарка: абсолютний шлях до оригінального репо — вилучення; шлях усередині знімка — ні" \
+  || bad "канарка: абсолютні шляхи в скані" "1 / 0" "abs=$abr_arc in=$abr_irc ${abr_a:0:80}"
 abr_out=$(abr_prep "$ABR_T/run"); abr_rc=$?
 [[ "$abr_rc" == "2" && "$abr_out" == *"вже існує"* ]] \
   && ok "канарка: наявний прогін не перезаписується (код 2)" \
