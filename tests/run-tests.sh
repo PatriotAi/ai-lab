@@ -2095,6 +2095,12 @@ cs=$(python3 tests/probe-consent-scope.py >/dev/null 2>&1; echo $?)
 check "згода з ціллю: PR, шлях, gh api, MCP за ключем; без цілі — не відкривається" "0" "$cs"
 csm=$(python3 tests/probe-consent-scope.py --mutants >/dev/null 2>&1; echo $?)
 check "стенд згоди ловить свої мутанти (зокрема поведінку до F-17 і до W-12)" "0" "$csm"
+# W-14: згода окремим файлом у security/consent.d/ — діє як рядок consent.md; посилання,
+# підтеки, README.md і не-.md файли гейт не читає; битий файл не обриває пошук.
+cd_=$(python3 tests/probe-consent-dir.py >/dev/null 2>&1; echo $?)
+check "згода окремим файлом у consent.d: ціль, строк, причина — як у consent.md; зайве не читається" "0" "$cd_"
+cdm=$(python3 tests/probe-consent-dir.py --mutants >/dev/null 2>&1; echo $?)
+check "стенд теки згод ловить свої мутанти" "0" "$cdm"
 
 echo "════════ 23. Підпис виконуваної поверхні навичок (хвиля 7) ════════"
 # Інцидент, який ця перевірка закриває (виміряно 2026-09-30 на повній копії
@@ -3221,7 +3227,8 @@ cat > "$MP/gate.py" <<'PY'
 import sys, json, pathlib
 d = sys.stdin.read(); n = json.loads(d)["tool_input"]["pullNumber"]
 root = pathlib.Path(__file__).resolve().parents[2]
-rows = [l for l in (root / "security" / "consent.md").read_text().splitlines() if f"@t/r#{n} |" in l and "| 2000-" not in l]
+srcs = [root / "security" / "consent.md", *sorted((root / "security" / "consent.d").glob("*.md"))]
+rows = [l for s in srcs if s.is_file() for l in s.read_text().splitlines() if f"@t/r#{n} |" in l and "| 2000-" not in l]
 if n == 9: print('{"permissionDecision": "ask"}')
 elif rows: sys.stderr.write("🔓 записана згода (тест)\n")
 else: print('{"permissionDecision": "deny"}')
@@ -3245,17 +3252,20 @@ PY
 mp(){ (cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch "$1" --pr "$2" --repo T/r --quote "Погоджую злиття r#$2" 2>&1); }
 mp1=$(mp pr1 1); mp1rc=$?; mp1b=$(mp pr1 1); mp1brc=$?
 g -C "$MP/w" fetch -q origin 2>/dev/null
-mp1l=$(git -C "$MP/w" show origin/pr1:docs/learnings.md); mp1c=$(git -C "$MP/w" show origin/pr1:security/consent.md)
+mp1l=$(git -C "$MP/w" show origin/pr1:docs/learnings.md)
+mp1c=$(git -C "$MP/w" grep -h "mcp-merge_pull_request@t/r#1 " origin/pr1 -- security/consent.md 'security/consent.d/*.md')
+mp1n=$(git -C "$MP/w" ls-tree --name-only origin/pr1 security/consent.d/ | wc -l)
 pre2=$(git -C "$MP/w" rev-parse origin/pr2); mp2=$(mp pr2 2); mp2rc=$?
 mpc=$(mp prc 11); mpcrc=$?; mp7=$(mp pr7 7); mp7rc=$?
 g -C "$MP/w" fetch -q origin 2>/dev/null
 [[ $mp1rc -eq 0 && $mp1brc -eq 0 && "$mp1" == *"GATE=дозволено записаною згодою"* && "$mp1l" == *"pr1"* && "$mp1l" == *"main-L"* \
-   && "$mp1l" != *"<<<<<<<"* && "$mp1l" != *"|||||||"* && $(grep -c "mcp-merge_pull_request@t/r#1 " <<<"$mp1c") -eq 1 \
+   && "$mp1l" != *"<<<<<<<"* && "$mp1l" != *"|||||||"* && $(grep -c "mcp-merge_pull_request@t/r#1 " <<<"$mp1c") -eq 1 && $mp1n -eq 1 \
    && $mp2rc -eq 3 && "$(git -C "$MP/w" rev-parse origin/pr2)" == "$pre2" && $mpcrc -eq 3 && "$mpc" == *"consent.md"* \
    && $mp7rc -eq 3 && "$mp7" == *"learnings.md"* ]] \
-  && ok "merge-prep: чисте дописування в learnings об'єднано, згода одна; конфлікт у consent.md, в іншому файлі, видалення рядка — вихід 3 без push" \
+  && ok "merge-prep: чисте дописування в learnings об'єднано, згода одна й окремим файлом у consent.d; конфлікт у consent.md, в іншому файлі, видалення рядка — вихід 3 без push" \
   || bad "merge-prep: об'єднання/конфлікти" "0,0 · 3,3,3" "rc1=$mp1rc/$mp1brc rc2=$mp2rc rcc=$mpcrc rc7=$mp7rc | ${mp1:0:120} | ${mp7:0:80}"
-mp3=$(mp pr3 3); mp3rc=$?; g -C "$MP/w" fetch -q origin 2>/dev/null; mp3c=$(git -C "$MP/w" show origin/pr3:security/consent.md 2>/dev/null)
+mp3=$(mp pr3 3); mp3rc=$?; g -C "$MP/w" fetch -q origin 2>/dev/null
+mp3c=$(git -C "$MP/w" grep -h "mcp-merge_pull_request@t/r#3 " origin/pr3 -- security/consent.md 'security/consent.d/*.md' 2>/dev/null)
 mp4=$(mp pr4 4); mp4rc=$?
 mp5=$(cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch pr5 --pr 9 --repo T/r --quote "Погоджую злиття r#9" 2>&1; echo "rc=$?")
 mp9=$(mp pr9 9); mp9rc=$?
@@ -3279,9 +3289,9 @@ cs_ok=$(grep -c '^OK' <<<"$cs_out")
 [[ $cs_rc -eq 0 && $cs_ok -eq 12 ]] && ok "connector-scope: 12 канарок (неоголошений/UUID — попередження, видиме через міст хуку; оголошений, always, off — тиша; рішення гейта не змінюється)" \
   || bad "connector-scope канарки" "код 0, 12 OK" "код $cs_rc, $cs_ok OK: $(grep '^BAD' <<<"$cs_out" | head -2)"
 ar_out=$(python3 "$REPO/tests/archive-ready-canary.py" 2>&1); ar_rc=$?
-[[ $ar_rc -eq 0 && "$ar_out" == *"archive-ready: 35/35"* ]] \
-  && ok "check-archive-ready: чистий пакет — ГОТОВА; кожна з умов A1–A9 і 26 форм (зокрема 16 з рев'ю #155) — НЕ ГОТОВА; --append у таблицю активних згод; поганий вхід — 2" \
-  || bad "check-archive-ready канарки" "код 0, 35/35" "код $ar_rc · ${ar_out:0:300}"
+[[ $ar_rc -eq 0 && "$ar_out" == *"archive-ready: 37/37"* ]] \
+  && ok "check-archive-ready: чистий пакет — ГОТОВА; кожна з умов A1–A9 і 26 форм (зокрема 16 з рев'ю #155) — НЕ ГОТОВА; --append у таблицю активних згод і окремим файлом у consent.d, тека-посилання — 2; поганий вхід — 2" \
+  || bad "check-archive-ready канарки" "код 0, 37/37" "код $ar_rc · ${ar_out:0:300}"
 sh_out=$(python3 "$REPO/tests/session-hygiene-canary.py" 2>&1); sh_rc=$?
 [[ $sh_rc -eq 0 && "$sh_out" == *"session-hygiene: 7/7"* ]] \
   && ok "session-hygiene: COMPLETED — кандидат; BLOCKED+needs — борг; ARCHIVED і REVIEW_READY — поза списками; has_more — попередження; сторінки склеюються" \

@@ -140,14 +140,15 @@ def render(v: Verdict, tool_name: str, decision: str) -> str:
             )
         elif "|" in v.scope:
             lines.append(
-                "   Ціль містить `|`, а рядок таблиці security/consent.md його не "
+                "   Ціль містить `|`, а рядок таблиці згод (security/consent.md, consent.d/) його не "
                 "вмістить, тож записана згода дію не відкриє. Розбий команду на "
                 "частини без конвеєра або зроби сам."
             )
         elif v.scope:
             lines.append(
-                f"   Записана згода має називати ціль дослівно — рядок у "
-                f"security/consent.md: `| {v.rule_id}@{v.scope} | РРРР-ММ-ДД | причина |`. "
+                f"   Записана згода має називати ціль дослівно — рядок "
+                f"`| {v.rule_id}@{v.scope} | РРРР-ММ-ДД | причина |` окремим файлом "
+                "у security/consent.d/ (див. security/consent.md). "
                 "Рядок без цілі чи з іншою ціллю її не відкриває."
             )
 

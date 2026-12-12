@@ -179,6 +179,7 @@ def consented(root: Path, name: str) -> bool:
     finally:
         sys.path.pop(0)
     pretooluse.CONSENT = root / "security" / "consent.md"
+    pretooluse.CONSENT_DIR = root / "security" / "consent.d"
     return pretooluse.active_consent(RULE_ID, name) is not None
 
 

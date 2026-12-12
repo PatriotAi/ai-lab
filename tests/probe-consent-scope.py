@@ -231,7 +231,7 @@ MUTANTS: list[tuple[str, str, str, str]] = [
 def build_sandbox(tmp: Path) -> Path:
     sandbox = tmp / "repo"
     shutil.copytree(ROOT / "security", sandbox / "security",
-                    ignore=shutil.ignore_patterns("audit", "tests", "consent.md"))
+                    ignore=shutil.ignore_patterns("audit", "tests", "consent.md", "consent.d"))
     return sandbox
 
 
