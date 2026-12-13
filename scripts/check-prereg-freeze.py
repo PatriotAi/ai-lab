@@ -284,15 +284,34 @@ def data_findings(root: Path, rel: str, freeze: str | None) -> list[str]:
             if f.name in DATA and f.is_file() and p not in paths:
                 out.append(f"{rel}: дані {p} є в робочій теці (не закомічено), а пре-реєстрацію "
                            f"не заморожено")
+    # Межа — не сам коміт за SHA, а коміт, що ВПЕРШЕ записав рядок `**SHA:** <hex>` в історію:
+    # інакше SHA можна вписати заднім числом у тому ж коміті, що додає дані, вказавши на ранішу
+    # чернетку (незалежне рев'ю #209). Дані мусять мати цей коміт строго серед предків.
+    record = recorded_freeze(root, rel) if freeze else None
     for path in paths:
-        first = run_git(root, "log", "-m", "--no-renames", "--reverse", "--diff-filter=A", "--format=%H", "--", path)
-        commit = (first.stdout.split() or [""])[0]
-        if not freeze:
-            out.append(f"{rel}: дані {path} додано ({commit[:7]}), а пре-реєстрацію не заморожено")
-        elif commit == full or run_git(root, "merge-base", "--is-ancestor", full, commit).returncode:
-            out.append(f"{rel}: дані {path} уперше додано в {commit[:7]}, а коміт заморозки "
-                       f"{freeze} не серед його предків")
+        # КОЖЕН коміт, що додав файл, а не лише перший за датою: гілка від стану до заморозки може
+        # додати ті самі дані пізніше й злитися (незалежне рев'ю #209).
+        added = run_git(root, "log", "-m", "--no-renames", "--reverse", "--diff-filter=A", "--format=%H", "--", path)
+        for commit in dict.fromkeys(added.stdout.split()):
+            if not freeze:
+                out.append(f"{rel}: дані {path} додано ({commit[:7]}), а пре-реєстрацію не заморожено")
+                break
+            if (record is None or commit == record
+                    or run_git(root, "merge-base", "--is-ancestor", record, commit).returncode):
+                where = (f"запис заморозки {record[:7]}" if record
+                         else "закомічений запис заморозки")
+                out.append(f"{rel}: дані {path} додано в {commit[:7]}, а коміт заморозки "
+                           f"{freeze} ({where}) не серед його предків")
     return out
+
+
+def recorded_freeze(root: Path, rel: str) -> str | None:
+    """Коміт, що вперше записав у файл рядок `**SHA:** <hex>`; None — заморозка лише в робочій теці."""
+    log = run_git(root, "log", "--reverse", "--format=%H", "--", rel)
+    for sha in log.stdout.split():
+        if SHA.search(frozen_text(root, sha, rel) or ""):
+            return sha
+    return None
 
 
 def resolve(root: Path, sha: str) -> str:

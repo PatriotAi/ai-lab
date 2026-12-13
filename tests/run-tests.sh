@@ -838,6 +838,35 @@ prf_out=$($PRF "$PRM2_T" 2>&1); prf_rc=$?
   && ok "канарка: дані, уперше додані в коміті злиття до заморозки, — спіймано" \
   || bad "канарка: дані в коміті злиття" "код 1 + results.json" "rc=$prf_rc ${prf_out:0:120}"
 
+# Заморозка заднім числом: той самий коміт додає дані й уписує SHA ранішої чернетки (незалежне рев'ю #209).
+PRB_T="$TMPROOT/prereg-backdate"; mkdir -p "$PRB_T/experiments/x"; prb_f="$PRB_T/experiments/x/preregistration.md"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$prb_f"
+( cd "$PRB_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft )
+prb_sha=$(git -C "$PRB_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $prb_sha/" "$prb_f"; echo '{}' > "$PRB_T/experiments/x/corpus.jsonl"
+( cd "$PRB_T" && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm data-and-backdated-sha )
+prf_out=$($PRF "$PRB_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"corpus.jsonl"* && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: SHA заморозки, уписаний заднім числом у коміт із даними, — спіймано" \
+  || bad "канарка: заморозка заднім числом" "код 1 + corpus.jsonl" "rc=$prf_rc ${prf_out:0:120}"
+# Гілка від стану до заморозки додає ті самі дані пізніше й зливається: перевіряється КОЖЕН коміт-додавання.
+PRS_T="$TMPROOT/prereg-side-data"; mkdir -p "$PRS_T/experiments/x"; prs_f="$PRS_T/experiments/x/preregistration.md"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$prs_f"
+( cd "$PRS_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft && git branch side \
+  && "${GIT_T[@]}" commit -q --allow-empty -m freeze )
+prs_sha=$(git -C "$PRS_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $prs_sha/" "$prs_f"
+( cd "$PRS_T" && "${GIT_T[@]}" commit -qam record-freeze && echo '{"a":1}' > experiments/x/corpus.jsonl && "${GIT_T[@]}" add -A \
+  && GIT_AUTHOR_DATE=2026-01-01T00:00:00 GIT_COMMITTER_DATE=2026-01-01T00:00:00 "${GIT_T[@]}" commit -qm data-ok \
+  && git checkout -q side && echo '{"b":2}' > experiments/x/corpus.jsonl && "${GIT_T[@]}" add -A \
+  && GIT_AUTHOR_DATE=2026-02-01T00:00:00 GIT_COMMITTER_DATE=2026-02-01T00:00:00 "${GIT_T[@]}" commit -qm data-early-branch \
+  && git checkout -q - && { "${GIT_T[@]}" merge -q side -m m >/dev/null 2>&1; git checkout -q --theirs experiments/x/corpus.jsonl; \
+     "${GIT_T[@]}" add -A; "${GIT_T[@]}" commit -qm merge >/dev/null 2>&1; true; } )
+prf_out=$($PRF "$PRS_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"corpus.jsonl"* && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: ті самі дані з гілки від стану до заморозки, злиті пізніше, — спіймано" \
+  || bad "канарка: кожен коміт-додавання даних" "код 1 + corpus.jsonl" "rc=$prf_rc ${prf_out:0:120}"
+
 # ── Корпус інцидентів відповідає кодовій книзі (Фаза 13, Ф0.5) ──
 # Поля й коди скрипт бере з таблиць кодової книги в пре-реєстрації, тож перевіряємо і
 # корпус-фікстури, і те, що джерело справді одне: код, дописаний у кодову книгу, приймається.
