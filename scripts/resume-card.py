@@ -127,14 +127,17 @@ def docs_lines(repo: Path) -> list[str]:
     return out
 
 
-def pack_key(repo: Path, p: Path) -> tuple[str, int, float]:
-    """Найсвіжіший пакет: дата з імені, потім час останнього коміту файлу, потім mtime.
+def pack_key(repo: Path, p: Path) -> tuple[str, str, int, float]:
+    """Найсвіжіший пакет: дата з імені, час `ГГхх` з імені, потім час останнього коміту файлу, потім mtime.
 
-    Кілька пакетів за день — нормальний випадок (`<дата>-<тема>.md`), тож одна абетка
-    обрала б не останній, а найбільший суфікс."""
-    m = re.match(r"(\d{4}-\d{2}-\d{2})", p.name)
+    Кілька пакетів за день — нормальний випадок (`<дата>-<ГГхх>-<тема>.md`), тож одна абетка
+    обрала б не останній, а найбільший суфікс. Час з імені — до коміту: два пакети в одному коміті
+    з однаковим mtime інакше розрізняв би лише порядок файлів у теці (рев'ю Codex #214).
+    Старе ім'я без часу (`<дата>-<тема>`) дає "" — у межах дня поступається новому формату."""
+    m = re.match(r"(\d{4}-\d{2}-\d{2})(?:-(\d{4})(?=-|\.md$))?", p.name)
     committed = git(repo, "log", "-1", "--format=%ct", "--", str(p.relative_to(repo)))
-    return (m.group(1) if m else "", int(committed) if committed.isdigit() else 0, p.stat().st_mtime)
+    return (m.group(1) if m else "", (m.group(2) or "") if m else "",
+            int(committed) if committed.isdigit() else 0, p.stat().st_mtime)
 
 
 def scan_untrusted(text: str) -> str:
