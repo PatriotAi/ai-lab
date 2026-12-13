@@ -404,6 +404,9 @@ def stage5_errors(text: str, name: str = "", repo: Path | None = None) -> list[s
     decisions = registry_ids(repo, "docs/owner-decisions.md", DECISION_ID)
     for i in bodies.get(WAITING_HEAD, []):
         ids = DECISION_ID.findall(i)
+        # Без `[ ]`/`[x]` картка старту не покаже відкритий пункт — він зник би (рев'ю Codex #214).
+        if not re.match(r"- \[[ xX]\]\s", i):
+            errs.append(f"«Чекає власника»: пункт без позначки стану (`- [ ] D-N` або `- [x] D-N`): {i[:60]}")
         if not ids:
             errs.append(f"«Чекає власника» без D-id з docs/owner-decisions.md: {i[:60]}")
         errs += [f"{d} нема в реєстрі docs/owner-decisions.md" for d in ids
