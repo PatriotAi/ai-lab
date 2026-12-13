@@ -3402,11 +3402,12 @@ rl_out=$(python3 "$REPO/tests/run-ledger-canary.py" 2>&1); rl_rc=$?
 rl_ok=$(grep -c '^✅' <<<"$rl_out")
 [[ $rl_rc -eq 0 && $rl_ok -eq 15 && "$rl_out" == *"усе гаразд"* ]] && ok "run-ledger: 15 канарок (дублі lease, «готово» без pass/доказу, бюджет провалів, прострочений lease)" \
   || bad "run-ledger канарки" "код 0, 15 ✅" "код $rl_rc, $rl_ok ✅"
-# Гейт R4 проти команд-обгорток (`rtk git …`): звіт RTK §6 крок 3. Мутант «лише перше слово» дає 7 провалів.
+# Гейт R4 проти команд-обгорток (`rtk git …`): звіт RTK §6 крок 3 (гілка claude/rtk-eco-research). Мутант перевіряє `--self-test`.
 rw_out=$(python3 "$REPO/tests/r4-wrapper-canary.py" 2>&1); rw_rc=$?
 rw_ok=$(grep -c '^OK' <<<"$rw_out")
-[[ $rw_rc -eq 0 && $rw_ok -eq 10 ]] && ok "r4-wrapper: 10 канарок (7 обгорнутих незворотних дій — R4; 3 чисті rtk-команди — не R4)" \
-  || bad "r4-wrapper канарки" "код 0, 10 OK" "код $rw_rc, $rw_ok OK: $(grep '^BAD' <<<"$rw_out" | head -2)"
+rw_mut=$(python3 "$REPO/tests/r4-wrapper-canary.py" --self-test 2>&1 | tail -1); rw_mrc=$?
+[[ $rw_rc -eq 0 && $rw_ok -eq 10 && "$rw_mut" == *"провалів 7 з 7 — спіймано"* ]] && ok "r4-wrapper: 10 канарок (7 обгорнутих незворотних дій — R4; 3 чисті rtk-команди — не R4); мутант «лише перше слово» — 7 з 7 спіймано" \
+  || bad "r4-wrapper канарки" "код 0, 10 OK, мутант 7 з 7" "код $rw_rc, $rw_ok OK, мутант: $rw_mut: $(grep '^BAD' <<<"$rw_out" | head -2)"
 # Дозвіл конекторів під завдання (`[mcp.scope]`, режим warn, рішення власника 2026-12-04).
 cs_out=$(python3 "$REPO/tests/connector-scope-canary.py" 2>&1); cs_rc=$?
 cs_ok=$(grep -c '^OK' <<<"$cs_out")
