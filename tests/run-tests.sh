@@ -3094,6 +3094,10 @@ python3 "$REPO/scripts/session-handoff.py" validate "$REPO/docs/continuation/202
 [[ $sh_v_skel -eq 1 && $sh_v_full -eq 0 && $sh_v_noid -eq 1 && "$sh_noid" == *"id попередньої сесії"* && $sh_v_real -eq 0 && "$sh_same" -ge 1 ]] \
   && ok "session-handoff: недописаний скелет і пакет без id старої сесії — провал; повний і реальний пакет — проходять" \
   || bad "session-handoff validate" "skel=1 full=0 noid=1 real=0" "skel=$sh_v_skel full=$sh_v_full noid=$sh_v_noid real=$sh_v_real same=$sh_same"
+# Проба гейта першим кроком (W-41, рев'ю Codex #206): скелет несе «Крок 0» з пробним викликом R4.
+grep -q '^Крок 0 (завжди.*--dry-run.*ЗУПИНЕНО' "$sh_pack" \
+  && ok "session-handoff: скелет пакета містить «Крок 0» — пробу гейта R4 (W-41)" \
+  || bad "session-handoff: «Крок 0» у скелеті" "рядок є" "нема в $(basename "$sh_pack")"
 # Формат 2 (рішення власника 2026-12-04): розділ «Вхідні матеріали» — інцидент QPTE (завантажений
 # файл і чернетки скретчпаду не дожили до нової сесії). Зламані стани: розділ прибрано; пункт без
 # місця збереження; позначку формату стерто в пакеті нової дати — validate падає.
