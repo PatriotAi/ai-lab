@@ -7,8 +7,9 @@
 
 Склад zip (тека верхнього рівня `claude-ai-harness-<дата>/`):
   0-ІНСТРУКЦІЯ.md               — покрокова інструкція перенесення (генерується)
-  1-навички-skill/*.skill       — навички melania (`maintain.py package all`) + навички лабораторії
-                                  (не симлінки в `.claude/skills/`), без крапкових шляхів і evals/
+  1-навички-skill/*.skill       — навички melania — канонічним `maintain.py package <name>` (CLAUDE.md §8);
+                                  навички лабораторії поза melania — тією ж політикою тут
+                                  (без крапкових шляхів і evals/); симлінки назовні — відмова
   2-персональні-уподобання.txt  — `--prefs FILE` (текст власника) з блоком «РОБОЧИЙ СТАНДАРТ»,
                                   заміненим на свіжий; без `--prefs` — лише свіжий блок
   3-знання-проєкту.md           — `docs/portable-harness-muse.md` (переносне ядро для іншого ШІ)
@@ -20,7 +21,8 @@
   check-prefs FILE                                         чи свіжий штамп у тексті уподобань
 
 Код виходу: 0 — свіже; 1 — розбіжність (кожна названа); 2 — помилка входу.
-Мережі, секретів і запису поза `--out` немає. Межа: доводить свіжість ПАКЕТА; що власник
+Мережі й секретів немає; пишеться лише `--out` і `melania-skills-ecosystem/dist/` (так працює
+канонічний пакувальник; тека в .gitignore). Межа: доводить свіжість ПАКЕТА; що власник
 справді вставив у claude.ai — з репо не видно (крок 4 інструкції перевіряє це в чаті).
 """
 from __future__ import annotations
@@ -29,6 +31,7 @@ import argparse
 import hashlib
 import io
 import re
+import subprocess
 import sys
 import zipfile
 from datetime import date
@@ -121,10 +124,32 @@ def skill_files(d: Path, name: str) -> dict[str, bytes]:
     return out
 
 
-def skill_bytes(d: Path, name: str) -> bytes:
+def melania_package(root: Path, d: Path, name: str) -> bytes | None:
+    """Навичка melania → канонічний пакувальник `maintain.py package` (CLAUDE.md §8); інакше None."""
+    eco = (root / "melania-skills-ecosystem").resolve()
+    tool = eco / "scripts" / "maintain.py"
+    if not tool.is_file() or d.parent != eco / "skills":
+        return None
+    r = subprocess.run([sys.executable, str(tool), "package", name], capture_output=True, text=True)
+    out = eco / "dist" / f"{name}.skill"
+    if r.returncode != 0 or not out.is_file():
+        raise PackError(f"{name}: maintain.py package не зібрав навичку (код {r.returncode}): "
+                        f"{(r.stdout + r.stderr).strip()[-200:]}")
+    return out.read_bytes()
+
+
+def skill_bytes(d: Path, name: str, root: Path | None = None) -> bytes:
+    """Melania — канонічним maintain.py; навички лабораторії (поза melania) — тією ж політикою тут.
+
+    Перевірка симлінків (skill_files) іде для всіх ДО пакування: maintain.py її не має.
+    """
+    files = skill_files(d, name)
+    canon = melania_package(root, d, name) if root is not None else None
+    if canon is not None:
+        return canon
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for arc, data in skill_files(d, name).items():
+        for arc, data in files.items():
             z.writestr(arc, data)
     return buf.getvalue()
 
@@ -193,10 +218,14 @@ def build(root: Path, out_dir: Path, prefs_path: Path | None, day: str) -> Path:
     prefs = prefs_path.read_text(encoding="utf-8") if prefs_path else None
     stamp, block, versions = section_stamp(root), paste_block(root), disk_versions(root)
     top = f"claude-ai-harness-{day}"
+    skills = skill_dirs(root)
+    od = out_dir.resolve()
+    inside = [d for d in skills if od == d or d in od.parents]
+    if inside:   # zip у теці навички потрапив би в неї саму при наступній збірці/звірці
+        raise PackError(f"--out усередині навички {inside[0].name}: оберіть теку поза .claude/skills")
+    packed = {d.name: skill_bytes(d, d.name, root) for d in skills}   # PackError — до запису zip
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{top}.zip"
-    skills = skill_dirs(root)
-    packed = {d.name: skill_bytes(d, d.name) for d in skills}   # PackError — до запису zip
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(f"{top}/0-ІНСТРУКЦІЯ.md", instruction_text(len(skills), prefs is not None))
         for name, data in packed.items():
@@ -251,7 +280,10 @@ def verify(root: Path, zpath: Path) -> list[str]:
             probs.append("нема docs/portable-harness-muse.md на диску — файл 3 нема з чим звірити")
         elif muse is not None and raw("/3-знання-проєкту.md") != disk_muse.read_bytes():   # байти: CRLF не губиться
             probs.append("файл 3 ≠ docs/portable-harness-muse.md на диску")
-        one("/0-ІНСТРУКЦІЯ.md")
+        guide = one("/0-ІНСТРУКЦІЯ.md")
+        n_sk = len(skill_dirs(root))
+        if guide is not None and guide not in (instruction_text(n_sk, True), instruction_text(n_sk, False)):
+            probs.append("файл 0 (інструкція) ≠ поточна версія скрипта — пакет застарілий або змінений")
         packed = {Path(n).stem for n in names if n.endswith(".skill")}
         dirs = {d.name: d for d in skill_dirs(root)}
         want = set(dirs)

@@ -3760,6 +3760,28 @@ out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o6" --date 2026-01-0
 [[ "$rc" == 0 && "$out" == *"свіже"* ]] && ok "claude-ai-package: вкладена docs/evals/ і файл 3 з CRLF — чиста збірка звіряється" \
   || bad "claude-ai-package: вкладені evals / CRLF файлу 3" "код 0 + «свіже»" "код $rc · ${out:0:200}"
 cp "$TMPROOT/cap/muse.lf" "$CR/docs/portable-harness-muse.md"; rm -f "$CR/.claude/skills/rlm-harness/docs/evals/case.json"
+out=$(python3 "$CAP" --root "$CR" build --out "$CR/.claude/skills/rlm-harness/pkg" --date 2026-01-07 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"усередині навички"* && ! -e "$CR/.claude/skills/rlm-harness/pkg" ]] && ok "claude-ai-package: --out усередині навички → відмова до запису" \
+  || bad "claude-ai-package: --out у навичці" "код 1, тека не створена" "код $rc · ${out:0:160}"
+python3 - "$Z" "$TMPROOT/cap/guide.zip" <<'PY'
+import sys, zipfile
+src, dst = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(src) as a, zipfile.ZipFile(dst, "w") as b:
+    for n in a.namelist():
+        b.writestr(n, b"OUTDATED GUIDE" if n.endswith("/0-ІНСТРУКЦІЯ.md") else a.read(n))
+PY
+out=$(python3 "$CAP" --root "$CR" verify "$TMPROOT/cap/guide.zip" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"файл 0"* ]] && ok "claude-ai-package: змінена інструкція (файл 0) → verify код 1" \
+  || bad "claude-ai-package: файл 0" "код 1 + «файл 0»" "код $rc · ${out:0:160}"
+# Канонічний пакувальник (CLAUDE.md §8): навичка melania має пакуватись maintain.py — доказ у його dist/.
+ME="$CR/melania-skills-ecosystem"; mkdir -p "$ME/scripts" "$ME/skills/mel-x"
+cp "$REPO/melania-skills-ecosystem/scripts/maintain.py" "$ME/scripts/"
+printf -- '---\nname: mel-x\n---\n# mel-x\n' > "$ME/skills/mel-x/SKILL.md"; ln -s ../../melania-skills-ecosystem/skills/mel-x "$CR/.claude/skills/mel-x"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o8" --date 2026-01-08 2>&1); rc=$?
+[[ "$rc" == 0 && -f "$ME/dist/mel-x.skill" && -f "$ME/dist/rlm-harness.skill" ]] && bad "claude-ai-package: канонічний пакувальник" "лише melania через maintain" "навичку лабораторії теж запаковано maintain.py" \
+  || { [[ "$rc" == 0 && -f "$ME/dist/mel-x.skill" ]] && ok "claude-ai-package: навичка melania пакується канонічним maintain.py, і пакет свіжий" \
+       || bad "claude-ai-package: канонічний пакувальник" "код 0 + dist/mel-x.skill" "код $rc · ${out:0:200}"; }
+rm -f "$CR/.claude/skills/mel-x"
 sed -i 's/version: 1.0.0/version: 1.0.1/' "$CR/.claude/skills/semantic-router/SKILL.md"
 out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
 [[ "$rc" == 1 && "$out" == *"semantic-router"* ]] && ok "claude-ai-package: версію піднято після збірки → verify код 1" \
