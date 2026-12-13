@@ -46,6 +46,10 @@ KEY_SKILLS = (
 VERSION_RE = re.compile(r"^\s*version:\s*['\"]?([0-9][0-9A-Za-z.\-+]*)", re.M)
 
 
+class PackError(Exception):
+    """Збірку зупинено: пакувати небезпечно (напр. симлінк за межі навички)."""
+
+
 # ── стан диска ─────────────────────────────────────────────────────────────
 def section_stamp(root: Path) -> str:
     """Той самий алгоритм, що й scripts/check-portable-standard.py (штамп секції CLAUDE.md)."""
@@ -67,8 +71,17 @@ def paste_block(root: Path) -> str:
 
 
 def skill_dirs(root: Path) -> list[Path]:
-    base = root / ".claude" / "skills"
-    return sorted(p.resolve() for p in base.iterdir() if (p / "SKILL.md").is_file())
+    """Теки навичок (симлінки розв'язано). Тека-симлінк за межі репо — відмова (PackError)."""
+    base, top = root / ".claude" / "skills", root.resolve()
+    out = []
+    for p in sorted(base.iterdir()):
+        if not (p / "SKILL.md").is_file():
+            continue
+        r = p.resolve()
+        if top not in r.parents:
+            raise PackError(f".claude/skills/{p.name}: тека навички поза репозиторієм → {r}")
+        out.append(r)
+    return out
 
 
 def skill_version(d: Path) -> str | None:
@@ -88,10 +101,6 @@ def disk_versions(root: Path) -> dict[str, str]:
 
 
 # ── збірка ─────────────────────────────────────────────────────────────────
-class PackError(Exception):
-    """Збірку зупинено: пакувати небезпечно (напр. симлінк за межі навички)."""
-
-
 def skill_files(d: Path, name: str) -> dict[str, bytes]:
     """Вміст .skill: та сама політика, що maintain.py package (без крапкових шляхів і evals/).
 
@@ -223,6 +232,9 @@ def verify(root: Path, zpath: Path) -> list[str]:
                 probs.append(f"у zip має бути рівно один «…{suffix}», знайдено {len(hit)}")
                 return None
             return z.read(hit[0]).decode("utf-8")
+        def raw(suffix: str) -> bytes | None:
+            hit = [n for n in names if n.endswith(suffix)]
+            return z.read(hit[0]) if len(hit) == 1 else None
         prefs = one("/2-персональні-уподобання.txt")
         if prefs is not None:
             probs += prefs_problems(prefs, stamp)
@@ -237,7 +249,7 @@ def verify(root: Path, zpath: Path) -> list[str]:
         disk_muse = root / "docs" / "portable-harness-muse.md"
         if muse is not None and not disk_muse.is_file():
             probs.append("нема docs/portable-harness-muse.md на диску — файл 3 нема з чим звірити")
-        elif muse is not None and muse != disk_muse.read_text(encoding="utf-8"):
+        elif muse is not None and raw("/3-знання-проєкту.md") != disk_muse.read_bytes():   # байти: CRLF не губиться
             probs.append("файл 3 ≠ docs/portable-harness-muse.md на диску")
         one("/0-ІНСТРУКЦІЯ.md")
         packed = {Path(n).stem for n in names if n.endswith(".skill")}
@@ -261,8 +273,9 @@ def verify(root: Path, zpath: Path) -> list[str]:
         for n in names:
             if n.endswith(".skill"):
                 inner = zipfile.ZipFile(io.BytesIO(z.read(n))).namelist()
+                # Та сама межа, що й у збірці: evals/ — лише верхній рівень навички (як maintain.py).
                 bad = [i for i in inner if any(p.startswith(".") for p in i.split("/"))
-                       or "/evals/" in i]
+                       or i.split("/")[1:2] == ["evals"]]
                 if bad:
                     probs.append(f"{Path(n).name}: крапкові шляхи чи evals/ ({bad[0]}) — стор відхилить")
     return probs
@@ -303,6 +316,8 @@ def main() -> int:
             probs = verify(a.root, zpath)
         except zipfile.BadZipFile as e:
             print(f"✗ пошкоджений архів {zpath}: {e}", file=sys.stderr); return 2
+        except PackError as e:
+            print(f"✗ {e}", file=sys.stderr); return 1
     for p in probs:
         print(f"✗ {p}")
     if not probs:

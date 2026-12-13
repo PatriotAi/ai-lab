@@ -3747,6 +3747,19 @@ out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o4" --date 2026-01-0
   && ok "claude-ai-package: симлінк за межі навички → збірку зупинено, zip не створено" \
   || bad "claude-ai-package: симлінк назовні" "код 1, без zip" "код $rc · ${out:0:160}"
 rm -f "$CR/.claude/skills/validation-mesh/reference.md"
+mkdir -p "$TMPROOT/cap/ext-skill"; printf -- '---\nname: ext\n---\n' > "$TMPROOT/cap/ext-skill/SKILL.md"; echo секрет > "$TMPROOT/cap/ext-skill/credential.txt"
+ln -s "$TMPROOT/cap/ext-skill" "$CR/.claude/skills/ext"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o5" --date 2026-01-05 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"поза репозиторієм"* && ! -e "$TMPROOT/cap/o5/claude-ai-harness-2026-01-05.zip" ]] \
+  && ok "claude-ai-package: тека навички-симлінк поза репо → збірку зупинено" \
+  || bad "claude-ai-package: тека-симлінк назовні" "код 1, без zip" "код $rc · ${out:0:160}"
+rm -f "$CR/.claude/skills/ext"
+mkdir -p "$CR/.claude/skills/rlm-harness/docs/evals"; echo '{}' > "$CR/.claude/skills/rlm-harness/docs/evals/case.json"
+cp "$CR/docs/portable-harness-muse.md" "$TMPROOT/cap/muse.lf"; printf '# muse\r\nрядок\r\n' > "$CR/docs/portable-harness-muse.md"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o6" --date 2026-01-06 2>&1); rc=$?
+[[ "$rc" == 0 && "$out" == *"свіже"* ]] && ok "claude-ai-package: вкладена docs/evals/ і файл 3 з CRLF — чиста збірка звіряється" \
+  || bad "claude-ai-package: вкладені evals / CRLF файлу 3" "код 0 + «свіже»" "код $rc · ${out:0:200}"
+cp "$TMPROOT/cap/muse.lf" "$CR/docs/portable-harness-muse.md"; rm -f "$CR/.claude/skills/rlm-harness/docs/evals/case.json"
 sed -i 's/version: 1.0.0/version: 1.0.1/' "$CR/.claude/skills/semantic-router/SKILL.md"
 out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
 [[ "$rc" == 1 && "$out" == *"semantic-router"* ]] && ok "claude-ai-package: версію піднято після збірки → verify код 1" \
