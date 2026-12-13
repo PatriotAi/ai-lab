@@ -352,8 +352,19 @@ def repo_of(file: str) -> Path | None:
     return None
 
 
+FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$", re.M | re.S)
+
+
+def strip_fences(text: str) -> str:
+    """Вміст ```/~~~ блоків → порожні рядки: приклад із заголовками не вдає справжній розділ
+    (рев'ю Codex #214). Незакритий блок — до кінця тексту, як у Markdown."""
+    text = FENCE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    return re.sub(r"^[ \t]*(```|~~~).*\Z", "", text, flags=re.M | re.S)
+
+
 def section_body(text: str, head: str) -> str | None:
-    """Тіло розділу «## head» до наступного «## » або None, якщо розділу нема."""
+    """Тіло розділу «## head» до наступного «## » або None, якщо розділу нема (блоки коду не рахуються)."""
+    text = strip_fences(text)
     m = re.search(rf"^## {re.escape(head)}\s*$", text, re.M)
     if not m:
         return None

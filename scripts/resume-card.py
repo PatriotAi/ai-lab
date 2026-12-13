@@ -107,7 +107,9 @@ def docs_lines(repo: Path) -> list[str]:
         text = latest.read_text(encoding="utf-8")
         body = [l for l in text.splitlines() if l.strip()][:6]
         # Етап 5 (ідея ukie): з розділу «Чекає власника» — лише відкриті `- [ ]`, закриті не їдять токени.
-        sec = re.search(r"^## Чекає власника\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+        # Блоки коду не рахуються — як у session-handoff.py strip_fences (рев'ю Codex #214).
+        bare = re.sub(r"^[ \t]*(```|~~~).*?(?:^[ \t]*\1[^\n]*$|\Z)", "", text, flags=re.M | re.S)
+        sec = re.search(r"^## Чекає власника\s*$(.*?)(?=^## |\Z)", bare, re.M | re.S)
         waiting = [l.strip() for l in (sec.group(1) if sec else "").splitlines()
                    if re.match(r"\s*- \[ \]\s*\S", l)]
         if waiting:

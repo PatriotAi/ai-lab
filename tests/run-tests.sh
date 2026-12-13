@@ -3148,6 +3148,13 @@ s5_nod=$(s5 'Чекає власника' '- [ ] злий PR без id' nod); s5
 s5 'Чекає власника' '- [ ] D-1 — ключі\n- [x] D-2 — закрито' okd >/dev/null; s5_okd_rc=$?
 # Пункт без [ ]/[x] пройшов би, але картка його не показала б — провал (рев'ю Codex #214).
 s5_nobox=$(s5 'Чекає власника' '- D-1 — ключі' nobox); s5_nobox_rc=$?
+# Справжніх розділів нема, є лише приклад у блоці коду — провал (рев'ю Codex #214); пакет з
+# розділами плюс приклад у блоці — проходить.
+grep -v -e '^## Відкинуте й чому$' -e '^## Нові ідеї власника$' -e '^## Чекає власника$' "$SH/full.md" > "$SH/2026-12-14-0900-s5-fence.md"
+printf '\n```\n## Відкинуте й чому\n- немає\n## Нові ідеї власника\n- немає\n## Чекає власника\n- немає\n```\n' >> "$SH/2026-12-14-0900-s5-fence.md"
+s5_fence=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-14-0900-s5-fence.md"); s5_fence_rc=$?
+{ cat "$SH/full.md"; printf '\n```\n## Чекає власника\n- [ ] D-999\n```\n'; } > "$SH/s5-okfence.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/s5-okfence.md" >/dev/null; s5_okfence_rc=$?
 case "$(basename "$sh_pack")" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9]-*) s5_name=0;; *) s5_name=1;; esac
 mkdir -p "$SH/s5c/docs/continuation" && git -C "$SH/s5c" init -q && cp "$SH/s5-okd.md" "$SH/s5c/docs/continuation/2026-12-14-0900-x.md"
 s5_card=$(python3 "$REPO/scripts/resume-card.py" "$SH/s5c")
@@ -3167,10 +3174,10 @@ PY
 )
 [[ $s5_norej_rc -eq 1 && "$s5_norej" == *"Відкинуте й чому"* && $s5_badi_rc -eq 1 && "$s5_badi" == *"I-999"* \
    && $s5_oki_rc -eq 0 && $s5_noi_rc -eq 1 && $s5_badd_rc -eq 1 && "$s5_badd" == *"D-404"* && $s5_nod_rc -eq 1 \
-   && $s5_okd_rc -eq 0 && $s5_nobox_rc -eq 1 && "$s5_nobox" == *"позначки стану"* && $s5_name -eq 0 && "$s5_card" == *"D-1 — ключі"* && "$s5_card" != *"D-2"* && "$s5_key" == ok ]] \
+   && $s5_okd_rc -eq 0 && $s5_nobox_rc -eq 1 && "$s5_nobox" == *"позначки стану"* && $s5_name -eq 0 && "$s5_card" == *"D-1 — ключі"* && "$s5_card" != *"D-2"* && "$s5_key" == ok && $s5_fence_rc -eq 1 && "$s5_fence" == *"Відкинуте й чому"* && $s5_okfence_rc -eq 0 ]] \
   && ok "session-handoff етап 5: без «Відкинуте», вигаданий I-/D-id, пункт без id — провал; наявні id — проходять; ім'я з часом; картка — лише відкриті [ ]" \
   || bad "session-handoff етап 5" "norej=1 badi=1 oki=0 noi=1 badd=1 nod=1 okd=0 name=0 card=D-1 без D-2" \
-         "key=$s5_key nobox=$s5_nobox_rc norej=$s5_norej_rc badi=$s5_badi_rc oki=$s5_oki_rc noi=$s5_noi_rc badd=$s5_badd_rc nod=$s5_nod_rc okd=$s5_okd_rc name=$s5_name card=${s5_card:0:0}$( [[ "$s5_card" == *D-1* ]] && echo D-1)$( [[ "$s5_card" == *D-2* ]] && echo +D-2)"
+         "fence=$s5_fence_rc okfence=$s5_okfence_rc key=$s5_key nobox=$s5_nobox_rc norej=$s5_norej_rc badi=$s5_badi_rc oki=$s5_oki_rc noi=$s5_noi_rc badd=$s5_badd_rc nod=$s5_nod_rc okd=$s5_okd_rc name=$s5_name card=${s5_card:0:0}$( [[ "$s5_card" == *D-1* ]] && echo D-1)$( [[ "$s5_card" == *D-2* ]] && echo +D-2)"
 # Назви сесій (рішення власника 2026-12-04): лінія — «X (N)», суб-сесія — «Sub від 'X'».
 # Зламані стани: номер не росте / дублюється «(2) (2)»; порожня батьківська — помилка, не «Sub від ''».
 t1=$(python3 "$REPO/scripts/session-handoff.py" title --next "оновлення PatriotAi/Ai Lab")
