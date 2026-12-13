@@ -3730,6 +3730,23 @@ out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
 [[ "$rc" == 1 && "$out" == *"нема з чим звірити"* ]] && ok "claude-ai-package: verify без джерела файлу 3 → код 1" \
   || bad "claude-ai-package: verify без файлу 3" "код 1 + причина" "код $rc · ${out:0:160}"
 mv "$TMPROOT/cap/muse.bak" "$CR/docs/portable-harness-muse.md"
+echo "не zip" > "$TMPROOT/cap/bad.zip"
+out=$(python3 "$CAP" --root "$CR" verify "$TMPROOT/cap/bad.zip" 2>&1); rc=$?
+[[ "$rc" == 2 && "$out" != *Traceback* ]] && ok "claude-ai-package: пошкоджений zip → код 2 без traceback" \
+  || bad "claude-ai-package: пошкоджений zip" "код 2" "код $rc · ${out:0:120}"
+printf '\nзмінено після збірки\n' >> "$CR/.claude/skills/pre-delivery-gate/SKILL.md"
+out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"pre-delivery-gate.skill: вміст"* ]] && ok "claude-ai-package: SKILL.md змінено без bump → verify код 1 (вміст, не лише шляхи)" \
+  || bad "claude-ai-package: вміст .skill" "код 1 + назва навички" "код $rc · ${out:0:200}"
+python3 - "$CR/.claude/skills/pre-delivery-gate/SKILL.md" <<'PY'
+import sys; p=sys.argv[1]; s=open(p,encoding="utf-8").read(); open(p,"w",encoding="utf-8").write(s.replace("\nзмінено після збірки\n",""))
+PY
+echo "секрет" > "$TMPROOT/cap/outside-secret.txt"; ln -s "$TMPROOT/cap/outside-secret.txt" "$CR/.claude/skills/validation-mesh/reference.md"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o4" --date 2026-01-04 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"симлінк за межі"* && ! -e "$TMPROOT/cap/o4/claude-ai-harness-2026-01-04.zip" ]] \
+  && ok "claude-ai-package: симлінк за межі навички → збірку зупинено, zip не створено" \
+  || bad "claude-ai-package: симлінк назовні" "код 1, без zip" "код $rc · ${out:0:160}"
+rm -f "$CR/.claude/skills/validation-mesh/reference.md"
 sed -i 's/version: 1.0.0/version: 1.0.1/' "$CR/.claude/skills/semantic-router/SKILL.md"
 out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
 [[ "$rc" == 1 && "$out" == *"semantic-router"* ]] && ok "claude-ai-package: версію піднято після збірки → verify код 1" \

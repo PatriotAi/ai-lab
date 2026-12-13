@@ -88,17 +88,35 @@ def disk_versions(root: Path) -> dict[str, str]:
 
 
 # ── збірка ─────────────────────────────────────────────────────────────────
+class PackError(Exception):
+    """Збірку зупинено: пакувати небезпечно (напр. симлінк за межі навички)."""
+
+
+def skill_files(d: Path, name: str) -> dict[str, bytes]:
+    """Вміст .skill: та сама політика, що maintain.py package (без крапкових шляхів і evals/).
+
+    Симлінк, ціль якого поза текою навички, — відмова: пакет іде в claude.ai, і так можна
+    ненавмисно передати локальний файл (напр. секрет) під безневинною назвою.
+    """
+    root = d.resolve()
+    out: dict[str, bytes] = {}
+    for f in sorted(d.rglob("*")):
+        if not f.is_file():
+            continue
+        rel = f.relative_to(d)
+        if any(p.startswith(".") for p in rel.parts) or rel.parts[0] == "evals":
+            continue
+        if root not in f.resolve().parents:   # файл-симлінк або тека-симлінк назовні
+            raise PackError(f"{name}/{rel.as_posix()}: симлінк за межі навички → {f.resolve()}")
+        out[f"{name}/{rel.as_posix()}"] = f.read_bytes()
+    return out
+
+
 def skill_bytes(d: Path, name: str) -> bytes:
-    """Upload-safe .skill: та сама політика, що maintain.py package (без крапкових шляхів і evals/)."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in sorted(d.rglob("*")):
-            if not f.is_file():
-                continue
-            rel = f.relative_to(d)
-            if any(p.startswith(".") for p in rel.parts) or rel.parts[0] == "evals":
-                continue
-            z.write(f, f"{name}/{rel.as_posix()}")
+        for arc, data in skill_files(d, name).items():
+            z.writestr(arc, data)
     return buf.getvalue()
 
 
@@ -169,10 +187,11 @@ def build(root: Path, out_dir: Path, prefs_path: Path | None, day: str) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{top}.zip"
     skills = skill_dirs(root)
+    packed = {d.name: skill_bytes(d, d.name) for d in skills}   # PackError — до запису zip
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(f"{top}/0-ІНСТРУКЦІЯ.md", instruction_text(len(skills), prefs is not None))
-        for d in skills:
-            z.writestr(f"{top}/1-навички-skill/{d.name}.skill", skill_bytes(d, d.name))
+        for name, data in packed.items():
+            z.writestr(f"{top}/1-навички-skill/{name}.skill", data)
         z.writestr(f"{top}/2-персональні-уподобання.txt", merge_prefs(prefs, block))
         z.writestr(f"{top}/3-знання-проєкту.md", muse.read_bytes())
         z.writestr(f"{top}/4-перевірка-актуальності.txt", checks_text(stamp, versions))
@@ -222,9 +241,23 @@ def verify(root: Path, zpath: Path) -> list[str]:
             probs.append("файл 3 ≠ docs/portable-harness-muse.md на диску")
         one("/0-ІНСТРУКЦІЯ.md")
         packed = {Path(n).stem for n in names if n.endswith(".skill")}
-        want = {d.name for d in skill_dirs(root)}
+        dirs = {d.name: d for d in skill_dirs(root)}
+        want = set(dirs)
         if packed != want:
             probs.append(f"навички в zip ≠ диск: бракує {sorted(want - packed)}, зайві {sorted(packed - want)}")
+        # Вміст, не лише шляхи: застарілий SKILL.md при свіжому файлі 4 — теж розбіжність.
+        for n in names:
+            stem = Path(n).stem
+            if n.endswith(".skill") and stem in dirs:
+                with zipfile.ZipFile(io.BytesIO(z.read(n))) as inner:
+                    got = {i: inner.read(i) for i in inner.namelist() if not i.endswith("/")}
+                try:
+                    exp = skill_files(dirs[stem], stem)
+                except PackError as e:
+                    probs.append(str(e)); continue
+                if got != exp:
+                    diff = sorted(set(got) ^ set(exp)) or sorted(k for k in exp if got.get(k) != exp[k])
+                    probs.append(f"{stem}.skill: вміст ≠ диск ({diff[0]})")
         for n in names:
             if n.endswith(".skill"):
                 inner = zipfile.ZipFile(io.BytesIO(z.read(n))).namelist()
@@ -255,13 +288,21 @@ def main() -> int:
                 print(f"✗ --date має бути YYYY-MM-DD, отримано {a.date!r}", file=sys.stderr); return 2
             if a.prefs and not a.prefs.is_file():
                 print(f"✗ нема файлу {a.prefs}", file=sys.stderr); return 2
-            zpath = build(a.root, a.out, a.prefs, a.date)
+            try:
+                zpath = build(a.root, a.out, a.prefs, a.date)
+            except PackError as e:
+                print(f"✗ збірку зупинено: {e}", file=sys.stderr); return 1
             print(f"зібрано: {zpath}")
         else:
             zpath = a.zip
             if not zpath.is_file():
                 print(f"✗ нема файлу {zpath}", file=sys.stderr); return 2
-        probs = verify(a.root, zpath)
+            if not zipfile.is_zipfile(zpath):
+                print(f"✗ {zpath} — не zip або пошкоджений", file=sys.stderr); return 2
+        try:
+            probs = verify(a.root, zpath)
+        except zipfile.BadZipFile as e:
+            print(f"✗ пошкоджений архів {zpath}: {e}", file=sys.stderr); return 2
     for p in probs:
         print(f"✗ {p}")
     if not probs:
