@@ -104,7 +104,16 @@ def docs_lines(repo: Path) -> list[str]:
             if p.name != "README.md" and not p.is_symlink() and p.is_file() and p.resolve().is_relative_to(root)]
     if cont:
         latest = max(cont, key=lambda p: pack_key(repo, p))
-        body = [l for l in latest.read_text(encoding="utf-8").splitlines() if l.strip()][:6]
+        text = latest.read_text(encoding="utf-8")
+        body = [l for l in text.splitlines() if l.strip()][:6]
+        # Етап 5 (ідея ukie): з розділу «Чекає власника» — лише відкриті `- [ ]`, закриті не їдять токени.
+        sec = re.search(r"^## Чекає власника\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+        waiting = [l.strip() for l in (sec.group(1) if sec else "").splitlines()
+                   if re.match(r"\s*- \[ \]\s*\S", l)]
+        if waiting:
+            body += ["Чекає власника (відкрите):", *waiting[:5]]
+            if len(waiting) > 5:
+                body.append(f"… ще {len(waiting) - 5} — у пакеті")
         # Назва файлу теж іде в контекст — сканується разом із тілом (рев'ю #149).
         flagged = scan_untrusted("\n".join([latest.name, *body]))
         if flagged:
