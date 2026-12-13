@@ -3695,8 +3695,8 @@ done
 mkdir -p "$CR/.claude/skills/rlm-harness/evals" "$CR/.claude/skills/rlm-harness/.snapshots"
 echo x > "$CR/.claude/skills/rlm-harness/evals/e.json"; echo x > "$CR/.claude/skills/rlm-harness/.snapshots/s"
 out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o0" 2>&1); rc=$?
-[[ "$rc" != 0 && "$out" == *"portable-harness-muse"* ]] && ok "claude-ai-package: без файлу 3 збірка відмовляє з причиною" \
-  || bad "claude-ai-package: нема файлу 3" "код ≠0 + назва файлу" "код $rc · ${out:0:160}"
+[[ "$rc" == 2 && "$out" == *"portable-harness-muse"* ]] && ok "claude-ai-package: без файлу 3 збірка відмовляє з кодом 2 (помилка входу) і причиною" \
+  || bad "claude-ai-package: нема файлу 3" "код 2 + назва файлу" "код $rc · ${out:0:160}"
 echo "# muse" > "$CR/docs/portable-harness-muse.md"
 printf 'Мої пункти\n\nРОБОЧИЙ СТАНДАРТ (діє на кожен запит). Зріз, sha256:000000000000; x\n• Мова\n\nХвіст\n' > "$TMPROOT/cap/prefs.txt"
 out=$(python3 "$CAP" --root "$CR" check-prefs "$TMPROOT/cap/prefs.txt" 2>&1); rc=$?
@@ -3712,6 +3712,24 @@ p2=$(unzip -p "$Z" '*/2-*' 2>/dev/null)
 inner=$(unzip -p "$Z" '*/rlm-harness.skill' > "$TMPROOT/cap/r.skill"; unzip -l "$TMPROOT/cap/r.skill" 2>/dev/null)
 [[ "$inner" != *evals/* && "$inner" != *.snapshots* && "$inner" == *rlm-harness/SKILL.md* ]] && ok "claude-ai-package: .skill без evals/ і крапкових шляхів" \
   || bad "claude-ai-package: чистота .skill" "лише SKILL.md" "${inner:0:200}"
+printf 'Мої пункти\r\n\r\nРОБОЧИЙ СТАНДАРТ (діє на кожен запит). Зріз, sha256:000000000000; x\r\n• Мова\r\n\r\nХвіст CRLF\r\n' > "$TMPROOT/cap/prefs-crlf.txt"
+python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o2" --prefs "$TMPROOT/cap/prefs-crlf.txt" --date 2026-01-02 >/dev/null 2>&1
+p2=$(unzip -p "$TMPROOT/cap/o2/claude-ai-harness-2026-01-02.zip" '*/2-*' 2>/dev/null)
+[[ "$p2" == *"Хвіст CRLF"* && "$p2" != *000000000000* ]] && ok "claude-ai-package: уподобання з CRLF — хвіст після блоку не губиться (контроль: read_text нормалізує й раніше)" \
+  || bad "claude-ai-package: CRLF" "хвіст збережено, старого штампа нема" "${p2: -80}"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o3" --date '../../esc' 2>&1); rc=$?
+[[ "$rc" == 2 && ! -e "$TMPROOT/esc.zip" && ! -e "$TMPROOT/cap/esc.zip" ]] && ok "claude-ai-package: --date не у форматі дати → код 2, поза --out нічого не записано" \
+  || bad "claude-ai-package: --date" "код 2, без файлів поза --out" "код $rc · ${out:0:120}"
+cur=$(python3 "$REPO/scripts/check-portable-standard.py" --root "$CR" --stamp 2>/dev/null)
+printf 'РОБОЧИЙ СТАНДАРТ (діє на кожен запит). Зріз без штампа\n• Мова\n\nІнше: %s\n' "$cur" > "$TMPROOT/cap/prefs-out.txt"
+out=$(python3 "$CAP" --root "$CR" check-prefs "$TMPROOT/cap/prefs-out.txt" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"нема штампа"* ]] && ok "claude-ai-package: поточний штамп ПОЗА блоком не зараховується" \
+  || bad "claude-ai-package: межі блоку" "код 1 + «нема штампа»" "код $rc · ${out:0:160}"
+mv "$CR/docs/portable-harness-muse.md" "$TMPROOT/cap/muse.bak"
+out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"нема з чим звірити"* ]] && ok "claude-ai-package: verify без джерела файлу 3 → код 1" \
+  || bad "claude-ai-package: verify без файлу 3" "код 1 + причина" "код $rc · ${out:0:160}"
+mv "$TMPROOT/cap/muse.bak" "$CR/docs/portable-harness-muse.md"
 sed -i 's/version: 1.0.0/version: 1.0.1/' "$CR/.claude/skills/semantic-router/SKILL.md"
 out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
 [[ "$rc" == 1 && "$out" == *"semantic-router"* ]] && ok "claude-ai-package: версію піднято після збірки → verify код 1" \

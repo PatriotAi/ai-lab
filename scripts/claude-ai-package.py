@@ -102,16 +102,27 @@ def skill_bytes(d: Path, name: str) -> bytes:
     return buf.getvalue()
 
 
+def block_span(text: str) -> tuple[int, int] | None:
+    """Межі блоку «РОБОЧИЙ СТАНДАРТ…»: від заголовка до першого порожнього рядка або кінця."""
+    i = text.find(BLOCK_HEAD)
+    if i < 0:
+        return None
+    m = re.compile(r"\n[ \t]*\n").search(text, i)
+    return i, (m.start() if m else len(text))
+
+
 def merge_prefs(prefs: str | None, block: str) -> str:
     """Замінити блок «РОБОЧИЙ СТАНДАРТ…» у тексті власника на свіжий; решту не чіпати."""
     if not prefs:
         return block + "\n"
-    i = prefs.find(BLOCK_HEAD)
-    if i < 0:
+    # CRLF/CR → \n. Через --prefs файл читається read_text(), що вже нормалізує кінці рядків
+    # (перевірено 2026-12-13); це страховка для прямого виклику з рядком, а не виправлення бага.
+    prefs = prefs.replace("\r\n", "\n").replace("\r", "\n")
+    span = block_span(prefs)
+    if span is None:
         return prefs.rstrip() + "\n\n" + block + "\n"
-    # Блок — суцільна група рядків від заголовка до першого порожнього рядка або кінця.
-    j = prefs.find("\n\n", i)
-    tail = prefs[j:] if j >= 0 else "\n"
+    i, j = span
+    tail = prefs[j:] if j < len(prefs) else "\n"
     return prefs[:i] + block + tail
 
 
@@ -149,8 +160,9 @@ def instruction_text(n_skills: int, has_prefs: bool) -> str:
 def build(root: Path, out_dir: Path, prefs_path: Path | None, day: str) -> Path:
     muse = root / "docs" / "portable-harness-muse.md"
     if not muse.is_file():
-        raise SystemExit("✗ нема docs/portable-harness-muse.md (файл 3) — його вносить PR #215; "
-                         "збирайте пакет із main після злиття")
+        print("✗ нема docs/portable-harness-muse.md (файл 3) — його вносить PR #215; "
+              "збирайте пакет із main після злиття", file=sys.stderr)
+        raise SystemExit(2)   # помилка входу, не розбіжність
     prefs = prefs_path.read_text(encoding="utf-8") if prefs_path else None
     stamp, block, versions = section_stamp(root), paste_block(root), disk_versions(root)
     top = f"claude-ai-harness-{day}"
@@ -169,9 +181,11 @@ def build(root: Path, out_dir: Path, prefs_path: Path | None, day: str) -> Path:
 
 # ── звірка ─────────────────────────────────────────────────────────────────
 def prefs_problems(text: str, stamp: str) -> list[str]:
-    stamps = STAMP_RE.findall(text[text.find(BLOCK_HEAD):] if BLOCK_HEAD in text else "")
-    if BLOCK_HEAD not in text:
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    span = block_span(text)
+    if span is None:
         return ["у тексті уподобань нема блоку «РОБОЧИЙ СТАНДАРТ»"]
+    stamps = STAMP_RE.findall(text[span[0]:span[1]])   # лише в межах блоку
     if not stamps:
         return ["у блоці «РОБОЧИЙ СТАНДАРТ» нема штампа sha256:<12 hex>"]
     if stamps[0] != stamp:
@@ -202,7 +216,9 @@ def verify(root: Path, zpath: Path) -> list[str]:
                     probs.append(f"файл 4: версія {k} ≠ диск ({v})")
         muse = one("/3-знання-проєкту.md")
         disk_muse = root / "docs" / "portable-harness-muse.md"
-        if muse is not None and disk_muse.is_file() and muse != disk_muse.read_text(encoding="utf-8"):
+        if muse is not None and not disk_muse.is_file():
+            probs.append("нема docs/portable-harness-muse.md на диску — файл 3 нема з чим звірити")
+        elif muse is not None and muse != disk_muse.read_text(encoding="utf-8"):
             probs.append("файл 3 ≠ docs/portable-harness-muse.md на диску")
         one("/0-ІНСТРУКЦІЯ.md")
         packed = {Path(n).stem for n in names if n.endswith(".skill")}
@@ -235,6 +251,8 @@ def main() -> int:
         probs = prefs_problems(a.file.read_text(encoding="utf-8"), section_stamp(a.root))
     else:
         if a.cmd == "build":
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.date):
+                print(f"✗ --date має бути YYYY-MM-DD, отримано {a.date!r}", file=sys.stderr); return 2
             if a.prefs and not a.prefs.is_file():
                 print(f"✗ нема файлу {a.prefs}", file=sys.stderr); return 2
             zpath = build(a.root, a.out, a.prefs, a.date)
