@@ -2,7 +2,7 @@
 
 Навичка-методика: `skill-eval-runner` 0.1.0, Режим A. Baseline = стара версія (`git show 5976f38:…/pre-delivery-gate/SKILL.md`).
 Виконавці й оцінювач — найдешевший клас, лише читання; оцінювач — окремий агент (не виконавець і не автор правки).
-Агрегат — офіційний `skill-creator/scripts/aggregate_benchmark.py` (змонтований `/mnt/skills/examples/skill-creator`).
+Агрегат — офіційний `skill-creator/scripts/aggregate_benchmark.py` (змонтований `/mnt/skills/examples/skill-creator`; ця версія новіша за GitHub `c82f95b` — приймає довільні назви тек і ставить baseline другим, тому прогін із назвами без `eval-` дав правильний знак; для сумісності з обома навичка тепер вимагає `eval-<id>-<name>` і `new_skill`/`old_skill`).
 Виходи збережено у стислому переказі (зміст і формулювання ключових фраз збережено); тека прогону — тимчасова (`/tmp`).
 
 ## Ітерація 1 — 2 нові eval-кейси × (нова, стара) × 1 повтор
