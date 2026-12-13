@@ -3682,6 +3682,52 @@ got=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['repos'])" 
   || bad "run.sh: лише свіжі репо з переліку" "['x'] + «не оновився: y»" "$got · ${out:0:200}"
 
 echo ""
+echo "════════ 35. Пакет claude.ai: scripts/claude-ai-package.py (2026-12-13) ════════"
+# Обіцянка скрипта: zip свіжий ⇔ штамп переносного стандарту й версії ключових навичок = диск.
+# Інциденти, які він закриває: пакет зібрано до зміни секції CLAUDE.md (старий штамп у файлі 2/4);
+# версію навички піднято після збірки; у .skill потрапили крапкові шляхи чи evals/ (стор відхиляє);
+# уподобання власника зі старим штампом. Кожен — на зламаному стані, плюс чистий контроль.
+CAP="$REPO/scripts/claude-ai-package.py"; CR="$TMPROOT/cap/r"; mkdir -p "$CR/docs" "$CR/.claude/skills"
+cp "$REPO/CLAUDE.md" "$CR/"; cp "$REPO/docs/portable-standard.md" "$CR/docs/"
+for s in ai-core-runtime semantic-router rlm-harness continuation-memory melania-skill-master-administrator pre-delivery-gate validation-mesh; do
+  mkdir -p "$CR/.claude/skills/$s"; printf -- '---\nname: %s\nmetadata:\n  version: 1.0.0\n---\n# %s\n' "$s" "$s" > "$CR/.claude/skills/$s/SKILL.md"
+done
+mkdir -p "$CR/.claude/skills/rlm-harness/evals" "$CR/.claude/skills/rlm-harness/.snapshots"
+echo x > "$CR/.claude/skills/rlm-harness/evals/e.json"; echo x > "$CR/.claude/skills/rlm-harness/.snapshots/s"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o0" 2>&1); rc=$?
+[[ "$rc" != 0 && "$out" == *"portable-harness-muse"* ]] && ok "claude-ai-package: без файлу 3 збірка відмовляє з причиною" \
+  || bad "claude-ai-package: нема файлу 3" "код ≠0 + назва файлу" "код $rc · ${out:0:160}"
+echo "# muse" > "$CR/docs/portable-harness-muse.md"
+printf 'Мої пункти\n\nРОБОЧИЙ СТАНДАРТ (діє на кожен запит). Зріз, sha256:000000000000; x\n• Мова\n\nХвіст\n' > "$TMPROOT/cap/prefs.txt"
+out=$(python3 "$CAP" --root "$CR" check-prefs "$TMPROOT/cap/prefs.txt" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"застарів"* ]] && ok "claude-ai-package: уподобання зі старим штампом → код 1" \
+  || bad "claude-ai-package: check-prefs старий штамп" "код 1 + «застарів»" "код $rc · ${out:0:160}"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o1" --prefs "$TMPROOT/cap/prefs.txt" --date 2026-01-01 2>&1); rc=$?
+Z="$TMPROOT/cap/o1/claude-ai-harness-2026-01-01.zip"
+[[ "$rc" == 0 && "$out" == *"свіже"* ]] && ok "claude-ai-package: чиста збірка звіряється (контроль)" \
+  || bad "claude-ai-package: чиста збірка" "код 0 + «свіже»" "код $rc · ${out:0:200}"
+p2=$(unzip -p "$Z" '*/2-*' 2>/dev/null)
+[[ "$p2" == "Мої пункти"*"Хвіст"* && "$p2" != *000000000000* ]] && ok "claude-ai-package: блок у тексті власника замінено, решту збережено" \
+  || bad "claude-ai-package: заміна блоку" "свої пункти + хвіст, без старого штампа" "${p2:0:120}"
+inner=$(unzip -p "$Z" '*/rlm-harness.skill' > "$TMPROOT/cap/r.skill"; unzip -l "$TMPROOT/cap/r.skill" 2>/dev/null)
+[[ "$inner" != *evals/* && "$inner" != *.snapshots* && "$inner" == *rlm-harness/SKILL.md* ]] && ok "claude-ai-package: .skill без evals/ і крапкових шляхів" \
+  || bad "claude-ai-package: чистота .skill" "лише SKILL.md" "${inner:0:200}"
+sed -i 's/version: 1.0.0/version: 1.0.1/' "$CR/.claude/skills/semantic-router/SKILL.md"
+out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"semantic-router"* ]] && ok "claude-ai-package: версію піднято після збірки → verify код 1" \
+  || bad "claude-ai-package: застаріла версія" "код 1 + назва навички" "код $rc · ${out:0:200}"
+sed -i 's/version: 1.0.1/version: 1.0.0/' "$CR/.claude/skills/semantic-router/SKILL.md"
+printf '\n## Робочий стандарт щозапиту — зміна\n' >/dev/null
+python3 - "$CR/CLAUDE.md" <<'PY'
+import sys; p=sys.argv[1]; s=open(p,encoding="utf-8").read()
+i=s.index("## Робочий стандарт щозапиту"); j=s.index("\n", i)
+open(p,"w",encoding="utf-8").write(s[:j]+"\nЗміна секції після збірки пакета."+s[j:])
+PY
+out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"застарів"* && "$out" == *"файл 4"* ]] && ok "claude-ai-package: секцію змінено після збірки → старий штамп ловиться у файлах 2 і 4" \
+  || bad "claude-ai-package: старий штамп" "код 1 + файл 2 і файл 4" "код $rc · ${out:0:240}"
+
+echo ""
 echo "════════ ПІДСУМОК ════════"
 printf "  пройдено: %d · впало: %d · НЕ ГАНЯЛОСЬ: %d\n" "$PASS" "$FAIL" "$SKIP"
 if (( SKIP > 0 )); then
