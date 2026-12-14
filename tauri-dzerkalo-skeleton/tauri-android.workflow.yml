@@ -1,0 +1,66 @@
+name: Tauri Android APK
+on:
+  pull_request:
+    paths:
+      - "tauri-dzerkalo-skeleton/**"
+      - ".github/workflows/tauri-android.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tauri-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: tauri-dzerkalo-skeleton
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tauri-dzerkalo-skeleton/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install Android NDK and Rust target
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" >/dev/null
+          echo "NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          rustup target add aarch64-linux-android
+      - name: Generate RGBA icons
+        run: |
+          python3 - <<'PYEOF'
+          import struct, zlib, pathlib
+          def png(size, path):
+              raw = b"".join(b"\x00" + bytes((15,118,110,255))*size for _ in range(size))
+              def chunk(kind, data):
+                  return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
+              data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR",struct.pack(">IIBBBBB",size,size,8,6,0,0,0)) + chunk(b"IDAT",zlib.compress(raw)) + chunk(b"IEND",b"")
+              pathlib.Path(path).write_bytes(data)
+          icons = pathlib.Path("src-tauri/icons"); icons.mkdir(parents=True, exist_ok=True)
+          for size in (32,128,192,512):
+              png(size, icons/f"{size}x{size}.png")
+          png(512, icons/"icon.png")
+          PYEOF
+      - run: npm ci
+      - name: Init Android and remove INTERNET permission
+        run: |
+          npx tauri android init --ci
+          sed -i '/android.permission.INTERNET/d' src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          ! grep -q "android.permission.INTERNET" src-tauri/gen/android/app/src/main/AndroidManifest.xml
+      - name: Build debug APK arm64
+        run: npx tauri android build --apk --debug --target aarch64 --ci
+      - name: Show APK
+        run: find src-tauri/gen/android -name "*.apk" -exec ls -lh {} \; -exec sha256sum {} \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dzerkalo-android-debug-apk
+          path: tauri-dzerkalo-skeleton/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
