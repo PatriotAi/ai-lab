@@ -1,0 +1,14 @@
+{
+  "name": "tauri-dzerkalo-skeleton",
+  "version": "1.0.0",
+  "description": "Dzerkalo Tauri 2 skeleton. Private/proprietary, all rights reserved.",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "LicenseRef-Proprietary",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}
