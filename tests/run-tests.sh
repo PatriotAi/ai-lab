@@ -343,6 +343,17 @@ grep -q "§4½" "$REPO/docs/external-proposals-protocol.md" \
   || bad "канон межі в обох місцях" "§4½ + A1" "одне з двох відсутнє"
 
 echo ""
+echo "════════ 7½. Лічильники навичок англійською (maintain.py restamp_counts) ════════"
+cd "$REPO" || exit 1
+# «28 AI skills» (через пробіл) проходило повз verify/resync до 2026-12-19 — рев'ю Codex до PR #217.
+rc_out=$(python3 -c "
+import sys; sys.path.insert(0, 'melania-skills-ecosystem/scripts')
+from maintain import restamp_counts
+print(restamp_counts('Library of 28 AI skills; 28 AI-скілів; 28 skills', 29, 167))
+" 2>&1)
+check "канарка: «28 AI skills» / «28 AI-скілів» / «28 skills» → 29" "Library of 29 AI skills; 29 AI-скілів; 29 skills" "$rc_out"
+
+echo ""
 echo "════════ 8. Гейт доказовості тверджень (Core Rule 14) ════════"
 cd "$REPO" || exit 1
 # Canary: гейт має ЛОВИТИ підробки, а не просто мовчати на чистому тексті.

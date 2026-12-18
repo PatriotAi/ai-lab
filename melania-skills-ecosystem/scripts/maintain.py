@@ -391,7 +391,7 @@ def restamp_counts(txt: str, n_skills: int, total_evals: int) -> str:
                     out = out.replace(g, str(actual), 1)
             return out
         return re.sub(pattern, sub, t)
-    txt = fix(r"(\d+)\s+(?:AI-)?(?:скіл|навич|skill)|[Сс]кілів:\s*(\d+)", n_skills, txt)
+    txt = fix(r"(\d+)\s+(?:AI[- ])?(?:скіл|навич|skill)|[Сс]кілів:\s*(\d+)", n_skills, txt)
     return fix(r"(\d+)\s+eval-кейс|[Ee]val-кейсів:\s*(\d+)|тест-кейси\s*\((\d+)", total_evals, txt)
 
 
@@ -495,7 +495,7 @@ def verify() -> int:
         txt = doc.read_text(encoding="utf-8", errors="replace")
         rel = doc.name
         for pat, actual, label in (
-            (r"(\d+)\s+(?:AI-)?(?:скіл|навич|skill)|[Сс]кілів:\s*(\d+)", n_skills, "кількість скілів"),
+            (r"(\d+)\s+(?:AI[- ])?(?:скіл|навич|skill)|[Сс]кілів:\s*(\d+)", n_skills, "кількість скілів"),
             (r"(\d+)\s+eval-кейс|[Ee]val-кейсів:\s*(\d+)|тест-кейси\s*\((\d+)", total_evals, "кількість evals"),
         ):
             found = [g for tup in re.findall(pat, txt) for g in (tup if isinstance(tup, tuple) else (tup,)) if g]
