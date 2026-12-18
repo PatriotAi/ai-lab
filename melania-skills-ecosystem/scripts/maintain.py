@@ -154,6 +154,12 @@ def frontmatter_version(skill_md: Path) -> str:
     return m.group(1) if m else "?"
 
 
+def disk_files(skill_dir: Path) -> list[str]:
+    """Інвентар файлів навички для MANIFEST.files: усе на диску, крім службових крапкових шляхів."""
+    return sorted(p.relative_to(skill_dir).as_posix() for p in skill_dir.rglob("*")
+                  if p.is_file() and not any(part.startswith(".") for part in p.relative_to(skill_dir).parts))
+
+
 def eval_count(evals_json: Path) -> int:
     data = json.loads(evals_json.read_text(encoding="utf-8"))
     if isinstance(data, dict):
@@ -471,6 +477,7 @@ def verify() -> int:
             "evals hash": (sha16(evals), meta["sha256_16"]["evals/evals.json"]),
             "version": (frontmatter_version(skill_md), meta["version"]),
             "eval_cases": (n, meta["eval_cases"]),
+            "files": (disk_files(d), sorted(meta.get("files", []))),
         }
         for label, (actual, declared) in checks.items():
             if actual != declared:
@@ -676,6 +683,8 @@ def resync() -> int:
         }
         if meta.get("version") != new["version"]: meta["version"] = new["version"]; changed_manifest = True
         if meta.get("eval_cases") != n: meta["eval_cases"] = n; changed_manifest = True
+        # Інвентар файлів — похідне від диска (до 2026-12-19 нова навичка лишалась із files: [])
+        if sorted(meta.get("files", [])) != disk_files(d): meta["files"] = disk_files(d); changed_manifest = True
         sha = meta.setdefault("sha256_16", {})
         if sha.get("SKILL.md") != new["sha_skill"]: sha["SKILL.md"] = new["sha_skill"]; changed_manifest = True
         if sha.get("evals/evals.json") != new["sha_evals"]: sha["evals/evals.json"] = new["sha_evals"]; changed_manifest = True

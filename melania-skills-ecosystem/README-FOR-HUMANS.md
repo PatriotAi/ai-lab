@@ -58,7 +58,7 @@ melania-skills-ecosystem/
 
 ## Версія пакета
 
-Дата збірки: 2026-12-13 · Скілів: 29 · Eval-кейсів: 167 · Governance: melania v2.24.2
+Дата збірки: 2026-12-18 · Скілів: 29 · Eval-кейсів: 167 · Governance: melania v2.24.2
 Повний перелік версій — у `MANIFEST.json`.
 
 > v4 (2026-07-05): відновлено скіл **source-research-browser→harvest** (мета-оркестратор дослідження джерел), який губився між сесіями; повернуто всі evals; collaborative-browser оновлено до 3.0.0.
