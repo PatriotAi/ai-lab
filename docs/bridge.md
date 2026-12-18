@@ -1,12 +1,12 @@
-# Міст «чат claude.ai ↔ сесії Claude Code» (Bridge)
+# Міст «чат claude.ai ↔ сесії Claude Code ↔ Antigravity» (Bridge)
 
 Статус: пілот, відкрито 2026-11-28 (рішення власника: варіант А — окрема гілка
 `bridge` у приватному `PatriotAi/Ai-lab-comander`).
 
 ## Навіщо
-Звичайний чат claude.ai не бачить сесій Claude Code і не надсилає їм повідомлень,
-а сесії не пишуть у чат. Міст дає обом спільну **скриньку** в git: кожне завдання
-й відповідь — файл із історією.
+Звичайний чат claude.ai не бачить сесій Claude Code і Antigravity і не надсилає їм
+повідомлень, а сесії не пишуть у чат. Міст дає учасникам спільну **скриньку** в git:
+кожне завдання, відповідь і відкладена пропозиція — файл із історією.
 
 ## Чому саме так (докази)
 - `ai-lab` публічний — скринька в ньому відкрила б задачі світу. [E: `list_repos`]
@@ -21,23 +21,24 @@
 
 ## Як ходить запис
 ```
-чат ──(create_trigger, одноразово)──► нова сесія Code
-                                      │ кладе запит у inbox/  (from: chat)
-                                      │ працює за CLAUDE.md
-                                      ▼
-чат ◄──(читає гілку bridge)──────── outbox/  (from: session, reply_to: <id запиту>)
+чат / antigravity ──► inbox/  (from: chat|antigravity → to: session|antigravity, from ≠ to)
+сесія / antigravity ◄─ outbox/ (from: session|antigravity → to: chat|antigravity, reply_to)
+будь-який учасник  ──► proposals/ (відкладені пропозиції: target, risk R0–R4, status open)
 ```
 Якщо чат зможе комітити сам — він кладе запит в `inbox/` напряму, а сесія бере його
 через `bridge.py pending`.
 
 ## Формат
 Один файл Markdown на запис; формат і правила — у шапці `scripts/bridge.py`
-(`id` = ім'я файлу `РРРР-ММ-ДД-NNN`, `from`/`to` фіксовані за текою, `status`
-new · taken · done · rejected, у відповіді обов'язковий `reply_to`, інших полів нема).
+(`id` = ім'я файлу `РРРР-ММ-ДД-NNN`, `from`/`to` перевіряються за текою, `status`
+new · taken · done · rejected для `inbox`/`outbox` і open · accepted · done · rejected
+для `proposals/`, у `outbox/` обов'язковий `reply_to`, у `proposals/` — `target` (без `#`, наприклад `PatriotAi/ai-lab`) і `risk`,
+інших полів нема).
 
 ```bash
-python3 scripts/bridge.py new      <скринька> inbox  "текст"
-python3 scripts/bridge.py new      <скринька> outbox "текст" --reply-to 2026-11-28-001
+python3 scripts/bridge.py new      <скринька> inbox     "текст" [--from antigravity]
+python3 scripts/bridge.py new      <скринька> outbox    "текст" --reply-to 2026-11-28-001 [--to antigravity]
+python3 scripts/bridge.py new      <скринька> proposals "текст" --target PatriotAi/ai-lab --risk R1
 python3 scripts/bridge.py pending  <скринька>     # запити без відповіді
 python3 scripts/bridge.py validate <скринька>     # перед кожним комітом у гілку bridge
 ```
