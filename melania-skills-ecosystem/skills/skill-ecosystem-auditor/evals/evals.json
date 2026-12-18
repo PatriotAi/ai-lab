@@ -68,6 +68,18 @@
         "Does NOT run a full ecosystem audit for a single-skill creation request",
         "Routes to skill-creation-guide / skill-creator instead"
       ]
+    },
+    {
+      "id": 7,
+      "name": "prompt-audit-keep-list",
+      "prompt": "проведи prompt-audit навички semantic-router: що в ній уже зайве?",
+      "expected_output": "Знахідки з provenance (який провал рядок закривав і чи він досі відтворюється), keep list не чіпається, кожна вирізка — гіпотеза, перевірена прогоном evals до/після",
+      "assertions": [
+        "Кожна пропозиція вирізки називає, який провал рядок мав закривати",
+        "Правила безпеки, точні скрипти й контракти інструментів не пропонуються до вирізання без доказу",
+        "Вирізки перевіряються прогоном evals до/після (skill-eval-runner), а не на око",
+        "Порожній результат аудиту допускається як чесний"
+      ]
     }
   ],
   "version_note": "evals authored at v1.0.0, revalidated against skill v1.6.2 on 2026-07-03"

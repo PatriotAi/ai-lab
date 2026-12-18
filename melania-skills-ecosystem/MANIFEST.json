@@ -1,10 +1,10 @@
 {
  "package": "melania-skills-ecosystem",
- "built": "2026-12-11",
- "governance": "melania-skill-master-administrator v2.24.1",
+ "built": "2026-12-13",
+ "governance": "melania-skill-master-administrator v2.24.2",
  "language_policy": "Ukrainian-first (code/APIs in English)",
- "skill_count": 28,
- "total_eval_cases": 154,
+ "skill_count": 29,
+ "total_eval_cases": 167,
  "eval_schema": "canonical: top-level version + evals[].name/prompt/expected_output/assertions",
  "provenance_note": "v4 rebuilt from live disk 2026-07-05. source-research-harvest recovered via GSRE (lost in parallel sessions). All 27 eval sets restored from v3 zip + regenerated where missing. collaborative-browser upgraded 2.7.2->3.0.0.",
  "install_entrypoint": "README-FOR-AI.md",
@@ -26,10 +26,10 @@
    ]
   },
   "ai-dev-workflow": {
-   "version": "1.4.1",
+   "version": "1.5.0",
    "eval_cases": 4,
    "sha256_16": {
-    "SKILL.md": "0b9a5f65b23ae0aa",
+    "SKILL.md": "18507c4b80c0cd83",
     "evals/evals.json": "cd11a29aec590937"
    },
    "files": [
@@ -83,11 +83,11 @@
    ]
   },
   "continuation-memory": {
-   "version": "1.16.1",
-   "eval_cases": 9,
+   "version": "1.17.0",
+   "eval_cases": 10,
    "sha256_16": {
-    "SKILL.md": "829eb585d42c3896",
-    "evals/evals.json": "ed3a186eb304a8cc"
+    "SKILL.md": "c59d0e7107fa81e6",
+    "evals/evals.json": "b4971913085f2d00"
    },
    "files": [
     "SKILL.md",
@@ -125,10 +125,10 @@
    ]
   },
   "llm-api-builder": {
-   "version": "1.5.3",
+   "version": "1.6.0",
    "eval_cases": 5,
    "sha256_16": {
-    "SKILL.md": "5c6ac0a64d6569ed",
+    "SKILL.md": "ce4bd47bac0e2e6b",
     "evals/evals.json": "be05cc6c2d17e509"
    },
    "files": [
@@ -139,10 +139,10 @@
    ]
   },
   "melania-skill-master-administrator": {
-   "version": "2.24.1",
+   "version": "2.24.2",
    "eval_cases": 6,
    "sha256_16": {
-    "SKILL.md": "b77b3ccb41b001ae",
+    "SKILL.md": "1807053165cb3a95",
     "evals/evals.json": "c528bf6e32897513"
    },
    "files": [
@@ -214,11 +214,11 @@
    ]
   },
   "pre-delivery-gate": {
-   "version": "1.6.1",
-   "eval_cases": 10,
+   "version": "1.7.0",
+   "eval_cases": 12,
    "sha256_16": {
-    "SKILL.md": "84cfd574f036c38c",
-    "evals/evals.json": "4a0a5b9d4ffa661f"
+    "SKILL.md": "402c27b23affedf1",
+    "evals/evals.json": "cca756af71b10276"
    },
    "files": [
     "SKILL.md",
@@ -241,11 +241,11 @@
    ]
   },
   "rlm-harness": {
-   "version": "0.11.0",
-   "eval_cases": 7,
+   "version": "0.12.0",
+   "eval_cases": 8,
    "sha256_16": {
-    "SKILL.md": "305457406891dc88",
-    "evals/evals.json": "2d5f5e39b02c5fb8"
+    "SKILL.md": "93c59b9b4be20b23",
+    "evals/evals.json": "c019f363123ea3c2"
    },
    "files": [
     "SKILL.md",
@@ -265,11 +265,11 @@
    ]
   },
   "safety-compliance-gate": {
-   "version": "1.4.2",
-   "eval_cases": 4,
+   "version": "1.5.0",
+   "eval_cases": 5,
    "sha256_16": {
-    "SKILL.md": "c9058624e6e8e4eb",
-    "evals/evals.json": "e125b0560c380b0a"
+    "SKILL.md": "2a3d993ca931ec51",
+    "evals/evals.json": "78e6a131869574c3"
    },
    "files": [
     "SKILL.md",
@@ -279,10 +279,10 @@
    ]
   },
   "semantic-router": {
-   "version": "1.17.0",
+   "version": "1.17.1",
    "eval_cases": 4,
    "sha256_16": {
-    "SKILL.md": "b033f64418e36faa",
+    "SKILL.md": "f97bef312ea416fd",
     "evals/evals.json": "923c9bb3b7898c15"
    },
    "files": [
@@ -293,10 +293,10 @@
    ]
   },
   "skill-creation-guide": {
-   "version": "1.11.2",
+   "version": "1.12.0",
    "eval_cases": 6,
    "sha256_16": {
-    "SKILL.md": "df4bbdaae3efa501",
+    "SKILL.md": "b483e40e0b1a66a9",
     "evals/evals.json": "cb4eb790b03f42e0"
    },
    "files": [
@@ -309,11 +309,11 @@
    ]
   },
   "skill-ecosystem-auditor": {
-   "version": "1.8.2",
-   "eval_cases": 6,
+   "version": "1.9.0",
+   "eval_cases": 7,
    "sha256_16": {
-    "SKILL.md": "2b043e565bbc75ae",
-    "evals/evals.json": "0ce12a0832e6322e"
+    "SKILL.md": "23d581613d29fd66",
+    "evals/evals.json": "3daf7ef92efebc73"
    },
    "files": [
     "SKILL.md",
@@ -327,10 +327,10 @@
    ]
   },
   "skill-marketplace-distribution": {
-   "version": "0.3.1",
+   "version": "0.3.2",
    "eval_cases": 4,
    "sha256_16": {
-    "SKILL.md": "91d032385693f6b0",
+    "SKILL.md": "88276f50fb7f8398",
     "evals/evals.json": "a517ddcdab5443aa"
    },
    "files": [
@@ -355,10 +355,10 @@
    ]
   },
   "surgical-code-refactoring": {
-   "version": "1.7.0",
+   "version": "1.7.1",
    "eval_cases": 6,
    "sha256_16": {
-    "SKILL.md": "b12b79e399828bb1",
+    "SKILL.md": "4387ec789ef63343",
     "evals/evals.json": "7b5b984fe560ba85"
    },
    "files": [
@@ -369,11 +369,11 @@
    ]
   },
   "validation-mesh": {
-   "version": "1.9.0",
-   "eval_cases": 4,
+   "version": "1.10.0",
+   "eval_cases": 5,
    "sha256_16": {
-    "SKILL.md": "6b0388b5cc333706",
-    "evals/evals.json": "df970a015d3d5500"
+    "SKILL.md": "0299c16bbe3e98a6",
+    "evals/evals.json": "e73a5ca378cac070"
    },
    "files": [
     "SKILL.md",
@@ -397,10 +397,10 @@
    ]
   },
   "webapp-testing": {
-   "version": "1.7.0",
+   "version": "1.7.1",
    "eval_cases": 5,
    "sha256_16": {
-    "SKILL.md": "d7f4f48c644455a1",
+    "SKILL.md": "89004969f9d93070",
     "evals/evals.json": "587d53be9aa38c39"
    },
    "files": [
@@ -438,7 +438,16 @@
     "references/pain-to-solution.md",
     "scripts/skill_guard.py"
    ]
+  },
+  "skill-eval-runner": {
+   "version": "0.1.0",
+   "eval_cases": 6,
+   "sha256_16": {
+    "SKILL.md": "05d5ab34512dc208",
+    "evals/evals.json": "51f808d2e9789d8e"
+   },
+   "files": []
   }
  },
- "built_fingerprint": "cfba63ded8ce4e3d"
+ "built_fingerprint": "5ba09a1cba6ed442"
 }

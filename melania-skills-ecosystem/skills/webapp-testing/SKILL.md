@@ -3,14 +3,14 @@ name: webapp-testing
 description: "Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs. Use this skill when testing web applications, running browser automation, debugging frontend UI, or capturing screenshots of local apps. Також використовуй, коли користувач хоче: протестувати веб-застосунок, налаштувати Playwright-автоматизацію браузера, перевірити UI / доступність / мобільні вьюпорти, зробити visual regression чи скриншоти локального застосунку. НЕ використовувати для не-браузерних юніт-тестів чи бекенд-логіки без UI, ані для спільного інтерактивного веб-серфінгу з агентом (collaborative-browser) — тут лише автоматизовані Playwright-тести."
 license: MIT
 metadata:
-  version: 1.7.0
+  version: 1.7.1
   author: Melania (Master Administrator)
   category: testing
   created: 2026-06-02
-  last_updated: 2026-12-06
+  last_updated: 2026-12-13
 ---
 
-# Web Application Testing — v1.7.0
+# Web Application Testing — v1.7.1
 > Пояснення — українською за замовчуванням (українською-перша); код, селектори та команди лишаються англійською. Перемикання мови лише слідом за користувачем.
 
 
@@ -135,7 +135,7 @@ with sync_playwright() as p:
 
 ## Reference-файли
 
-> ℹ️ **Нотатка:** `scripts/with_server.py` та `examples/` живуть у повному репо [`anthropics/skills/skills/webapp-testing/`](https://github.com/anthropics/skills/tree/main/skills/webapp-testing). Тягни через `web_fetch` за потреби.
+> ℹ️ **Нотатка:** `scripts/with_server.py` та `examples/` живуть у повному репо [`anthropics/skills/skills/webapp-testing/`](https://github.com/anthropics/skills/tree/main/skills/webapp-testing). Тягни через `web_fetch` за потреби. Скрипти — чорні скриньки: спершу `--help`, код у контекст не читай (економія токенів). `with_server.py` має `--timeout` (секунди на сервер, типово 30) і зупиняє сервери у `finally`.
 
 * **examples/** — приклади частих патернів:
   + `element_discovery.py` — пошук кнопок, лінків та інпутів на сторінці
@@ -248,6 +248,7 @@ for vp in VIEWPORTS:
 ---
 
 ## Зміни
+- **v1.7.1** (2026-12-13) — Нотатка: `--help` замість читання коду скриптів; задокументовано `--timeout` (типово 30 с) у `with_server.py` (звірено з `anthropics/skills@c82f95b`). harvest 2026-12-13 (`docs/reviews/2026-12-13-anthropics-skills-harvest.md`)
 - **v1.7.0** (2026-12-06) — Тези eco-browser з пакета власника UKIE (згода 2026-12-06, PR #190): `networkidle` більше не рекомендується — офіційно DISCOURAGED (звірено з документацією Playwright), очікування цільового елемента/відповіді замість нього; нова секція «Еко-патерни» (блокування трафіку, перехоплення JSON, `evaluate_all`, контекст на задачу). Lightpanda/SQLite-кеш селекторів не взято ([S], без коду).
 - **v1.6.1** (2026-09-28) — Ліцензія скіла уніфікована до **MIT** разом з усією екосистемою (директива власника). Зміна лише метаданих; поведінка й артефакт незмінні.
 - **v1.6.0** (2026-07-26) — Секція **Critical Facts**: фактичні твердження скіла винесено окремо й протеговано [C] за Core Rule 14 (claim-evidence). Лише додавання.

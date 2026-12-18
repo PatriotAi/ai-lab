@@ -19,12 +19,12 @@ description: >
 license: MIT
 metadata:
   author: Prompt Ingeniero Ecosystem
-  version: 1.17.0
+  version: 1.17.1
   category: routing
-  last_updated: 2026-11-09
+  last_updated: 2026-12-13
 ---
 
-# Semantic Router — v1.17.0
+# Semantic Router — v1.17.1
 > Працює українською за замовчуванням (українською-перша): рішення про маршрут і пояснення — українською; перемикання лише слідом за користувачем.
 
 
@@ -183,6 +183,8 @@ Fallback на CLI — тільки при miss або помилці tool, не 
 | "оркеструй", "найвищий рівень", "важкий процес", "deep research", "security audit", "перепланування", "RLM", "harness" | rlm-harness | workflow-orchestration |
 | "розбий на агентів", "subagents", "agent team", "паралельно", "fan-out", вибір топології багатоагентної роботи | workflow-orchestration | ai-core-runtime |
 | "створити скіл", "написати SKILL.md", "формат скіла" | skill-creation-guide | melania-skill-master-administrator |
+| "прожени evals", "чи скіл щось додає", "чи нова версія краща", "тест тригерів" | skill-eval-runner | pre-delivery-gate |
+| "збудуй MCP-сервер", "MCP server", "FastMCP" | mcp-builder (вбудована навичка акаунта) | safety-compliance-gate |
 | "оновити скіл", "підвищити версію", "затвердити/package skill" | melania-skill-master-administrator | skill-creation-guide |
 | "аудит скілів", "ревізія екосистеми", "онови скіли" | skill-ecosystem-auditor | validation-mesh |
 | "skill governance", "версія/CHANGELOG", "MA directive", "три закони" | melania-skill-master-administrator | skill-creation-guide |
@@ -354,6 +356,7 @@ Load only on demand — not proactively.
 
 ## Changelog
 _⚠ Історична примітка: окремі ранні записи нижче мають дубльовані номери версій (v1.6.0 двічі — артефакт злиттів). Усі записи збережено; нумерацію НЕ переписано без верифікації джерел._
+- **v1.17.1** (2026-12-13) — Карта маршрутів: +`skill-eval-runner` (прогін evals/A-B/тригери), +`mcp-builder` (вбудована навичка акаунта — маршрут, не копія). harvest 2026-12-13 (`docs/reviews/2026-12-13-anthropics-skills-harvest.md`)
 - **v1.17.0** (2026-11-09) — **Опис під тригер** (рішення власника 2026-11-08, експеримент R1b `experiments/agent-reliability/r1/`): R1 показав, що за старим описом найдешевший клас не викликав навичку жодного разу (0 з 12), середній — 5 з 12. Новий `description`: спершу КОЛИ викликати і що дає лише ця навичка (блок «Routing Decision»), пряма вказівка викликати навіть тоді, коли здається, що можна порадити самому; межі «НЕ для» збережено й доповнено «простого питання без навичок». Принцип збігу за значенням — без змін. Тіло навички не змінено.
 - **v1.16.1** (2026-09-28) — Ліцензія скіла уніфікована до **MIT** разом з усією екосистемою (директива власника). Зміна лише метаданих; поведінка й артефакт незмінні.
 - **v1.16.0** (2026-07-26) — Секція **Critical Facts**: фактичні твердження скіла винесено окремо й протеговано [C] за Core Rule 14 (claim-evidence). Лише додавання.

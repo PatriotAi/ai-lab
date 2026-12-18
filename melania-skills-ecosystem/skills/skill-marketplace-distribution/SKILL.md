@@ -22,14 +22,14 @@ allowed-tools:
   - Write
 license: MIT
 metadata:
-  version: 0.3.1
+  version: 0.3.2
   author: Melania (Master Administrator)
   category: skill-distribution
   created: 2026-06-14
-  last_updated: 2026-09-28
+  last_updated: 2026-12-13
 ---
 
-# Skill Marketplace Distribution — v0.3.1
+# Skill Marketplace Distribution — v0.3.2
 > Українською-перша: рішення/приклади — українською; код/ідентифікатори — англійською.
 > ⚖️ Безпека та комплаєнс — `safety-compliance-gate` (ОБОВ'ЯЗКОВО перед пакуванням/публікацією/комерціалізацією).
 
@@ -130,6 +130,7 @@ author (skill-creation-guide) → validate (validation-mesh)
 curl-синтаксис, умови виплат, submission-флоу).
 
 ## Зміни
+- **v0.3.2** (2026-12-13) — `references/marketplaces.md`: датований зріз skills.sh / SkillsMP / Skills Directory / AgenticSkills (встановлення, телеметрія, якість аудитів). harvest 2026-12-13 (`docs/reviews/2026-12-13-anthropics-skills-harvest.md`)
 - **v0.3.1** (2026-09-28) — Ліцензія скіла уніфікована до **MIT** разом з усією екосистемою (директива власника). Зміна лише метаданих; поведінка й артефакт незмінні.
 - **v0.3.0** (2026-07-26) — Секція **Critical Facts**: фактичні твердження скіла винесено окремо й протеговано [C] за Core Rule 14 (claim-evidence). Лише додавання.
 - **v0.2.1** (2026-07-19) — Self-Dev Wave 2 (аудит 2026-07-18): синхрон H1-банера з frontmatter (був v0.1.1 при version 0.2.0) [#34]; знято хибний тег *(заплановано)* з `references/marketplaces.md` — файл наявний [#35]; виправлено лічильник eval-кейсів у записі v0.2.0 (4, не 5 — фактична похибка) [#31]. Лише документація/метадані; поведінка незмінна.
