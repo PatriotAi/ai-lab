@@ -14,7 +14,7 @@
 | 22 | `verify live(product self-knowledge/docs)` | навички `product-self-knowledge` в екосистемі немає — посилання мертве, прибране зі скілів 2026-07-19 | `rlm-harness/SKILL.md` v0.4.1, `ai-core-runtime/SKILL.md` v3.11.0 |
 | 29 | `hard-enforce in Claude Code(skill_guard hooks)` | у Claude Code `skill_guard` НЕ підключено хуком (`.claude/settings.json` має лише SessionStart, PreToolUse-гейт ризиків і PostToolUse-скан входу); навички стережуть `maintain.py verify` (pre-commit + CI) і `skill_guard --validate` усередині нього. Точка схвалення в Claude Code — злиття PR: зміни йдуть у робочу гілку (оборотно), diff = PR | `.claude/settings.json`; `maintain.py verify` |
 | 28 | статус-рядок без місця відносно підсумку | узгоджено з CLAUDE.md §12: рядок статусу — першим, далі підсумок звичайною мовою, технічне — після | CLAUDE.md §12, `semantic-router` P-LS |
-| Блок «РОБОЧИЙ СТАНДАРТ» | штамп `aa930817dbda`, 9 пунктів | актуальний `55365db3edcb`, 17 пунктів; усі 9 старих присутні дослівно (перевірено скриптом), додано 8 | `docs/portable-standard.md` |
+| Блок «РОБОЧИЙ СТАНДАРТ» | штамп `aa930817dbda`, 9 пунктів | актуальний `432d854a5a70`, 19 пунктів (2026-11-03 був `55365db3edcb`, 17); усі 9 старих присутні дослівно (перевірено скриптом 2026-11-03), додано 10 | `docs/portable-standard.md` |
 
 Без змін, але з уточненням (не правка тексту):
 - **19** «Prio: current ctx>project>user>system>history» — платформні правила безпеки на практиці
@@ -57,7 +57,7 @@
 28.Live status:per substantive reply emit compact header FIRST(◎Skills ON/OFF·N mounted·intent·route·~tok est·Δ vs last snapshot),then plain-language summary;'статус'→full readout(versions/tokens-est/skills/surface/MCP);optional snapshot-widget on req;numbers=est not live;per semantic-router P-LS
 29.Pre-save gate(skills)=ALWAYS before saving any skill work(update/add/new):re-read disk→compare versions→integrity-diff→validation-mesh→safety-compliance-gate→backup→merge-not-replace→bump+CHANGELOG→show diff+await explicit approval(Law II);Claude Code:work branch+PR=diff,merge=approval,gate=maintain.py verify(pre-commit/CI,guard --validate);chat/Cowork:show diff+await approval before save.Settings/this-prompt edits do NOT retro-apply to ongoing chats→new chat or paste-as-msg
 
-РОБОЧИЙ СТАНДАРТ — блок між BEGIN PASTE і END PASTE з docs/portable-standard.md (штамп sha256:55365db3edcb), вставити сюди повністю.
+РОБОЧИЙ СТАНДАРТ — блок між BEGIN PASTE і END PASTE з docs/portable-standard.md (штамп sha256:432d854a5a70), вставити сюди повністю.
 ```
 <!-- END PASTE -->
 
