@@ -4,7 +4,7 @@
  "governance": "melania-skill-master-administrator v2.24.2",
  "language_policy": "Ukrainian-first (code/APIs in English)",
  "skill_count": 29,
- "total_eval_cases": 200,
+ "total_eval_cases": 234,
  "eval_schema": "canonical: top-level version + evals[].name/prompt/expected_output/assertions",
  "provenance_note": "v4 rebuilt from live disk 2026-07-05. source-research-harvest recovered via GSRE (lost in parallel sessions). All 27 eval sets restored from v3 zip + regenerated where missing. collaborative-browser upgraded 2.7.2->3.0.0.",
  "install_entrypoint": "README-FOR-AI.md",
@@ -418,15 +418,16 @@
    ]
   },
   "workflow-orchestration": {
-   "version": "1.6.2",
-   "eval_cases": 4,
+   "version": "1.7.0",
+   "eval_cases": 38,
    "sha256_16": {
-    "SKILL.md": "bd74ea178f0bb036",
-    "evals/evals.json": "30257eca68d27e83"
+    "SKILL.md": "0dd9782f4a6aeb08",
+    "evals/evals.json": "1df37b0b64454f51"
    },
    "files": [
     "SKILL.md",
     "evals/evals.json",
+    "references/execution-rules.md",
     "references/topology-taxonomy.md",
     "scripts/skill_guard.py"
    ]
@@ -460,5 +461,5 @@
    ]
   }
  },
- "built_fingerprint": "cd781cdbfa31f231"
+ "built_fingerprint": "e6802c6abbd164ec"
 }
