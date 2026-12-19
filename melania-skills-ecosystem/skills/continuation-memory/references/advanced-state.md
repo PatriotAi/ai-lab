@@ -120,3 +120,49 @@ STENO:BUILD:ai-core-runtime/SKILL.md:STEP3_VALIDATION:STEP4_OUTPUT:none
 { "id": "<skill-id>", "version": "<версія>", "md5": "<хеш>",
   "last_validated": "<дата>", "last_synced": "<дата>", "status": "valid" }
 ```
+
+---
+
+## Операції над пам'яттю
+_Перенесено з редакції Muza 2026-12-19 (v1.18.0); короткий покажчик — у `SKILL.md` § hot/warm/cold._
+
+- **replace** — новий стан замінює старий у робочій пам'яті; суперечливі стани не накопичуються поруч.
+- **compress** — семантична дефрагментація, не переказ: прибрати невдалі спроби й транзитний шум,
+  зберегти підсумок, робочий код і знайдені факти щільним результатом; причина відкинутої гілки —
+  один рядок.
+- **archive / restore** — завершений блок виноситься (cold), лишається компактний маркер-вказівник:
+  що всередині, де лежить, коли розгортати; restore розгортає його лише за потреби задачі (L1→L3).
+- **promote** — епізод стає сталим фактом лише після перевірки (тест, звірка з оригіналом);
+  неперевірене не просувається.
+- **lock** — правила власника не переписуються стисненням чи підсумовуванням; зміна — лише його рішенням.
+- **delete** — транзитний шум прибирається; видалення значущого — лише за гейтом підтвердження власника.
+
+---
+
+## Скафолд памʼяті проєкту
+_Перенесено з `SKILL.md` 2026-12-19 (v1.18.1) дослівно; у `SKILL.md` — покажчик._
+
+Довговічний дисковий «двійник» continuation-пакета — набір канонічних .md, що його має нести будь-який Claude-керований проєкт/репо:
+
+| Файл | Роль |
+|---|---|
+| `ROADMAP.md` | активний план/фази |
+| `ROADMAP-archive.md` | завершені пункти (щоб ROADMAP лишався стислим) |
+| `CONTEXT.md` | поточний стан: що де лежить, останні рішення |
+| `index.md` | навігація по репо |
+| `log.md` | хронологія рішень |
+
+Парується з `AGENTS.md` (canonical) + тонким `CLAUDE.md` — правило єдиного джерела в `skill-creation-guide`. Continuation-пакет у чаті = L1; цей скафолд на диску = L3-довговічність.
+
+## Memory Persistence Strategies
+
+Перенесено з `SKILL.md` (v1.18.2) дослівно. In Claude.ai, use these in combination:
+
+| Strategy | How | Durability |
+|---|---|---|
+| Continuation package in chat | Paste package at session start | Until tab closes |
+| Memory edits (memory_user_edits) | Ask Claude to add to memory | Across sessions |
+| Progress file on disk | Save to /home/claude/PROGRESS.json | Until VM resets |
+| Paste into new conversation | Copy package, start new chat | Manual but reliable |
+
+**Best practice:** Use all four simultaneously for critical projects.
