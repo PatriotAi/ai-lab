@@ -219,7 +219,7 @@
    "version": "1.8.0",
    "eval_cases": 15,
    "sha256_16": {
-    "SKILL.md": "f66598f42748d031",
+    "SKILL.md": "7fb564aabf24fbb3",
     "evals/evals.json": "c4a8f528a7df1be9"
    },
    "files": [
@@ -273,8 +273,8 @@
    "version": "1.6.0",
    "eval_cases": 9,
    "sha256_16": {
-    "SKILL.md": "1bf40731fff013d7",
-    "evals/evals.json": "7636aa2deee6c0ae"
+    "SKILL.md": "0d3bcaf9315d038f",
+    "evals/evals.json": "ec5d70279f8437db"
    },
    "files": [
     "SKILL.md",
@@ -460,5 +460,5 @@
    ]
   }
  },
- "built_fingerprint": "c9b79f14f6505cdd"
+ "built_fingerprint": "23db5564b10b0000"
 }
