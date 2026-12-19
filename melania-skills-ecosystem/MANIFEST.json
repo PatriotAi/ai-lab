@@ -1,6 +1,6 @@
 {
  "package": "melania-skills-ecosystem",
- "built": "2026-12-13",
+ "built": "2026-12-19",
  "governance": "melania-skill-master-administrator v2.24.2",
  "language_policy": "Ukrainian-first (code/APIs in English)",
  "skill_count": 29,
@@ -83,11 +83,11 @@
    ]
   },
   "continuation-memory": {
-   "version": "1.17.0",
+   "version": "1.17.1",
    "eval_cases": 10,
    "sha256_16": {
-    "SKILL.md": "c59d0e7107fa81e6",
-    "evals/evals.json": "b4971913085f2d00"
+    "SKILL.md": "11dbf02cf075c98d",
+    "evals/evals.json": "1f1f2726489e16b1"
    },
    "files": [
     "SKILL.md",
@@ -135,6 +135,7 @@
     "SKILL.md",
     "evals/evals.json",
     "references/advanced-api.md",
+    "references/cost-latency-caching.md",
     "scripts/skill_guard.py"
    ]
   },
@@ -151,6 +152,7 @@
     "references/CHANGELOG.md",
     "references/full-guide.md",
     "references/lifecycle.md",
+    "references/templates.md",
     "references/update-protocol.md",
     "scripts/skill_guard.py"
    ]
@@ -208,21 +210,21 @@
     "references/python-mcp-advantage.md",
     "references/universal-auth-artifact.md",
     "scripts/SKILL_GUARD_USAGE.md",
-    "scripts/audit.jsonl",
     "scripts/baseline.json",
     "scripts/skill_guard.py"
    ]
   },
   "pre-delivery-gate": {
-   "version": "1.7.0",
+   "version": "1.7.1",
    "eval_cases": 12,
    "sha256_16": {
-    "SKILL.md": "402c27b23affedf1",
+    "SKILL.md": "eebd098c28983924",
     "evals/evals.json": "cca756af71b10276"
    },
    "files": [
     "SKILL.md",
     "evals/evals.json",
+    "gates.json",
     "scripts/skill_guard.py"
    ]
   },
@@ -255,25 +257,28 @@
     "references/model-fit-policy.md",
     "references/recipe-template.md",
     "references/recipes/benchmarking.md",
+    "references/recipes/code-migration.md",
     "references/recipes/codebase-audit.md",
     "references/recipes/competitive-analysis.md",
     "references/recipes/deep-research.md",
     "references/recipes/red-team.md",
     "references/recipes/security-audit.md",
+    "references/session-tree.md",
     "references/spec.md",
     "scripts/skill_guard.py"
    ]
   },
   "safety-compliance-gate": {
-   "version": "1.5.0",
+   "version": "1.5.1",
    "eval_cases": 5,
    "sha256_16": {
-    "SKILL.md": "2a3d993ca931ec51",
-    "evals/evals.json": "78e6a131869574c3"
+    "SKILL.md": "a5059711291374c8",
+    "evals/evals.json": "a02a90530dae2435"
    },
    "files": [
     "SKILL.md",
     "evals/evals.json",
+    "gates.json",
     "references/policy-details.md",
     "scripts/skill_guard.py"
    ]
@@ -440,14 +445,18 @@
    ]
   },
   "skill-eval-runner": {
-   "version": "0.1.0",
+   "version": "0.1.2",
    "eval_cases": 6,
    "sha256_16": {
-    "SKILL.md": "05d5ab34512dc208",
+    "SKILL.md": "b39e763faeaf2d67",
     "evals/evals.json": "51f808d2e9789d8e"
    },
-   "files": []
+   "files": [
+    "SKILL.md",
+    "evals/evals.json",
+    "scripts/skill_guard.py"
+   ]
   }
  },
- "built_fingerprint": "5ba09a1cba6ed442"
+ "built_fingerprint": "f0379b720070ce67"
 }
