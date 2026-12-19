@@ -3,7 +3,7 @@ name: skill-eval-runner
 description: "Реально проганяє evals навички замість «концептуально проходять»: виконавці з навичкою і без (або стара vs нова версія) паралельно, окремий оцінювач із доказами на кожен assertion, агрегат pass-rate з дельтою, критика слабких assertions, сліпе A/B версій, проксі-тест тригерів опису (train/test). ALWAYS use when: прожени evals, перевір чи скіл працює, чи навичка щось додає, чи нова версія краща, бенчмарк навички, A/B версій скіла, тест тригерів, покращ опис щоб тригерився, перед злиттям зміни навички. Also: run evals, skill benchmark, baseline comparison, blind comparison, trigger accuracy, description optimization, недискримінуючий assertion. DO NOT use for: статичну перевірку формату/frontmatter/MANIFEST (validation-mesh, maintain.py verify); оркестрацію всіх перевірок перед видачею (pre-delivery-gate — він ВИКЛИКАЄ цю навичку); написання нової навички (skill-creation-guide); версії/CHANGELOG (melania)."
 license: MIT
 metadata:
-  version: 0.1.1
+  version: 0.1.2
   author: Melania (Master Administrator)
   category: governance-quality
   created: 2026-12-13
@@ -11,7 +11,7 @@ metadata:
   attribution: "Ідеї методу — Anthropic skill-creator (Apache-2.0, github.com/anthropics/skills @ c82f95b), переказано своїми словами; текст не скопійовано."
 ---
 
-# Skill Eval Runner — v0.1.1 — evals, що справді виконуються
+# Skill Eval Runner — v0.1.2 — evals, що справді виконуються
 > Пояснення — українською за замовчуванням (українською-перша); назви інструментів та ідентифікатори лишаються англійською.
 
 ## 🛡️ Протокол Збереження Перед Оновленням
@@ -40,7 +40,7 @@ metadata:
 3. **Запуск парами в ОДНОМУ ході** (не «спершу з навичкою, потім baseline»): виконавець із навичкою отримує шлях до SKILL.md і `prompt` з eval; baseline — той самий `prompt` без навички (або зі старою). Обидва зберігають вихід у свої теки. Токени й тривалість із повідомлення про завершення — одразу в `timing.json` (потім їх не дістати).
 4. **Поки працюють — переглянь assertions:** кожен має бути об'єктивно перевірюваним і назва — зрозумілою без контексту. Суб'єктивне (стиль, дизайн) — якісна оцінка власником, не assertion.
 5. **Оцінювач — окремий агент або скрипт, не виконавець.** Що перевіряється програмно — скриптом. На кожен assertion: `text`, `passed`, `evidence` (цитата/файл). Поверхневий доказ (правильна назва файлу, порожній вміст) = FAIL. Поля й `summary.pass_rate` — за `references/schemas.md` офіційного skill-creator; наш `assertions[]` мапиться в `expectations[].text`.
-6. **Агрегат:** `python3 -I /mnt/skills/examples/skill-creator/scripts/aggregate_benchmark.py /tmp/<skill>-evalrun/iter-<N> --skill-name <skill>` (явний шлях, ізольований режим; скрипт лише stdlib). **Нема монтування** → `git clone --depth 1 https://github.com/anthropics/skills /tmp/anthropics-skills` у нову порожню теку (код не змінювати) і той самий запуск із `/tmp/anthropics-skills/skills/skill-creator/scripts/aggregate_benchmark.py`; розкладка з кроку 2 сумісна з обома версіями → `benchmark.md` (pass-rate, час, токени, mean±stddev, дельта).
+6. **Агрегат:** `python3 -I /mnt/skills/examples/skill-creator/scripts/aggregate_benchmark.py /tmp/<skill>-evalrun/iter-<N> --skill-name <skill>` (явний шлях, ізольований режим; скрипт лише stdlib). **Нема монтування** → клон **закріпленої ревізії**, не HEAD (HEAD — неперевірений код): `git clone -q https://github.com/anthropics/skills /tmp/anthropics-skills && git -C /tmp/anthropics-skills checkout -q --detach c82f95bc9d46711013adb11f692bcd915f559ce0 && test "$(git -C /tmp/anthropics-skills rev-parse HEAD)" = c82f95bc9d46711013adb11f692bcd915f559ce0` у нову порожню теку (код не змінювати; не збіглось — стоп, не запускати) і той самий запуск із `/tmp/anthropics-skills/skills/skill-creator/scripts/aggregate_benchmark.py`; розкладка з кроку 2 сумісна з обома версіями → `benchmark.md` (pass-rate, час, токени, mean±stddev, дельта).
 7. **Аналітик (дешевий клас):** (а) **недискримінуючі** — проходять і з навичкою, і без; (б) **флейкові** — розкид між повторами; (в) ціна: де навичка додає токени без приросту якості.
 8. **Вердикт:** «додає / нейтральна / шкодить» + слабкі assertions із сильнішими формулюваннями. Правка `evals.json` — лише diff + згода власника (Закон II).
 
@@ -74,5 +74,6 @@ metadata:
 Викликають: `pre-delivery-gate` (п.3), `melania` (перед bump), `skill-ecosystem-auditor` (prompt-audit: кожна вирізка — гіпотеза, яку перевіряє Режим A). Топологія виконавців — `workflow-orchestration`; важкий багатонавичковий прогін — `rlm-harness`. Статична валідація — `validation-mesh`.
 
 ## Зміни
+- **v0.1.2** (2026-12-19) — Після рев'ю Codex (P1) до PR #225: запасний шлях агрегатора закріплює ревізію `c82f95bc9d46711013adb11f692bcd915f559ce0` (checkout за повним SHA + звірка `rev-parse`), а не HEAD.
 - **v0.1.1** (2026-12-19) — Після рев'ю Codex до PR #217: запасний шлях агрегатора без монтування (клон `anthropics/skills`), корпус Режиму C — з кореня репо, без PyYAML, з назвами навичок (звірено з YAML-парсером на 29 навичках). MANIFEST.files тепер заповнений.
 - **v0.1.0** (2026-12-13) — Первинна навичка: прогін evals із baseline, оцінювач із доказами та критикою evals, агрегат через офіційний skill-creator за посиланням, сліпе A/B, проксі-тест тригерів (train/test 60/40, ×3). Після рев'ю Codex: назви тек `eval-<id>-<name>` і конфігів `new_skill`/`old_skill` (сумісність і правильний знак дельти з обома версіями агрегатора), повні описи через YAML-парсер замість `grep`. Джерело ідей — harvest `anthropics/skills` (Apache-2.0, переказ своїми словами).
