@@ -102,9 +102,9 @@ def check_git(skills: list, root: Path, ref: str, errors: list) -> None:
             errors.append(f"{s['name']}: done, але злиття PR #{pr} немає в історії {ref}")
 
 
-def waiting_for(pr: dict | None, q: dict | None) -> str:
+def waiting_for(pr: dict | None, q: dict | None, pr_no=None) -> str:
     if not pr:
-        return "PR ще не відкрито"
+        return f"стан PR #{pr_no} не прочитано (немає pr-status)" if pr_no else "PR ще не відкрито"
     if "error" in pr:
         return "стан PR не прочитано"
     if pr.get("draft"):
@@ -177,7 +177,7 @@ def main() -> int:
         g["ci"] = ((p or {}).get("ci") or {}).get("verdict") if p and "error" not in p else None
         g["reviews"] = (p or {}).get("reviews", {}).get("summary") if p and "error" not in p else None
         g["quorum"] = q.get("quorum") if q else None
-        g["waiting_for"] = waiting_for(p, q)
+        g["waiting_for"] = waiting_for(p, q, g["pr"])
         queue.append(g)
 
     count = {st: sum(1 for s in skills if s.get("status") == st) for st in STATUSES}

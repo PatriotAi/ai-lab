@@ -1,8 +1,8 @@
 {
  "schema": "marathon-registry.v1",
  "marathon": "muza-merge-19",
- "updated": "2026-12-19",
- "source": "Слово власника 2026-12-19, ключ claude-night-2026-12-20-0019; план хвиль — docs/reviews/2026-12-19-muza-merge-continuation-router.md:57-73",
+ "updated": "2026-12-20",
+ "source": "Слово власника 2026-12-19, ключ claude-night-2026-12-20-0019; план хвиль — docs/reviews/2026-12-19-muza-merge-continuation-router.md:57-73; PR пари #231 — слово власника 2026-12-20, той самий ключ",
  "repo": "PatriotAi/ai-lab",
  "total": 19,
  "skills": [
@@ -47,7 +47,7 @@
    "location": "melania",
    "plan_wave": "1",
    "status": "in_progress",
-   "pr": null,
+   "pr": 231,
    "branch": "claude/jolly-fermi-ipyebl",
    "muza": {
     "bytes": 48161,
@@ -59,7 +59,7 @@
    "location": "melania",
    "plan_wave": "2",
    "status": "in_progress",
-   "pr": null,
+   "pr": 231,
    "branch": "claude/jolly-fermi-ipyebl",
    "muza": {
     "bytes": 14394,

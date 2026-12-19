@@ -3722,11 +3722,20 @@ echo "════════ 35. Марафон навичок: реєстр, 
 MS="$REPO/automations/marathon-status"; MT="$TMPROOT/marathon"; mkdir -p "$MT/gh"
 ST="python3 $MS/status.py"; PS="python3 $MS/pr-status.py"; QU="python3 $MS/quorum.py"
 
-# 35.1 Чистий реєстр репо: 4/19, тек навичок вистачає → код 0, помилок немає (чисте мовчить)
+# 35.1 Чистий реєстр репо: 4/19, тек навичок вистачає → код 0, помилок немає (чисте мовчить);
+#      PR пари відомий, але pr-status не дано → «не прочитано», а не «PR ще не відкрито»
 out=$($ST --repo-root "$REPO" --out "$MT/s0.json" 2>&1); rc=$?
 got=$(python3 -c "import json;d=json.load(open('$MT/s0.json'));p=d['progress'];print(d['schema'],p['label'],p['in_progress'],p['queued'],len(d['errors']),d['review_queue'][0]['waiting_for'])" 2>&1)
-check "status: чистий реєстр → код 0, 4/19, 2 у роботі, 13 у черзі, пара без PR у черзі рев'ю" \
-  "0 marathon-status.v1 4/19 2 13 0 PR ще не відкрито" "$rc $got"
+check "status: чистий реєстр → код 0, 4/19, 2 у роботі, 13 у черзі, пара з PR без живих даних — «не прочитано»" \
+  "0 marathon-status.v1 4/19 2 13 0 стан PR #231 не прочитано (немає pr-status)" "$rc $got"
+python3 -c "
+import json;r=json.load(open('$MS/registry.json'))
+for s in r['skills']:
+  if s['status']=='in_progress': s['pr']=None
+json.dump(r,open('$MT/r-nopr.json','w'))"
+$ST --registry "$MT/r-nopr.json" --out "$MT/s0n.json" >/dev/null 2>&1
+check "status: пара без номера PR → «PR ще не відкрито»" "PR ще не відкрито" \
+  "$(python3 -c "import json;print(json.load(open('$MT/s0n.json'))['review_queue'][0]['waiting_for'])")"
 
 # 35.2 Зламаний реєстр: кожна поломка окремо → код 1 і названа причина (зламане ловить)
 brk() { # brk <назва> <python-мутація над r> <очікуваний фрагмент помилки> [додаткові аргументи status.py]
@@ -3742,7 +3751,7 @@ brk "дублікат" 'r["skills"][6]["name"]="semantic-router"; r["skills"].po
 brk "total ≠ записів" 'r["skills"].pop()' "total=19, а записів 18"
 brk "done без PR" 'r["skills"][0]["pr"]=None' "done без номера PR"
 brk "невідомий статус" 'r["skills"][7]["status"]="almost"' "невідомий статус"
-brk "in_progress без гілки" 'r["skills"][4]["branch"]=None' "in_progress без гілки"
+brk "in_progress без гілки й без PR" 'r["skills"][4]["branch"]=None; r["skills"][4]["pr"]=None' "in_progress без гілки"
 brk "хеш Muza не 64 hex" 'r["skills"][4]["muza"]["sha256"]="9ea8"' "muza.sha256 не 64 hex"
 brk "чужа схема" 'r["schema"]="v0"' "схема"
 brk "тека навички відсутня" 'r["skills"][8]["name"]="no-such-skill"' "немає .claude/skills/no-such-skill/SKILL.md" --repo-root "$REPO"
