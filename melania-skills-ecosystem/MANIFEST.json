@@ -380,7 +380,7 @@
    "eval_cases": 19,
    "sha256_16": {
     "SKILL.md": "e6ae6cc01da51bef",
-    "evals/evals.json": "f676cf3d8f512823"
+    "evals/evals.json": "421e55e3ddaed6e9"
    },
    "files": [
     "SKILL.md",
@@ -461,5 +461,5 @@
    ]
   }
  },
- "built_fingerprint": "e6802c6abbd164ec"
+ "built_fingerprint": "574bd23146be6706"
 }
