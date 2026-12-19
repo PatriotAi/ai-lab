@@ -273,7 +273,7 @@
    "version": "1.6.0",
    "eval_cases": 8,
    "sha256_16": {
-    "SKILL.md": "a8a892a840865785",
+    "SKILL.md": "b0ea1e6e3e7486e5",
     "evals/evals.json": "322b39fcb0d380c2"
    },
    "files": [
@@ -460,5 +460,5 @@
    ]
   }
  },
- "built_fingerprint": "f388a1cc6ae1a90c"
+ "built_fingerprint": "ee6ce4dc33be35bb"
 }
