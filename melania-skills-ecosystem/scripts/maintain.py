@@ -155,9 +155,18 @@ def frontmatter_version(skill_md: Path) -> str:
 
 
 def disk_files(skill_dir: Path) -> list[str]:
-    """Інвентар файлів навички для MANIFEST.files: усе на диску, крім службових крапкових шляхів."""
-    return sorted(p.relative_to(skill_dir).as_posix() for p in skill_dir.rglob("*")
-                  if p.is_file() and not any(part.startswith(".") for part in p.relative_to(skill_dir).parts))
+    """Інвентар файлів навички для MANIFEST.files: усе на диску, крім службового —
+    крапкових шляхів, FINGERPRINT_SKIP і *.pyc (ті самі правила, що й у відбитку вмісту;
+    інакше кеш Python після імпорту guard-а валив би verify — рев'ю Codex до PR #225)."""
+    out = []
+    for p in skill_dir.rglob("*"):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(skill_dir)
+        if any(part.startswith(".") or part in FINGERPRINT_SKIP for part in rel.parts) or rel.suffix == ".pyc":
+            continue
+        out.append(rel.as_posix())
+    return sorted(out)
 
 
 def eval_count(evals_json: Path) -> int:

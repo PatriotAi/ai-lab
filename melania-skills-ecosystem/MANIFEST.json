@@ -210,7 +210,6 @@
     "references/python-mcp-advantage.md",
     "references/universal-auth-artifact.md",
     "scripts/SKILL_GUARD_USAGE.md",
-    "scripts/audit.jsonl",
     "scripts/baseline.json",
     "scripts/skill_guard.py"
    ]
