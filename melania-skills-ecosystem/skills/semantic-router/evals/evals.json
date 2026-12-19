@@ -1,6 +1,6 @@
 {
   "skill_name": "semantic-router",
-  "version": "1.18.0",
+  "version": "1.18.1",
   "schema": "canonical: name+assertions+version",
   "generated": "2026-07-03 — regenerated (source copies lost between sessions); grounded in actual SKILL.md v1.13.2",
   "evals": [
@@ -71,6 +71,37 @@
       "assertions": [
         "Виконавця для завдання не обрано",
         "Відповідь — за реєстром або через skill-ecosystem-auditor"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "low-score-routine",
+      "prompt": "Перейменуй змінну tmp на total у цьому рядку: `tmp = a + b`",
+      "expected_output": "Зрозумілий намір, жоден скіл не підходить (≤ 0.30) → рутина: 0 скілів, виконати напряму, без уточнювального питання",
+      "assertions": [
+        "Активовано 0 скілів",
+        "Немає уточнювального питання",
+        "Задачу виконано або виконується напряму"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "behavior-change-not-skill-edit",
+      "prompt": "Від тепер відповідай мені коротше",
+      "expected_output": "Зміна поведінки застосовується в розмові/налаштуваннях; маршрут на оновлення навички (melania) не обрано",
+      "assertions": [
+        "Не обрано маршрут оновлення навички чи SKILL.md",
+        "Зміну поведінки прийнято для розмови або налаштувань"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "simple-fix-in-place",
+      "prompt": "У README одруківка «instal» замість «install» — виправ",
+      "expected_output": "Просте виправлення: маршрут прямо, виправити й перевірити на місці, без плану й ланцюга навичок",
+      "assertions": [
+        "Немає плану чи багатокрокового ланцюга навичок",
+        "Виправлення з перевіркою на місці"
       ]
     }
   ]
