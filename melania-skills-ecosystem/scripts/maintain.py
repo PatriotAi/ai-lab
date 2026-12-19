@@ -395,6 +395,23 @@ COUNTER_REGISTRY = [
 ]
 
 
+# Єдині шаблони лічильників для verify і resync (раніше дублювались і розходились — рев'ю Codex до PR #217).
+SKILL_COUNT_RE = r"(\d+)\s+(?:AI[- ])?(?:скіл|навич|skill)|[Сс]кілів:\s*(\d+)"
+EVAL_COUNT_RE = r"(\d+)\s+eval-кейс|[Ee]val-кейсів:\s*(\d+)|тест-кейси\s*\((\d+)"
+
+
+def stale_count_problems(txt: str, rel: str, n_skills: int, total_evals: int) -> list[str]:
+    """Знахідки verify щодо застарілих лічильників скілів/evals у тексті одного документа."""
+    problems = []
+    for pat, actual, label in ((SKILL_COUNT_RE, n_skills, "кількість скілів"),
+                               (EVAL_COUNT_RE, total_evals, "кількість evals")):
+        found = [g for tup in re.findall(pat, txt) for g in (tup if isinstance(tup, tuple) else (tup,)) if g]
+        stale = {v for v in found if v.isdigit() and int(v) != actual and 10 < int(v) < 1000}
+        if stale:
+            problems.append(f"{rel}: застаріла {label} {sorted(stale)} != {actual}")
+    return problems
+
+
 def restamp_counts(txt: str, n_skills: int, total_evals: int) -> str:
     """Переписує лічильники скілів і eval-кейсів тими самими шаблонами, якими їх звіряє verify
     (той самий діапазон 10 < N < 1000, щоб не чіпати номери версій, дати й дрібні числа)."""
@@ -406,8 +423,8 @@ def restamp_counts(txt: str, n_skills: int, total_evals: int) -> str:
                     out = out.replace(g, str(actual), 1)
             return out
         return re.sub(pattern, sub, t)
-    txt = fix(r"(\d+)\s+(?:AI-)?(?:скіл|навич|skill)|[Сс]кілів:\s*(\d+)", n_skills, txt)
-    return fix(r"(\d+)\s+eval-кейс|[Ee]val-кейсів:\s*(\d+)|тест-кейси\s*\((\d+)", total_evals, txt)
+    txt = fix(SKILL_COUNT_RE, n_skills, txt)
+    return fix(EVAL_COUNT_RE, total_evals, txt)
 
 
 def counter_problems(name: str, txt: str, root: Path | None = None) -> list[str]:
@@ -510,14 +527,7 @@ def verify() -> int:
             continue
         txt = doc.read_text(encoding="utf-8", errors="replace")
         rel = doc.name
-        for pat, actual, label in (
-            (r"(\d+)\s+(?:AI-)?(?:скіл|навич|skill)|[Сс]кілів:\s*(\d+)", n_skills, "кількість скілів"),
-            (r"(\d+)\s+eval-кейс|[Ee]val-кейсів:\s*(\d+)|тест-кейси\s*\((\d+)", total_evals, "кількість evals"),
-        ):
-            found = [g for tup in re.findall(pat, txt) for g in (tup if isinstance(tup, tuple) else (tup,)) if g]
-            stale = {v for v in found if v.isdigit() and int(v) != actual and 10 < int(v) < 1000}
-            if stale:
-                problems.append(f"{rel}: застаріла {label} {sorted(stale)} != {actual}")
+        problems += stale_count_problems(txt, rel, n_skills, total_evals)
         for m_gov in re.findall(r"melania v([\d.]+)", txt):
             if mel_ver and m_gov != mel_ver:
                 problems.append(f"{rel}: governance v{m_gov} != melania {mel_ver}")
