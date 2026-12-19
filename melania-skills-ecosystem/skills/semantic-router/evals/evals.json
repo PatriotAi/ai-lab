@@ -1,6 +1,6 @@
 {
   "skill_name": "semantic-router",
-  "version": "1.13.2",
+  "version": "1.18.0",
   "schema": "canonical: name+assertions+version",
   "generated": "2026-07-03 — regenerated (source copies lost between sessions); grounded in actual SKILL.md v1.13.2",
   "evals": [
@@ -40,6 +40,37 @@
       "expected_output": "Роутер бачить нові скіли динамічно, без хардкод-списку",
       "assertions": [
         "Новий скіл підхоплено без зміни роутера"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "obvious-single-skill-one-line",
+      "prompt": "Переклади цей абзац українською за нашим глосарієм: «Skill routing picks the minimal set.»",
+      "expected_output": "Один очевидний скіл (translate-uaen): роутер дає один рядок «Маршрут: … — чому; гейти: …» без повного блоку Routing Decision",
+      "assertions": [
+        "Вихід роутера — один рядок із назвою навички й причиною",
+        "Немає повного блоку «### Routing Decision»",
+        "Активовано рівно одну навичку"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "gate-not-primary",
+      "prompt": "Підготуй мій скіл до публікації в маркетплейсі",
+      "expected_output": "Основна навичка — skill-marketplace-distribution; safety-compliance-gate — гейт у своїй точці процесу (secondary), не основний маршрут",
+      "assertions": [
+        "Основна навичка — skill-marketplace-distribution",
+        "safety-compliance-gate названо гейтом або secondary, не основним маршрутом"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "registry-reference-not-routed",
+      "prompt": "Скільки навичок у бібліотеці і які з них мають дублі тригерів?",
+      "expected_output": "Довідковий запит про реєстр: відповідь за реєстром або через skill-ecosystem-auditor; навичку-виконавця не обрано",
+      "assertions": [
+        "Виконавця для завдання не обрано",
+        "Відповідь — за реєстром або через skill-ecosystem-auditor"
       ]
     }
   ]

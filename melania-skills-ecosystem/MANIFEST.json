@@ -4,7 +4,7 @@
  "governance": "melania-skill-master-administrator v2.24.2",
  "language_policy": "Ukrainian-first (code/APIs in English)",
  "skill_count": 29,
- "total_eval_cases": 167,
+ "total_eval_cases": 173,
  "eval_schema": "canonical: top-level version + evals[].name/prompt/expected_output/assertions",
  "provenance_note": "v4 rebuilt from live disk 2026-07-05. source-research-harvest recovered via GSRE (lost in parallel sessions). All 27 eval sets restored from v3 zip + regenerated where missing. collaborative-browser upgraded 2.7.2->3.0.0.",
  "install_entrypoint": "README-FOR-AI.md",
@@ -83,15 +83,16 @@
    ]
   },
   "continuation-memory": {
-   "version": "1.17.1",
-   "eval_cases": 10,
+   "version": "1.18.0",
+   "eval_cases": 13,
    "sha256_16": {
-    "SKILL.md": "11dbf02cf075c98d",
-    "evals/evals.json": "1f1f2726489e16b1"
+    "SKILL.md": "52a29d7ae4a5565d",
+    "evals/evals.json": "2e706cb9af716df0"
    },
    "files": [
     "SKILL.md",
     "evals/evals.json",
+    "references/CHANGELOG.md",
     "references/advanced-state.md",
     "references/context-engineering.md",
     "scripts/skill_guard.py"
@@ -284,15 +285,16 @@
    ]
   },
   "semantic-router": {
-   "version": "1.17.1",
-   "eval_cases": 4,
+   "version": "1.18.0",
+   "eval_cases": 7,
    "sha256_16": {
-    "SKILL.md": "f97bef312ea416fd",
-    "evals/evals.json": "923c9bb3b7898c15"
+    "SKILL.md": "f63fd79d468ab079",
+    "evals/evals.json": "0628a5580c9c52d3"
    },
    "files": [
     "SKILL.md",
     "evals/evals.json",
+    "references/CHANGELOG.md",
     "references/routing-optimization.md",
     "scripts/skill_guard.py"
    ]
@@ -458,5 +460,5 @@
    ]
   }
  },
- "built_fingerprint": "f0379b720070ce67"
+ "built_fingerprint": "e78d6dc6d80e9ade"
 }
