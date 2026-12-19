@@ -352,6 +352,13 @@ from maintain import restamp_counts
 print(restamp_counts('Library of 28 AI skills; 28 AI-скілів; 28 skills', 29, 167))
 " 2>&1)
 check "канарка: «28 AI skills» / «28 AI-скілів» / «28 skills» → 29" "Library of 29 AI skills; 29 AI-скілів; 29 skills" "$rc_out"
+# verify-канарка: зламаний корпус («28 AI skills» при 29) → знахідка, чистий («29 AI skills») → порожньо.
+vf_out=$(python3 -c "
+import sys; sys.path.insert(0, 'melania-skills-ecosystem/scripts')
+from maintain import stale_count_problems as f
+print(len(f('Library of 28 AI skills', 'D.md', 29, 167)), len(f('Library of 29 AI skills; 167 eval-кейсів', 'D.md', 29, 167)))
+" 2>&1)
+check "канарка verify: «28 AI skills» → знахідка, «29 AI skills» → чисто" "1 0" "$vf_out"
 
 echo ""
 echo "════════ 8. Гейт доказовості тверджень (Core Rule 14) ════════"
