@@ -87,7 +87,7 @@
    "eval_cases": 16,
    "sha256_16": {
     "SKILL.md": "a66347e7dc15e5d1",
-    "evals/evals.json": "55b609f306fc67ae"
+    "evals/evals.json": "ae1493b089d2dce4"
    },
    "files": [
     "SKILL.md",
@@ -285,11 +285,11 @@
    ]
   },
   "semantic-router": {
-   "version": "1.18.1",
+   "version": "1.18.2",
    "eval_cases": 10,
    "sha256_16": {
-    "SKILL.md": "17345c38d3900896",
-    "evals/evals.json": "cffe90f87149175b"
+    "SKILL.md": "d5e2ac417f5db67d",
+    "evals/evals.json": "194c0427b476efb6"
    },
    "files": [
     "SKILL.md",
@@ -460,5 +460,5 @@
    ]
   }
  },
- "built_fingerprint": "5a4c34ca31117931"
+ "built_fingerprint": "846669106c9805fd"
 }
