@@ -153,3 +153,16 @@ _Перенесено з `SKILL.md` 2026-12-19 (v1.18.1) дослівно; у `S
 | `log.md` | хронологія рішень |
 
 Парується з `AGENTS.md` (canonical) + тонким `CLAUDE.md` — правило єдиного джерела в `skill-creation-guide`. Continuation-пакет у чаті = L1; цей скафолд на диску = L3-довговічність.
+
+## Memory Persistence Strategies
+
+Перенесено з `SKILL.md` (v1.18.2) дослівно. In Claude.ai, use these in combination:
+
+| Strategy | How | Durability |
+|---|---|---|
+| Continuation package in chat | Paste package at session start | Until tab closes |
+| Memory edits (memory_user_edits) | Ask Claude to add to memory | Across sessions |
+| Progress file on disk | Save to /home/claude/PROGRESS.json | Until VM resets |
+| Paste into new conversation | Copy package, start new chat | Manual but reliable |
+
+**Best practice:** Use all four simultaneously for critical projects.

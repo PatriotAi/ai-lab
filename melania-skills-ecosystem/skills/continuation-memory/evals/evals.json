@@ -1,8 +1,8 @@
 {
   "skill_name": "continuation-memory",
-  "version": "1.18.1",
+  "version": "1.18.2",
   "schema": "canonical: name+assertions+version",
-  "generated": "2026-07-03 — regenerated (source copies lost between sessions); grounded in actual SKILL.md v1.8.3 — БАЗОВИЙ набір; кейси, додані злиттям з редакцією Muza: v1.18.0 (id 11–13), v1.18.1 (id 14–16), 2026-12-19, на SKILL.md відповідної версії",
+  "generated": "2026-07-03 — regenerated (source copies lost between sessions); grounded in actual SKILL.md v1.8.3 — БАЗОВИЙ набір; кейси, додані злиттям з редакцією Muza: v1.18.0 (id 11–13), 2026-12-19, на SKILL.md відповідної версії; v1.18.1 (id 14–16) — рішення команди, не з Muza і не від рецензента; v1.18.2 — кейсів не додано",
   "evals": [
     {
       "id": 1,

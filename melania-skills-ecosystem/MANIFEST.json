@@ -83,11 +83,11 @@
    ]
   },
   "continuation-memory": {
-   "version": "1.18.1",
+   "version": "1.18.2",
    "eval_cases": 16,
    "sha256_16": {
-    "SKILL.md": "a66347e7dc15e5d1",
-    "evals/evals.json": "ae1493b089d2dce4"
+    "SKILL.md": "74a95bca2db33bab",
+    "evals/evals.json": "f02a821fb5bb97f4"
    },
    "files": [
     "SKILL.md",
@@ -285,11 +285,11 @@
    ]
   },
   "semantic-router": {
-   "version": "1.18.2",
+   "version": "1.18.3",
    "eval_cases": 10,
    "sha256_16": {
-    "SKILL.md": "d5e2ac417f5db67d",
-    "evals/evals.json": "194c0427b476efb6"
+    "SKILL.md": "bb9975c07fda48fb",
+    "evals/evals.json": "db7bfaf480a44ae4"
    },
    "files": [
     "SKILL.md",
@@ -460,5 +460,5 @@
    ]
   }
  },
- "built_fingerprint": "846669106c9805fd"
+ "built_fingerprint": "b85899f154e0d6c8"
 }

@@ -2,7 +2,7 @@
   "skill_name": "semantic-router",
   "version": "1.18.1",
   "schema": "canonical: name+assertions+version",
-  "generated": "2026-07-03 — regenerated (source copies lost between sessions); grounded in actual SKILL.md v1.13.2 — БАЗОВИЙ набір; кейси, додані злиттям з редакцією Muza: v1.18.0 (id 5–7), v1.18.1 (id 8–10), 2026-12-19, на SKILL.md відповідної версії",
+  "generated": "2026-07-03 — regenerated (source copies lost between sessions); grounded in actual SKILL.md v1.13.2 — БАЗОВИЙ набір; кейси, додані злиттям з редакцією Muza: v1.18.0 (id 5–7), 2026-12-19, на SKILL.md відповідної версії; v1.18.1 (id 8–10) — рішення команди, не з Muza і не від рецензента; v1.18.3 — кейсів не додано",
   "evals": [
     {
       "id": 1,
