@@ -361,6 +361,22 @@ print(len(f('Library of 28 AI skills', 'D.md', 29, 167)), len(f('Library of 29 A
 check "канарка verify: «28 AI skills» → знахідка, «29 AI skills» → чисто" "1 0" "$vf_out"
 
 echo ""
+echo "════════ 7¾. Інвентар файлів навички (maintain.py disk_files) ════════"
+cd "$REPO" || exit 1
+# MANIFEST.files — похідне від диска; службове (кеш Python, журнал guard-а, крапкові шляхи) не входить.
+df_out=$(python3 -c "
+import sys, tempfile, pathlib
+sys.path.insert(0, 'melania-skills-ecosystem/scripts')
+from maintain import disk_files
+d = pathlib.Path(tempfile.mkdtemp())
+for f in ('SKILL.md', 'scripts/g.py', 'scripts/__pycache__/g.cpython-311.pyc', 'scripts/x.pyc',
+          'scripts/audit.jsonl', '.snapshots/s.json', 'references/r.md'):
+    (d / f).parent.mkdir(parents=True, exist_ok=True); (d / f).write_text('x')
+print(','.join(disk_files(d)))
+" 2>&1)
+check "канарка: disk_files без кешу Python, журналу guard-а й крапкових шляхів" "SKILL.md,references/r.md,scripts/g.py" "$df_out"
+
+echo ""
 echo "════════ 8. Гейт доказовості тверджень (Core Rule 14) ════════"
 cd "$REPO" || exit 1
 # Canary: гейт має ЛОВИТИ підробки, а не просто мовчати на чистому тексті.

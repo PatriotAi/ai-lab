@@ -23,12 +23,12 @@ description: >
 license: MIT
 metadata:
   author: Prompt Ingeniero Ecosystem
-  version: 1.17.0
+  version: 1.17.1
   category: memory
-  last_updated: 2026-12-13
+  last_updated: 2026-12-19
 ---
 
-# Continuation Memory — v1.17.0
+# Continuation Memory — v1.17.1
 > Працює українською за замовчуванням (українською-перша): пакети, нотатки й приклади — українською; перемикання лише слідом за користувачем.
 
 
@@ -416,6 +416,7 @@ Load only on demand — not proactively.
 ---
 
 ## Зміни
+- **v1.17.1** (2026-12-19) — Eval `package-staleness-and-redaction`: фіктивний токен у промпті + перевірка `[REDACTED]` на його місці (рев'ю Codex до PR #217). Правила не змінено.
 - **v1.17.0** (2026-12-13) — Rules: пакет — знімок, не істина (звірка стану першим кроком, стан із журналу — 12-factor фактор 5); без секретів у пакеті (`[REDACTED]`). Ідеї — `mattpocock/skills` handoff (MIT), 12-factor agents (Apache-2.0); переказ. +1 eval. harvest 2026-12-13 (`docs/reviews/2026-12-13-anthropics-skills-harvest.md`)
 - **v1.16.1** (2026-12-04) — Розвантаження `SKILL.md` (`< 450` рядків за порогом `melania`): розгорнуті приклади `STENO`, `memory_user_edits`, `QSS`, `Typed-Context Handoff` та `Idempotent Sync Tracker` перенесено в `references/advanced-state.md` зі збереженням усіх секцій, правил та однорядкових схем у тілі скіла; уточнено формулювання 7-го інваріанта `QPAIE M7` («ухвалені рішення й відкриті питання»). Лише перенесення прикладів у довідник і уточнення.
 - **v1.16.0** (2026-12-04) — Харвест `QPAIE v1.1` (модуль `M7` — `Quality-Gated Compression`) + дзеркальний фікс закону не-старіння: (1) додано 6-кроковий порядок стиснення (від дедуплікації до підсумку як останньої ланки), 7 недоторканних інваріантів стиснення (зокрема заперечення, одиниці виміру, пороги та походження) і правило відновлення першоджерела при провалі гейта у `SKILL.md` та `references/context-engineering.md`; (2) у `references/context-engineering.md` прибрано зашиту назву й версію моделі у прикладі Compaction API → не-старіюче посилання на клас із docs (Core Rule 11). +1 Critical Fact `[C]`, +1 eval. Лише додавання й де-пін.

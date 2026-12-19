@@ -24,14 +24,14 @@ allowed-tools:
   - Write
 license: MIT
 metadata:
-  version: 1.5.0
+  version: 1.5.1
   author: Melania (Master Administrator)
   category: skill-governance
   created: 2026-06-12
-  last_updated: 2026-12-13
+  last_updated: 2026-12-19
 ---
 
-# Safety & Compliance Gate — v1.5.0
+# Safety & Compliance Gate — v1.5.1
 > Меланія · MA-керований · **під владою `melania-skill-master-administrator`** (Три Закони, авторитет MA).
 > Українською-перша. Детальні правила — у `references/` (вантажити на вимогу, не проактивно).
 
@@ -200,6 +200,7 @@ IP/trademark-методологія (номінативне використан
 ---
 
 ## Зміни
+- **v1.5.1** (2026-12-19) — Eval `intake-red-flags`: без джерела — спершу попросити назву/URL, не вигадувати перевірки (рев'ю Codex до PR #217). Правила не змінено.
 - **v1.5.0** (2026-12-13) — Блок C: червоні прапори intake, ліцензія з LICENSE (CC BY-SA → лише ідеї), оцінки каталогів — сигнал не гейт, поверхня інструкцій як привілейована зміна, недовірений текст у CI-агентах. +1 eval. harvest 2026-12-13 (`docs/reviews/2026-12-13-anthropics-skills-harvest.md`)
 - **v1.4.2** (2026-11-17) — Аудит екосистеми 2026-11-17 (партії 1–3): DO NOT-межі: механіка маркетплейсів → skill-marketplace-distribution (він викликає цей гейт); гейт перед видачею → pre-delivery-gate. Лише правила/межі/покажчики; поведінка незмінна.
 - **v1.4.1** (2026-09-30) — Перевірка поверхні навичок (C2) заявлена **декларативно**: `gates.json`, точка `verify`; `maintain.py verify` викликає її через `scripts/run-gates.py`, а не жорстким вшиванням. Доведено на тому самому зламаному стані, що й v1.4.0: скіл з розширеними правами після штатного `resync` тепер дає `verify` exit 1 (було 0). `gates.json` входить у підпис поверхні. Лише додавання.
