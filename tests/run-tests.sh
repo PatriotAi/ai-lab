@@ -3716,6 +3716,149 @@ got=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['repos'])" 
   || bad "run.sh: лише свіжі репо з переліку" "['x'] + «не оновився: y»" "$got · ${out:0:200}"
 
 echo ""
+echo "════════ 35. Марафон навичок: реєстр, стан PR, кворум, зріз для пульта (2026-12-20) ════════"
+# Інструменти лише читають. gh замінено заглушкою, що ЖУРНАЛЮЄ кожен виклик: тест доводить,
+# що pr-status.py ходить тільки GET-ом і тільки в три дозволені ендпоїнти.
+MS="$REPO/automations/marathon-status"; MT="$TMPROOT/marathon"; mkdir -p "$MT/gh"
+ST="python3 $MS/status.py"; PS="python3 $MS/pr-status.py"; QU="python3 $MS/quorum.py"
+
+# 35.1 Чистий реєстр репо: 4/19, тек навичок вистачає → код 0, помилок немає (чисте мовчить)
+out=$($ST --repo-root "$REPO" --out "$MT/s0.json" 2>&1); rc=$?
+got=$(python3 -c "import json;d=json.load(open('$MT/s0.json'));p=d['progress'];print(d['schema'],p['label'],p['in_progress'],p['queued'],len(d['errors']),d['review_queue'][0]['waiting_for'])" 2>&1)
+check "status: чистий реєстр → код 0, 4/19, 2 у роботі, 13 у черзі, пара без PR у черзі рев'ю" \
+  "0 marathon-status.v1 4/19 2 13 0 PR ще не відкрито" "$rc $got"
+
+# 35.2 Зламаний реєстр: кожна поломка окремо → код 1 і названа причина (зламане ловить)
+brk() { # brk <назва> <python-мутація над r> <очікуваний фрагмент помилки> [додаткові аргументи status.py]
+  local name="$1" mut="$2" want="$3"; shift 3
+  python3 - "$MS/registry.json" "$MT/r-$name.json" "$mut" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1])); exec(sys.argv[3]); json.dump(r, open(sys.argv[2], "w"), ensure_ascii=False)
+PY
+  local o rc; o=$($ST --registry "$MT/r-$name.json" --out "$MT/o-$name.json" "$@" 2>&1); rc=$?
+  [[ "$rc" == 1 && "$o" == *"$want"* ]] && ok "status ловить: $name" || bad "status ловить: $name" "код 1 + «$want»" "код $rc · ${o:0:160}"
+}
+brk "дублікат" 'r["skills"][6]["name"]="semantic-router"; r["skills"].pop()' "дублікат semantic-router"
+brk "total ≠ записів" 'r["skills"].pop()' "total=19, а записів 18"
+brk "done без PR" 'r["skills"][0]["pr"]=None' "done без номера PR"
+brk "невідомий статус" 'r["skills"][7]["status"]="almost"' "невідомий статус"
+brk "in_progress без гілки" 'r["skills"][4]["branch"]=None' "in_progress без гілки"
+brk "хеш Muza не 64 hex" 'r["skills"][4]["muza"]["sha256"]="9ea8"' "muza.sha256 не 64 hex"
+brk "чужа схема" 'r["schema"]="v0"' "схема"
+brk "тека навички відсутня" 'r["skills"][8]["name"]="no-such-skill"' "немає .claude/skills/no-such-skill/SKILL.md" --repo-root "$REPO"
+
+# 35.3 --git-ref: done, а злиття PR в історії немає → ловить; є → мовчить (окремий tmp-репо)
+mk_repo marathon-git
+git commit -q --allow-empty --no-gpg-sign -m "Merge pull request #229 from o/x"
+git commit -q --allow-empty --no-gpg-sign -m "Merge pull request #2300 from o/y"   # #230 як префікс #2300 не рахується
+cd "$REPO" || exit 1
+python3 -c "
+import json;r=json.load(open('$MS/registry.json'))
+for s in r['skills']: s['location']='x'
+json.dump(r,open('$MT/r-git.json','w'))"
+o=$($ST --registry "$MT/r-git.json" --repo-root "$TMPROOT/marathon-git" --git-ref HEAD --out "$MT/o-git.json" 2>&1); rc=$?
+n229=$(python3 -c "import json;print(sum('#229' in e for e in json.load(open('$MT/o-git.json'))['errors']))")
+[[ "$rc" == 1 && "$o" == *"злиття PR #230 немає"* && "$n229" == 0 ]] \
+  && ok "status --git-ref: done без злиття (#230) ловить, наявне (#229) мовчить, #2300 ≠ #230" \
+  || bad "status --git-ref" "код 1 + #230 спіймано + #229 без помилки" "код $rc · #229-помилок $n229 · ${o:0:160}"
+
+# 35.4 pr-status.py із заглушкою gh
+cat > "$MT/gh/gh" <<'SH'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$MT_LOG"
+p="${@: -1}"
+SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+RED=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+case "$p" in
+  repos/O/good/pulls/7) printf '{"number":7,"title":"Пара\\u001b[31m \\u202eesrever\\u202c%s","state":"open","merged":false,"draft":false,"user":{"login":"a"},"head":{"sha":"%s","ref":"claude/x"},"mergeable_state":"clean"}' "$(printf 'x%.0s' {1..300})" "$SHA" ;;
+  repos/O/good/commits/$SHA/check-runs\?*) echo '{"check_runs":[{"id":1,"name":"tests","status":"completed","conclusion":"failure"},{"id":2,"name":"tests","status":"completed","conclusion":"success"},{"id":3,"name":"lint","status":"completed","conclusion":"skipped"}]}' ;;
+  repos/O/good/pulls/7/reviews\?*) echo '[{"user":{"login":"chatgpt-codex-connector[bot]"},"state":"CHANGES_REQUESTED"},{"user":{"login":"chatgpt-codex-connector[bot]"},"state":"COMMENTED"},{"user":{"login":"r"},"state":"APPROVED"}]' ;;
+  repos/O/good/pulls/8) printf '{"number":8,"title":"t","state":"open","head":{"sha":"%s"}}' "$RED" ;;
+  repos/O/good/commits/$RED/check-runs\?*) echo '{"check_runs":[{"id":5,"name":"tests","status":"completed","conclusion":"timed_out"},{"id":6,"name":"build","status":"in_progress","conclusion":null}]}' ;;
+  repos/O/good/pulls/8/reviews\?*) echo '[]' ;;
+  repos/O/bad/*) echo "HTTP 404: Not Found" >&2; exit 1 ;;
+  *) echo "unexpected $p" >&2; exit 1 ;;
+esac
+SH
+chmod +x "$MT/gh/gh"; export MT_LOG="$MT/gh.log"; : > "$MT_LOG"
+out=$(PATH="$MT/gh:$PATH" $PS --json "$MT/prs.json" 'O/good#7' 'O/good#8' 'O/bad#1' 2>&1); rc=$?
+got=$(python3 -c "
+import json;d=json.load(open('$MT/prs.json'))['prs'];g=d['O/good#7'];r=d['O/good#8']
+t=g['title'];print(int('error' in d['O/bad#1']), g['ci']['verdict'], r['ci']['verdict'], r['ci']['failed'], r['ci']['pending'],
+ g['reviews']['summary']['codex'], g['reviews']['summary']['approved'], len(t)<=100, any(c in t for c in '\x1b\u202e\u202c'))" 2>&1)
+check "pr-status: новіший перезапуск перекриває провал; red/pending; Codex COMMENTED не скасовує CHANGES_REQUESTED; назву обрізано й вичищено" \
+  "1 green red ['tests'] ['build'] {'chatgpt-codex-connector[bot]': 'CHANGES_REQUESTED'} ['r'] True False" "$got"
+[[ "$rc" == 0 && "$out" == *"без даних: O/bad#1"* ]] && ok "pr-status: збій одного репо названо, решта прочитана, код 0" \
+  || bad "pr-status: fail-open" "код 0 + без даних: O/bad#1" "код $rc · ${out:0:160}"
+# Лише GET і лише три ендпоїнти: жодних -X/--method/-f/-F/--input, жодного іншого шляху
+viol=$(grep -cvE '^api -H Accept: application/vnd\.github\+json repos/O/(good|bad)/(pulls/[0-9]+(/reviews\?per_page=100&page=[0-9]+)?|commits/[0-9a-f]{40}/check-runs\?per_page=100&page=[0-9]+)$' "$MT_LOG")
+calls=$(wc -l < "$MT_LOG")
+[[ "$viol" == 0 && "$calls" -ge 5 ]] && ok "pr-status: $calls викликів gh — усі GET у три дозволені ендпоїнти" \
+  || bad "pr-status: лише GET" "0 порушень" "$viol порушень із $calls: $(head -c 200 "$MT_LOG")"
+rc=$($PS --json "$MT/x.json" 'O/good#7;rm' >/dev/null 2>&1; echo $?); check "pr-status: некоректна ціль → код 2" "2" "$rc"
+
+# 35.5 quorum.py: чистий вердикт → кворум; кожен із 8 критеріїв зламано окремо → кворуму немає саме через нього
+vd() { printf '```marathon-verdict\n%s\n```\n' "$1"; }
+CLEAN='{"pr": 7, "skills": ["workflow-orchestration"], "date": "2026-12-20", "author": "session_A", "reviewer": "session_B", "scores": {"security": 91, "reviewer": 95, "verify": 99}, "ci": "green", "maintain_verify_errors": 0, "guard_lost": 0, "codex_threads_open": 0}'
+mkdir -p "$MT/rev"; { echo "# рев'ю"; vd "$CLEAN"; } > "$MT/rev/ok.md"
+o=$($QU --require 7 --json "$MT/q0.json" "$MT/rev/ok.md" 2>&1); rc=$?
+[[ "$rc" == 0 && "$o" == *"кворум для PR #7: є"* ]] && ok "quorum: усі 8 критеріїв (91 — межа включно) → кворум є" || bad "quorum: чистий" "код 0 + є" "код $rc · ${o:0:160}"
+qbrk() { # qbrk <код критерію> <python-мутація над v>
+  local code="$1"; python3 -c "
+import json,sys;v=json.loads(sys.argv[1]);exec(sys.argv[2]);print(json.dumps(v,ensure_ascii=False))" "$CLEAN" "$2" > "$MT/v.json"
+  vd "$(cat "$MT/v.json")" > "$MT/rev/b.md"
+  local o rc; o=$($QU --require 7 --json "$MT/qb.json" "$MT/rev/b.md" 2>&1); rc=$?
+  local st; st=$(python3 -c "import json;v=json.load(open('$MT/qb.json'))['latest_by_pr']['7'];print(v['quorum'], v['criteria']['$code'])")
+  [[ "$rc" == 1 && "$st" == "False "* && "$st" != *pass ]] && ok "quorum ловить: $code ($st)" || bad "quorum ловить: $code" "код 1 + False fail/unknown" "код $rc · $st"
+}
+qbrk C1 'v["scores"]["security"]=90'
+qbrk C2 'v["scores"]["reviewer"]=90.9'
+qbrk C3 'del v["scores"]["verify"]'
+qbrk C4 'v["reviewer"]=" Session_a "'
+qbrk C5 'v["ci"]="red"'
+qbrk C6 'v["maintain_verify_errors"]=1'
+qbrk C7 'v["guard_lost"]=2'
+qbrk C8 'v["codex_threads_open"]=1'
+qbrk C8 'v["codex_threads_open"]="0"'
+# Живий CI перекриває задекларований green
+o=$($QU --require 7 --pr-status "$MT/prs.json" --json "$MT/ql.json" "$MT/rev/ok.md" 2>&1); rc=$?   # #7 у заглушці — green
+python3 -c "import json;d=json.load(open('$MT/prs.json'));d['prs']['O/good#7']['ci']['verdict']='red';json.dump(d,open('$MT/prs-red.json','w'))"
+o2=$($QU --require 7 --pr-status "$MT/prs-red.json" --json "$MT/qr.json" "$MT/rev/ok.md" 2>&1); rc2=$?
+[[ "$rc" == 0 && "$rc2" == 1 && "$o2" == *"задекларовано green, а живий CI — red"* ]] \
+  && ok "quorum: живий CI green → кворум; живий red при задекларованому green → немає, з поясненням" \
+  || bad "quorum: живий CI" "0 і 1 + пояснення" "$rc і $rc2 · ${o2:0:160}"
+# Новіший вердикт перекриває старіший; зіпсований блок → код 1
+{ vd "$(echo "$CLEAN" | sed 's/"2026-12-20"/"2026-12-19"/; s/"verify": 99/"verify": 10/')"; vd "$CLEAN"; } > "$MT/rev/two.md"
+o=$($QU --require 7 --json "$MT/q2.json" "$MT/rev/two.md" 2>&1); rc=$?
+sup=$(python3 -c "import json;print([v['superseded'] for v in json.load(open('$MT/q2.json'))['verdicts']])")
+check "quorum: новіший вердикт (за датою) перекриває старіший провальний" "0 [True, False]" "$rc $sup"
+printf '```marathon-verdict\n{"pr": 7, oops}\n```\n' > "$MT/rev/broken.md"
+o=$($QU --json "$MT/q3.json" "$MT/rev/broken.md" 2>&1); rc=$?
+[[ "$rc" == 1 && "$o" == *"зіпсований вердикт"*"broken.md:1"* ]] && ok "quorum: зіпсований блок → код 1 з файлом і рядком" || bad "quorum: зіпсований блок" "код 1" "код $rc · ${o:0:160}"
+o=$($QU --json "$MT/q4.json" "$REPO/docs/reviews" 2>&1); rc=$?
+check "quorum: справжні docs/reviews/ розбираються без помилок (чисте мовчить)" "0" "$rc"
+
+# 35.6 Зріз зі станом PR і кворумом: черга рев'ю й дрейф «done, а PR не злитий»
+python3 -c "
+import json;r=json.load(open('$MS/registry.json'));r['repo']='O/good'
+for s in r['skills']:
+  if s['status']=='in_progress': s['pr']=7
+json.dump(r,open('$MT/r-q.json','w'))"
+$ST --registry "$MT/r-q.json" --pr-status "$MT/prs.json" --quorum "$MT/q0.json" --out "$MT/s1.json" >/dev/null 2>&1; rc=$?
+got=$(python3 -c "
+import json;d=json.load(open('$MT/s1.json'));q=d['review_queue']
+print(len(q), q[0]['pr'], q[0]['skills'], q[0]['ci'], q[0]['quorum'], q[0]['waiting_for'])")
+check "status: пара з PR #7 — один запис у черзі, CI green, кворум є → чекає рішення власника" \
+  "0 1 7 ['workflow-orchestration', 'validation-mesh'] green True рішення власника про злиття" "$rc $got"
+python3 -c "
+import json;r=json.load(open('$MT/r-q.json'));r['skills'][0]['pr']=7
+json.dump(r,open('$MT/r-d.json','w'))"
+o=$($ST --registry "$MT/r-d.json" --pr-status "$MT/prs.json" --out "$MT/s2.json" 2>&1); rc=$?
+[[ "$rc" == 1 && "$o" == *"у реєстрі done, а PR #7 не злитий"* ]] && ok "status ловить дрейф: done у реєстрі, а PR відкритий" \
+  || bad "status: дрейф done" "код 1" "код $rc · ${o:0:160}"
+unset MT_LOG
+
+echo ""
 echo "════════ ПІДСУМОК ════════"
 printf "  пройдено: %d · впало: %d · НЕ ГАНЯЛОСЬ: %d\n" "$PASS" "$FAIL" "$SKIP"
 if (( SKIP > 0 )); then

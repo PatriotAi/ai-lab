@@ -1,0 +1,187 @@
+{
+ "schema": "marathon-registry.v1",
+ "marathon": "muza-merge-19",
+ "updated": "2026-12-19",
+ "source": "Слово власника 2026-12-19, ключ claude-night-2026-12-20-0019; план хвиль — docs/reviews/2026-12-19-muza-merge-continuation-router.md:57-73",
+ "repo": "PatriotAi/ai-lab",
+ "total": 19,
+ "skills": [
+  {
+   "name": "continuation-memory",
+   "location": "melania",
+   "plan_wave": "pilot",
+   "status": "done",
+   "pr": 229,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "semantic-router",
+   "location": "melania",
+   "plan_wave": "pilot",
+   "status": "done",
+   "pr": 229,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "safety-compliance-gate",
+   "location": "melania",
+   "plan_wave": "2",
+   "status": "done",
+   "pr": 230,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "pre-delivery-gate",
+   "location": "melania",
+   "plan_wave": "2",
+   "status": "done",
+   "pr": 230,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "workflow-orchestration",
+   "location": "melania",
+   "plan_wave": "1",
+   "status": "in_progress",
+   "pr": null,
+   "branch": "claude/jolly-fermi-ipyebl",
+   "muza": {
+    "bytes": 48161,
+    "sha256": "9ea87276c4efa52ad318b3ad4ebebe140af9c45d5b57cec6d3591592739f9621"
+   }
+  },
+  {
+   "name": "validation-mesh",
+   "location": "melania",
+   "plan_wave": "2",
+   "status": "in_progress",
+   "pr": null,
+   "branch": "claude/jolly-fermi-ipyebl",
+   "muza": {
+    "bytes": 14394,
+    "sha256": "3e29b2ef7db8e1d2896d1d93aa5ec78a7212922f315400e1c7de1af3b5ee1d5a"
+   }
+  },
+  {
+   "name": "knowledge-synthesizer",
+   "location": "melania",
+   "plan_wave": "1",
+   "status": "queued",
+   "pr": null,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "weekly-review",
+   "location": "lab",
+   "plan_wave": "1",
+   "status": "queued",
+   "pr": null,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "skill-new",
+   "location": "lab",
+   "plan_wave": "1",
+   "status": "queued",
+   "pr": null,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "content-pipeline",
+   "location": "lab",
+   "plan_wave": "1",
+   "status": "queued",
+   "pr": null,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "ai-dev-workflow",
+   "location": "melania",
+   "plan_wave": "2",
+   "status": "queued",
+   "pr": null,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "skill-ecosystem-auditor",
+   "location": "melania",
+   "plan_wave": "2",
+   "status": "queued",
+   "pr": null,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "source-research-harvest",
+   "location": "melania",
+   "plan_wave": "2",
+   "status": "queued",
+   "pr": null,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "surgical-code-refactoring",
+   "location": "melania",
+   "plan_wave": "2",
+   "status": "queued",
+   "pr": null,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "webapp-testing",
+   "location": "melania",
+   "plan_wave": "2",
+   "status": "queued",
+   "pr": null,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "pwa-to-android-app",
+   "location": "melania",
+   "plan_wave": "2",
+   "status": "queued",
+   "pr": null,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "skill-eval-runner",
+   "location": "melania",
+   "plan_wave": "2",
+   "status": "queued",
+   "pr": null,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "gmi-audit",
+   "location": "lab",
+   "plan_wave": "3",
+   "status": "queued",
+   "pr": null,
+   "branch": null,
+   "muza": null
+  },
+  {
+   "name": "translate-uaen",
+   "location": "lab",
+   "plan_wave": "3",
+   "status": "queued",
+   "pr": null,
+   "branch": null,
+   "muza": null
+  }
+ ]
+}
