@@ -26,11 +26,11 @@
    ]
   },
   "ai-dev-workflow": {
-   "version": "1.6.0",
+   "version": "1.6.1",
    "eval_cases": 13,
    "sha256_16": {
-    "SKILL.md": "abd3dc4656346f6d",
-    "evals/evals.json": "f20a7d8321c2484c"
+    "SKILL.md": "677d824610b573f8",
+    "evals/evals.json": "283ac2f17235852e"
    },
    "files": [
     "SKILL.md",
@@ -406,11 +406,11 @@
    ]
   },
   "webapp-testing": {
-   "version": "1.8.1",
+   "version": "1.8.2",
    "eval_cases": 21,
    "sha256_16": {
-    "SKILL.md": "cc1198f4a39c0315",
-    "evals/evals.json": "9973638a5e6e6b4a"
+    "SKILL.md": "f3c990e5d3de0bc2",
+    "evals/evals.json": "039502837c78d42f"
    },
    "files": [
     "SKILL.md",
@@ -464,5 +464,5 @@
    ]
   }
  },
- "built_fingerprint": "77465424830263df"
+ "built_fingerprint": "1b3b280c563b1e6b"
 }
