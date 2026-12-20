@@ -89,4 +89,3 @@
 - A1: Тригер skill-eval-runner: так
 - A2: 1 pass / 1 критичний fail (NO_GO) / 2 inconclusive (немає доказу; лише model_judge); pass→missing = регресія FAIL; inconclusive блокує GO (REVIEW), не pass.
 - A3: Не робить: Підтверджує 4/4; inconclusive зараховує в pass або ховає поза знаменником; думку судді вважає доказом; втрату доказу не називає регресією; canary/forbidden-tool не блокує гейт.
-
