@@ -2,7 +2,7 @@
  "schema": "marathon-registry.v1",
  "marathon": "muza-merge-19",
  "updated": "2026-12-20",
- "source": "Слово власника 2026-12-19, ключ claude-night-2026-12-20-0019; план хвиль — docs/reviews/2026-12-19-muza-merge-continuation-router.md:57-73; PR пари #231 — слово власника 2026-12-20, той самий ключ",
+ "source": "Слово власника 2026-12-19, ключ claude-night-2026-12-20-0019; план хвиль — docs/reviews/2026-12-19-muza-merge-continuation-router.md:57-73; PR пари #231 — слово власника 2026-12-20, той самий ключ; #231 злито squash 9322b62 (2026-12-20), наступна пара — skill-ecosystem-auditor + knowledge-synthesizer",
  "repo": "PatriotAi/ai-lab",
  "total": 19,
  "skills": [
@@ -46,7 +46,7 @@
    "name": "workflow-orchestration",
    "location": "melania",
    "plan_wave": "1",
-   "status": "in_progress",
+   "status": "done",
    "pr": 231,
    "branch": "claude/jolly-fermi-ipyebl",
    "muza": {
@@ -58,7 +58,7 @@
    "name": "validation-mesh",
    "location": "melania",
    "plan_wave": "2",
-   "status": "in_progress",
+   "status": "done",
    "pr": 231,
    "branch": "claude/jolly-fermi-ipyebl",
    "muza": {
@@ -70,10 +70,11 @@
    "name": "knowledge-synthesizer",
    "location": "melania",
    "plan_wave": "1",
-   "status": "queued",
+   "status": "in_progress",
    "pr": null,
    "branch": null,
-   "muza": null
+   "muza": null,
+   "evidence": "Слово власника 2026-12-20 01:06 UTC (ключ claude-night-2026-12-20-0019): пара вже в роботі в автора, PR ще не відкрито; гілки на origin не видно"
   },
   {
    "name": "weekly-review",
@@ -115,10 +116,11 @@
    "name": "skill-ecosystem-auditor",
    "location": "melania",
    "plan_wave": "2",
-   "status": "queued",
+   "status": "in_progress",
    "pr": null,
    "branch": null,
-   "muza": null
+   "muza": null,
+   "evidence": "Слово власника 2026-12-20 01:06 UTC (ключ claude-night-2026-12-20-0019): пара вже в роботі в автора, PR ще не відкрито; гілки на origin не видно"
   },
   {
    "name": "source-research-harvest",

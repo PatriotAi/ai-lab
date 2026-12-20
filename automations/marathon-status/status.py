@@ -8,9 +8,10 @@
 
 ЩО ЛОВИТЬ (помилка → код 1; зріз однаково пишеться, з `errors`):
 - реєстр: не та схема; кількість записів ≠ `total`; дублікати; невідомий статус; `done` без PR;
-  `in_progress` без гілки й без PR; хеш Muza не 64 hex або розмір не додатне ціле;
+  `in_progress` без гілки, без PR і без `evidence` (звідки відомо, що навичка в роботі); хеш Muza не 64 hex або розмір не додатне ціле;
 - `--repo-root`: тека навички відсутня на диску (melania або `.claude/skills/`);
-- `--git-ref`: PR зі статусом `done` не має коміту злиття «Merge pull request #N » в історії ref;
+- `--git-ref`: PR зі статусом `done` не має в історії ref ні коміту злиття «Merge pull request #N »,
+  ні squash-коміту із заголовком, що закінчується на «(#N)»;
 - стан PR: `done`, а PR не злитий — реєстр бреше; `in_progress`/`queued`, а PR уже злитий — попередження
   (реєстр застарів, це не дефект даних).
 
@@ -67,8 +68,8 @@ def check_registry(reg: dict, errors: list) -> list:
             errors.append(f"{n}: pr має бути додатним цілим, а не {pr!r}")
         if st == "done" and not isinstance(pr, int):
             errors.append(f"{n}: статус done без номера PR")
-        if st == "in_progress" and not pr and not s.get("branch"):
-            errors.append(f"{n}: статус in_progress без гілки й без PR")
+        if st == "in_progress" and not pr and not s.get("branch") and not str(s.get("evidence") or "").strip():
+            errors.append(f"{n}: статус in_progress без гілки, без PR і без evidence")
         m = s.get("muza")
         if m is not None:
             if not isinstance(m, dict) or not SHA_RE.match(str(m.get("sha256", ""))):
@@ -98,7 +99,8 @@ def check_git(skills: list, root: Path, ref: str, errors: list) -> None:
     for s in skills:
         pr = s.get("pr")
         if s.get("status") == "done" and isinstance(pr, int) \
-                and not any(x.startswith(f"Merge pull request #{pr} ") for x in subjects):
+                and not any(x.startswith(f"Merge pull request #{pr} ") or x.rstrip().endswith(f"(#{pr})")
+                            for x in subjects):
             errors.append(f"{s['name']}: done, але злиття PR #{pr} немає в історії {ref}")
 
 
@@ -166,7 +168,7 @@ def main() -> int:
             "quorum": q.get("quorum") if q else None,
         })
         if s.get("status") == "in_progress":
-            gk = key or f"branch:{s.get('branch')}"
+            gk = key or (f"branch:{s['branch']}" if s.get("branch") else f"evidence:{s.get('evidence')}")
             g = groups.setdefault(gk, {"pr": pr_no, "branch": s.get("branch"), "skills": [], "_p": p, "_q": q})
             g["skills"].append(s["name"])
 

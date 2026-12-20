@@ -12,7 +12,7 @@
 
 | Файл | Що робить | Вхід → вихід |
 |---|---|---|
-| `registry.json` | реєстр 19 навичок (`marathon-registry.v1`): статус `done`/`in_progress`/`queued`, PR, гілка, хвиля плану, розмір і SHA256 Muza, якщо відомі | — (ведеться руками) |
+| `registry.json` | реєстр 19 навичок (`marathon-registry.v1`): статус `done`/`in_progress`/`queued`, PR, гілка, `evidence`, хвиля плану, розмір і SHA256 Muza, якщо відомі | — (ведеться руками) |
 | `status.py` | **контракт для пульта** `marathon-status.v1`: зводить реєстр + стан PR + кворум, ловить дрейф | файли → один JSON; код 1, якщо є `errors` |
 | `pr-status.py` | `gh api` GET: `pulls/{n}`, `commits/{sha}/check-runs`, `pulls/{n}/reviews` | `OWNER/REPO#N` або `--registry` → `marathon-pr-status.v1` |
 | `quorum.py` | кворум із блоків `marathon-verdict` у `docs/reviews/*.md` | `.md` → `marathon-quorum.v1`; `--require N` для гейта |
@@ -62,7 +62,10 @@ C8 треди Codex закрито. Бракує поля → `unknown` → кв
 - C4 порівнює рядки «автор»/«рецензент» з вердикту; що це справді різні сесії, інструмент не доводить.
 - `check-runs` не бачить старих commit statuses (`statuses` API); CI цього репо — GitHub Actions, тобто check-runs [C].
 - `registry.json` ведеться руками; `status.py` ловить розходження з GitHub (`done`, а PR не злитий) і з
-  `git log` (`--git-ref`), а застарілий `in_progress` при злитому PR — лише попередження.
+  `git log` (`--git-ref`: merge-коміт «Merge pull request #N » або squash із заголовком на «(#N)»), а
+  застарілий `in_progress` при злитому PR — лише попередження.
+- `in_progress` без гілки й PR дозволено лише з полем `evidence` (звідки відомо, що робота йде, — напр.
+  слово власника); такий запис у черзі рев'ю — «PR ще не відкрито».
 - `pr-status.py` бачить лише репо, підключені до сесії (`gh api` поза ними → `error`, названо).
 - Пару `in_progress` без номера PR не видно на GitHub, доки номер не внесено в реєстр.
 

@@ -3725,9 +3725,14 @@ ST="python3 $MS/status.py"; PS="python3 $MS/pr-status.py"; QU="python3 $MS/quoru
 # 35.1 Чистий реєстр репо: 4/19, тек навичок вистачає → код 0, помилок немає (чисте мовчить);
 #      PR пари відомий, але pr-status не дано → «не прочитано», а не «PR ще не відкрито»
 out=$($ST --repo-root "$REPO" --out "$MT/s0.json" 2>&1); rc=$?
-got=$(python3 -c "import json;d=json.load(open('$MT/s0.json'));p=d['progress'];print(d['schema'],p['label'],p['in_progress'],p['queued'],len(d['errors']),d['review_queue'][0]['waiting_for'])" 2>&1)
-check "status: чистий реєстр → код 0, 4/19, 2 у роботі, 13 у черзі, пара з PR без живих даних — «не прочитано»" \
-  "0 marathon-status.v1 4/19 2 13 0 стан PR #231 не прочитано (немає pr-status)" "$rc $got"
+got=$(python3 -c "import json;d=json.load(open('$MT/s0.json'));p=d['progress'];print(d['schema'],p['label'],p['in_progress'],p['queued'],len(d['errors']),(d['review_queue'] or [{'waiting_for':'-'}])[0]['waiting_for'])" 2>&1)
+exp=$(python3 -c "
+import json;r=json.load(open('$MS/registry.json'));c={k:sum(s['status']==k for s in r['skills']) for k in ('done','in_progress','queued')}
+print(f\"0 marathon-status.v1 {c['done']}/{r['total']} {c['in_progress']} {c['queued']} 0\")")
+check "status: чистий реєстр репо → код 0, лічильники = реєстру, помилок немає" "$exp" "$(echo "$rc $got" | cut -d' ' -f1-6)"
+[[ "$got" == *"не прочитано (немає pr-status)" || "$got" == *"PR ще не відкрито" ]] \
+  && ok "status: черга без живих даних не вдає стан PR («не прочитано» / «ще не відкрито»)" \
+  || bad "status: черга без живих даних" "«не прочитано» або «PR ще не відкрито»" "$got"
 python3 -c "
 import json;r=json.load(open('$MS/registry.json'))
 for s in r['skills']:
@@ -3750,9 +3755,10 @@ PY
 brk "дублікат" 'r["skills"][6]["name"]="semantic-router"; r["skills"].pop()' "дублікат semantic-router"
 brk "total ≠ записів" 'r["skills"].pop()' "total=19, а записів 18"
 brk "done без PR" 'r["skills"][0]["pr"]=None' "done без номера PR"
-brk "невідомий статус" 'r["skills"][7]["status"]="almost"' "невідомий статус"
-brk "in_progress без гілки й без PR" 'r["skills"][4]["branch"]=None; r["skills"][4]["pr"]=None' "in_progress без гілки"
-brk "хеш Muza не 64 hex" 'r["skills"][4]["muza"]["sha256"]="9ea8"' "muza.sha256 не 64 hex"
+brk "невідомий статус" 'r["skills"][-1]["status"]="almost"' "невідомий статус"
+IP='s=next(x for x in r["skills"] if x["status"]=="in_progress"); '
+brk "in_progress без гілки, PR і evidence" "$IP"'s.update(branch=None, pr=None, evidence=" ")' "in_progress без гілки"
+brk "хеш Muza не 64 hex" 'next(x for x in r["skills"] if x["muza"])["muza"]["sha256"]="9ea8"' "muza.sha256 не 64 hex"
 brk "чужа схема" 'r["schema"]="v0"' "схема"
 brk "тека навички відсутня" 'r["skills"][8]["name"]="no-such-skill"' "немає .claude/skills/no-such-skill/SKILL.md" --repo-root "$REPO"
 
@@ -3760,15 +3766,17 @@ brk "тека навички відсутня" 'r["skills"][8]["name"]="no-such-
 mk_repo marathon-git
 git commit -q --allow-empty --no-gpg-sign -m "Merge pull request #229 from o/x"
 git commit -q --allow-empty --no-gpg-sign -m "Merge pull request #2300 from o/y"   # #230 як префікс #2300 не рахується
+git commit -q --allow-empty -m "Злиття пари (#231)"   # squash-злиття (підпис вимкнено в mk_repo)
+git commit -q --allow-empty -m "Щось (#2300)"         # (#2300) ≠ (#230)
 cd "$REPO" || exit 1
 python3 -c "
 import json;r=json.load(open('$MS/registry.json'))
 for s in r['skills']: s['location']='x'
 json.dump(r,open('$MT/r-git.json','w'))"
 o=$($ST --registry "$MT/r-git.json" --repo-root "$TMPROOT/marathon-git" --git-ref HEAD --out "$MT/o-git.json" 2>&1); rc=$?
-n229=$(python3 -c "import json;print(sum('#229' in e for e in json.load(open('$MT/o-git.json'))['errors']))")
+n229=$(python3 -c "import json;print(sum(('#229' in e or '#231' in e) for e in json.load(open('$MT/o-git.json'))['errors']))")
 [[ "$rc" == 1 && "$o" == *"злиття PR #230 немає"* && "$n229" == 0 ]] \
-  && ok "status --git-ref: done без злиття (#230) ловить, наявне (#229) мовчить, #2300 ≠ #230" \
+  && ok "status --git-ref: done без злиття (#230) ловить; merge-коміт (#229) і squash «(#231)» мовчать; #2300 ≠ #230" \
   || bad "status --git-ref" "код 1 + #230 спіймано + #229 без помилки" "код $rc · #229-помилок $n229 · ${o:0:160}"
 
 # 35.4 pr-status.py із заглушкою gh
@@ -3856,9 +3864,9 @@ json.dump(r,open('$MT/r-q.json','w'))"
 $ST --registry "$MT/r-q.json" --pr-status "$MT/prs.json" --quorum "$MT/q0.json" --out "$MT/s1.json" >/dev/null 2>&1; rc=$?
 got=$(python3 -c "
 import json;d=json.load(open('$MT/s1.json'));q=d['review_queue']
-print(len(q), q[0]['pr'], q[0]['skills'], q[0]['ci'], q[0]['quorum'], q[0]['waiting_for'])")
+print(len(q), q[0]['pr'], len(q[0]['skills']), q[0]['ci'], q[0]['quorum'], q[0]['waiting_for'])")
 check "status: пара з PR #7 — один запис у черзі, CI green, кворум є → чекає рішення власника" \
-  "0 1 7 ['workflow-orchestration', 'validation-mesh'] green True рішення власника про злиття" "$rc $got"
+  "0 1 7 2 green True рішення власника про злиття" "$rc $got"
 python3 -c "
 import json;r=json.load(open('$MT/r-q.json'));r['skills'][0]['pr']=7
 json.dump(r,open('$MT/r-d.json','w'))"
