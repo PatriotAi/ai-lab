@@ -1,4 +1,4 @@
-# Згода: відкриття PR злиття з Muza (ai-dev-workflow 1.6.0, webapp-testing 1.8.0)
+# Згода: відкриття PR злиття з Muza (ai-dev-workflow 1.6.0, webapp-testing 1.8.1)
 
 | rule | until | причина |
 |---|---|---|
