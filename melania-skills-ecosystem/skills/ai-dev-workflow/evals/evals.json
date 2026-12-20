@@ -1,9 +1,9 @@
 {
   "skill_name": "ai-dev-workflow",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "schema": "canonical: name+assertions+version",
   "generated": "2026-07-03 — regenerated (source copies lost between sessions); grounded in actual SKILL.md v1.2.1",
-  "version_note": "кейси 1–4 — згенеровано 2026-07-03 на SKILL.md v1.2.1; кейси 5–13 перенесено 2026-12-20 з evals редакції Muza (SHA256 0a1b8a15…) на SKILL.md v1.6.0",
+  "version_note": "кейси 1–4 — згенеровано 2026-07-03 на SKILL.md v1.2.1; кейси 5–13 перенесено 2026-12-20 з evals редакції Muza (SHA256 0a1b8a15…) на SKILL.md v1.6.1 (кейси 5–13 написано на v1.6.0)",
   "evals": [
     {
       "id": 1,
