@@ -376,11 +376,11 @@
    ]
   },
   "validation-mesh": {
-   "version": "1.11.0",
+   "version": "1.11.1",
    "eval_cases": 19,
    "sha256_16": {
-    "SKILL.md": "e6ae6cc01da51bef",
-    "evals/evals.json": "421e55e3ddaed6e9"
+    "SKILL.md": "320c6f3f347512d3",
+    "evals/evals.json": "225f5d10a5476a1c"
    },
    "files": [
     "SKILL.md",
@@ -461,5 +461,5 @@
    ]
   }
  },
- "built_fingerprint": "fc65a90df90e0e4e"
+ "built_fingerprint": "8d1fd781761b777b"
 }
