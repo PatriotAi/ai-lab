@@ -2,7 +2,7 @@
  "schema": "marathon-registry.v1",
  "marathon": "muza-merge-19",
  "updated": "2026-12-20",
- "source": "Слово власника 2026-12-19, ключ claude-night-2026-12-20-0019; план хвиль — docs/reviews/2026-12-19-muza-merge-continuation-router.md:57-73; PR пари #231 — слово власника 2026-12-20, той самий ключ; #231 злито squash 9322b62 (2026-12-20), наступна пара — skill-ecosystem-auditor + knowledge-synthesizer; PR пари auditor+synthesizer #232 — слово власника 2026-12-20",
+ "source": "Слово власника 2026-12-19, ключ claude-night-2026-12-20-0019; план хвиль — docs/reviews/2026-12-19-muza-merge-continuation-router.md:57-73; PR пари #231 — слово власника 2026-12-20, той самий ключ; #231 злито squash 9322b62 (2026-12-20), наступна пара — skill-ecosystem-auditor + knowledge-synthesizer; PR пари auditor+synthesizer #232 — слово власника 2026-12-20; #232 злито squash 03defd3, наступна пара — surgical-code-refactoring + skill-eval-runner",
  "repo": "PatriotAi/ai-lab",
  "total": 19,
  "skills": [
@@ -70,7 +70,7 @@
    "name": "knowledge-synthesizer",
    "location": "melania",
    "plan_wave": "1",
-   "status": "in_progress",
+   "status": "done",
    "pr": 232,
    "branch": null,
    "muza": null
@@ -115,7 +115,7 @@
    "name": "skill-ecosystem-auditor",
    "location": "melania",
    "plan_wave": "2",
-   "status": "in_progress",
+   "status": "done",
    "pr": 232,
    "branch": null,
    "muza": null
@@ -133,10 +133,11 @@
    "name": "surgical-code-refactoring",
    "location": "melania",
    "plan_wave": "2",
-   "status": "queued",
+   "status": "in_progress",
    "pr": null,
    "branch": null,
-   "muza": null
+   "muza": null,
+   "evidence": "Слово власника 2026-12-20 (ключ claude-night-2026-12-20-0019): пара в роботі в автора, PR ще не відкрито"
   },
   {
    "name": "webapp-testing",
@@ -160,10 +161,11 @@
    "name": "skill-eval-runner",
    "location": "melania",
    "plan_wave": "2",
-   "status": "queued",
+   "status": "in_progress",
    "pr": null,
    "branch": null,
-   "muza": null
+   "muza": null,
+   "evidence": "Слово власника 2026-12-20 (ключ claude-night-2026-12-20-0019): пара в роботі в автора, PR ще не відкрито"
   },
   {
    "name": "gmi-audit",
