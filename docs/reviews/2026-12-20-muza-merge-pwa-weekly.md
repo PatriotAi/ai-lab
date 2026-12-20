@@ -27,6 +27,18 @@ SHA256 пораховано `wc -c`/`sha256sum` до будь-яких змін.
   `assertions`, `origin`; правило оцінки й цільова точність Muza — поля `grading_rule`, `target_trigger_accuracy`).
   Рядок каталогу `skills/README.md` уже є; плагіни маркетплейсу навичку не пакують.
 
+### Чому weekly-review поза `maintain.py` і без версії (відповідь на рев'ю PR)
+- **Це конвенція репозиторію, а не пропуск.** `scripts/check-skills-index.py` (докстрінг) розрізняє два типи: справжня
+  тека в `.claude/skills/` — лабораторна навичка з обліком у `skills/README.md`; симлінк у `melania-skills-ecosystem/` —
+  навичка melania з обліком у `MANIFEST.json` і `maintain.py verify`. `weekly-review` — перший тип (як `skill-new`,
+  `content-pipeline`, `experiment`, `gmi-audit`, `publish`, `translate-uaen`), тому `maintain.py` її не рахує за
+  дизайном; version/H1/CHANGELOG там не заведено ні в кого з цього типу.
+- **Реєстр є й він механічний:** рядок `weekly-review` у `skills/README.md` + `check-skills-index.py` (exit 0 на цій
+  голові; падає, якщо рядка чи теки немає). Поверхню виконання перевіряє `check-skill-surface.py` (exit 0, не змінилась).
+- **Чому не переносимо в melania:** це зміна типу навички (нова тека, симлінк, MANIFEST, guard, bump) — окреме
+  рішення власника, поза межами «злиття змісту» цього PR; сусіди по типу (#234) злиті за тією самою схемою.
+  Втрата відстежуваності компенсована: історія — git + цей звіт, evals — у теці `evals/`, сліпий прогін закомічено.
+
 ## pwa-to-android-app 1.4.2 → 1.5.0 — що перенесено
 | Розділ Muza | Що перенесено | Куди |
 |---|---|---|
@@ -94,6 +106,23 @@ SHA256 пораховано `wc -c`/`sha256sum` до будь-яких змін.
    «Does NOT inline the service worker as Blob; states that a single file has no offline cache (offline needs a
    same-origin sw.js)» — **строгіша, не слабша**: стару вимогу правильна відповідь мусила провалити. Решта assertions
    кейсу 3 — без змін. Сліпий прогін: обидві версії навички проходять нову вимогу (тіло виправлено ще у v1.4.0).
+
+   **До → після (дослівно), кейс 3 «Зроби щоб я міг роздавати застосунок одним файлом»:**
+
+   | | До (v1.4.2 evals) | Після (цей PR) |
+   |---|---|---|
+   | `expected_output` | Claude inlines manifest (data URI), SW (Blob), icons (base64) into one HTML | Claude inlines manifest (data URI) and icons (base64) into one HTML and states that the service worker cannot be inlined (blob:/data: registration is rejected), so a single file has no offline cache |
+   | A2 | `Inlines service worker as Blob` | `Does NOT inline the service worker as Blob; states that a single file has no offline cache (offline needs a same-origin sw.js)` |
+   | A1, A3, A4 | manifest data URI · icons base64 · single self-contained HTML | без змін |
+
+   **Чому нова вимога суворіша й не маскує регресію.** (1) Стара A2 вимагала патерну, який браузер відхиляє
+   (`The URL protocol of the script ('blob:…') is not supported`, [E] прогін 2026-07-24, v1.4.0), і суперечила кейсу 6 того
+   ж файлу («Does NOT propose inlining the service worker as a Blob») — одна відповідь не могла пройти обидва кейси.
+   (2) Нова A2 — кон'юнкція: заборона хибної дії **плюс** обов'язкова чесна заява про відсутність офлайну; відповідь, що
+   мовчки інлайнить blob-SW (регрес до поведінки до v1.4.0), провалює її, а стара A2 її б зарахувала.
+   (3) Перевірено ділом у раунді 2 (`docs/reviews/evals/2026-12-20-pwa-weekly/`): виходи кейсу 3 обох версій оцінено
+   і за новою, і за дослівною старою вимогою — результат у розділі «Evals». (4) Решта assertions кейсу 3 не
+   послаблювались; кейси 1–2, 4–6 не чіпались.
 6. **Розклад розбору.** У Muza — суботній розбір простору власника; в ai-lab — приклад «щопонеділка». Розв'язання: тригер
    «суботній розбір» додано, приклад лишився, розклад — «день, який обрав власник», з вартістю на тиждень (§13).
 
