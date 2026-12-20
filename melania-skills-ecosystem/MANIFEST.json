@@ -350,11 +350,11 @@
    ]
   },
   "source-research-harvest": {
-   "version": "0.6.0",
+   "version": "0.6.1",
    "eval_cases": 22,
    "sha256_16": {
-    "SKILL.md": "92515b993eb95465",
-    "evals/evals.json": "ddaa7bd52bc56d64"
+    "SKILL.md": "1607a2e665832574",
+    "evals/evals.json": "9a76faac764b2db0"
    },
    "files": [
     "SKILL.md",
@@ -464,5 +464,5 @@
    ]
   }
  },
- "built_fingerprint": "0ae5b3ef05806a4d"
+ "built_fingerprint": "4037a336fb2d5ca4"
 }
