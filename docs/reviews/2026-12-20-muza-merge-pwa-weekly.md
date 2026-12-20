@@ -152,7 +152,7 @@ SHA256 пораховано `wc -c`/`sha256sum` до будь-яких змін.
 - `check-skills-index` 0 · `check-skill-surface` 0 (36 навичок, поверхня не змінилась) · `check-windows` 0 ·
   `check-reversibility` 0 · `check-abstentions` 0 · `check-portable-standard` 0 · `check-checks-catalog` 0 (після
   `git fetch --unshallow`) · `check-action-pinning` 0 · `verify-marketplace` «ГЕЙТ ПРОЙДЕНО». **[E]** вихід у сесії.
-- `tests/run-tests.sh` — пройдено 835 · впало 0 · не ганялось 0, exit 0 (повний клон). **[E]** вихід у сесії.
+- `tests/run-tests.sh` — пройдено 835 · впало 0 · не ганялось 0, exit 0 (повний клон; повторно на фінальній голові — той самий результат). **[E]** вихід у сесії.
 - CI — див. PR.
 
 ## Скан приватних даних
