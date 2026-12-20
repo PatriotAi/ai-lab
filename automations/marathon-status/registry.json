@@ -2,7 +2,7 @@
  "schema": "marathon-registry.v1",
  "marathon": "muza-merge-19",
  "updated": "2026-12-20",
- "source": "Слово власника 2026-12-19, ключ claude-night-2026-12-20-0019; план хвиль — docs/reviews/2026-12-19-muza-merge-continuation-router.md:57-73; PR пари #231 — слово власника 2026-12-20, той самий ключ; #231 злито squash 9322b62 (2026-12-20), наступна пара — skill-ecosystem-auditor + knowledge-synthesizer; PR пари auditor+synthesizer #232 — слово власника 2026-12-20; #232 злито squash 03defd3, наступна пара — surgical-code-refactoring + skill-eval-runner; #233 злито squash b7230cc, наступна пара — skill-new + content-pipeline; #234 злито squash 38abadb, наступна пара — ai-dev-workflow + webapp-testing; PR пари ai-dev-workflow+webapp-testing #235 — слово власника 2026-12-20",
+ "source": "Слово власника 2026-12-19, ключ claude-night-2026-12-20-0019; план хвиль — docs/reviews/2026-12-19-muza-merge-continuation-router.md:57-73; PR пари #231 — слово власника 2026-12-20, той самий ключ; #231 злито squash 9322b62 (2026-12-20), наступна пара — skill-ecosystem-auditor + knowledge-synthesizer; PR пари auditor+synthesizer #232 — слово власника 2026-12-20; #232 злито squash 03defd3, наступна пара — surgical-code-refactoring + skill-eval-runner; #233 злито squash b7230cc, наступна пара — skill-new + content-pipeline; #234 злито squash 38abadb, наступна пара — ai-dev-workflow + webapp-testing; PR пари ai-dev-workflow+webapp-testing #235 — слово власника 2026-12-20; #235 злито squash 38fa707, #236 (pwa+weekly) squash 3fa3913; наступна пара — source-research-harvest + gmi-audit, далі translate-uaen",
  "repo": "PatriotAi/ai-lab",
  "total": 19,
  "skills": [
@@ -79,8 +79,8 @@
    "name": "weekly-review",
    "location": "lab",
    "plan_wave": "1",
-   "status": "queued",
-   "pr": null,
+   "status": "done",
+   "pr": 236,
    "branch": null,
    "muza": null
   },
@@ -106,7 +106,7 @@
    "name": "ai-dev-workflow",
    "location": "melania",
    "plan_wave": "2",
-   "status": "in_progress",
+   "status": "done",
    "pr": 235,
    "branch": null,
    "muza": null
@@ -124,10 +124,11 @@
    "name": "source-research-harvest",
    "location": "melania",
    "plan_wave": "2",
-   "status": "queued",
+   "status": "in_progress",
    "pr": null,
    "branch": null,
-   "muza": null
+   "muza": null,
+   "evidence": "Слово власника 2026-12-20 13:08 (ключ claude-night-2026-12-20-0019): пара в роботі в автора, PR ще не відкрито (#237 і #238 на GitHub не існують)"
   },
   {
    "name": "surgical-code-refactoring",
@@ -142,7 +143,7 @@
    "name": "webapp-testing",
    "location": "melania",
    "plan_wave": "2",
-   "status": "in_progress",
+   "status": "done",
    "pr": 235,
    "branch": null,
    "muza": null
@@ -151,8 +152,8 @@
    "name": "pwa-to-android-app",
    "location": "melania",
    "plan_wave": "2",
-   "status": "queued",
-   "pr": null,
+   "status": "done",
+   "pr": 236,
    "branch": null,
    "muza": null
   },
@@ -169,10 +170,11 @@
    "name": "gmi-audit",
    "location": "lab",
    "plan_wave": "3",
-   "status": "queued",
+   "status": "in_progress",
    "pr": null,
    "branch": null,
-   "muza": null
+   "muza": null,
+   "evidence": "Слово власника 2026-12-20 13:08 (ключ claude-night-2026-12-20-0019): пара в роботі в автора, PR ще не відкрито (#237 і #238 на GitHub не існують)"
   },
   {
    "name": "translate-uaen",
