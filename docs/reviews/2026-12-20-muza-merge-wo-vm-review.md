@@ -15,10 +15,16 @@
 | reviewer | 89 |
 | verify | 89 |
 
-Пройшло [E]: CI 9/9 на `a1c6814`; `maintain.py verify` exit 0; guard обох навичок VALID, заголовків утрачено 0;
-6 check-скриптів exit 0; перенесено 48/48 eval-кейсів (34 + 14), старі 4 + 5 кейсів без змін; 18/18 розділів workflow і
-11/11 розділів validation покрито (SKILL.md + `references/execution-rules.md`; «Експеримент правила» названо серед
-неперенесеного); опис 1 012 і 1 009 символів (парсер YAML) — у межах 1 024; Codex — без знахідок, тредів 0.
+Пройшло [E] (локальні прогони рецензента в робочому дереві на `a1c6814`): `maintain.py verify` exit 0; guard обох
+навичок VALID, заголовків утрачено 0; 6 check-скриптів exit 0; перенесено 48/48 eval-кейсів (34 + 14), старі 4 + 5 кейсів
+без змін; 18/18 розділів workflow і 11/11 розділів validation покрито (SKILL.md + `references/execution-rules.md`;
+«Експеримент правила» названо серед неперенесеного); опис 1 012 і 1 009 символів (парсер YAML) — у межах 1 024.
+CI 9/9 на `a1c6814` [E] — запуски Actions [Security](https://github.com/PatriotAi/ai-lab/actions/runs/50554903023),
+[Code quality](https://github.com/PatriotAi/ai-lab/actions/runs/50554903003),
+[Dependencies](https://github.com/PatriotAi/ai-lab/actions/runs/50554903012) (усі success).
+Codex — без знахідок, тредів 0 [C]: підсумок Codex — один коментар, що переписується на місці, тож стану на коміті він не
+зберігає; рецензент бачив `code_review.commit_sha = 6c8ac28`, `has_any_findings = false`, `status = completed`
+(2026-12-20, до раунду 1; після `6c8ac28` — лише файл згоди й символи кінця рядка).
 
 Знахідки (правило · місце):
 1. **Блокер, security.** Ім'я власника (давальний відмінок) у 4 доданих рядках публічного репо — правило «приватні дані в
@@ -54,7 +60,12 @@
 | reviewer | 93 | числа сліпого прогону WO стосуються старого тексту #15; вплив вказівки на n8n-чекліст (#14) не виміряно — автор назвав це сам |
 | verify | 92 | `check-checks-catalog` у сесії рецензента — «не ганялось» (обрізаний клон, exit 2); локальний `tests/run-tests.sh` обірвано таймаутом на 755 пройдених / 0 провалених — повний набір покриває CI |
 
-Перевірено на `d0fc2cd` [E]: CI 9/9 зелений; Codex — рев'ю саме цього коміту без знахідок, тредів 0; `maintain.py verify`
+Перевірено на `d0fc2cd`: CI 9/9 зелений [E] — запуски Actions
+[Security](https://github.com/PatriotAi/ai-lab/actions/runs/50557400849),
+[Code quality](https://github.com/PatriotAi/ai-lab/actions/runs/50557400828),
+[Dependencies](https://github.com/PatriotAi/ai-lab/actions/runs/50557400844) (усі success); Codex — рев'ю саме цього коміту
+без знахідок, тредів 0 [C] (спостережено рецензентом у підсумку Codex: `commit_sha = d0fc2cd…`, `has_any_findings = false`;
+підсумок переписується на місці). Локальні прогони рецензента [E]: `maintain.py verify`
 exit 0; guard обох навичок exit 0, заголовків утрачено 0; `check-skill-surface`, `check-skills-index`, `check-windows`,
 `check-reversibility`, `check-abstentions`, `check-portable-standard` — exit 0; скан імені власника по всьому дереву гілки:
 1 входження, і воно давнє (`melania-skills-ecosystem/continuations/CONTINUATION-2026-07-11.md`, є в `main` з липня; PR його
@@ -67,7 +78,8 @@ exit 0; guard обох навичок exit 0, заголовків утраче�
 
 ## Вердикт
 Кворум за §5 досягнуто: рецензент не автор; security 94, reviewer 93, verify 92 (кожна ≥ 91); CI зелений на останньому
-коміті; `maintain.py verify` без помилок; guard — 0 утрачено; треди Codex закрито. Злиття — squash одним комітом, за
+коміті; `maintain.py verify` без помилок; guard — 0 утрачено; треди Codex закрито. Codex на голові з цим документом: тред про теги доказовості біля CI/Codex (позначити [C] або дати перевірний доказ)
+закрито цією правкою — CI дістав посилання на запуски, Codex позначено [C] зі спостереженим станом. Злиття — squash одним комітом, за
 згодою `security/consent.d/2026-12-20-merge-patriotai-ai-lab-231.md`; рецензент зливає, автор — ні.
 
 ```marathon-verdict
