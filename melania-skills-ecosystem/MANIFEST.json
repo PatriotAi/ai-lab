@@ -406,11 +406,11 @@
    ]
   },
   "webapp-testing": {
-   "version": "1.8.0",
+   "version": "1.8.1",
    "eval_cases": 21,
    "sha256_16": {
-    "SKILL.md": "a5ff290f8ed5ed20",
-    "evals/evals.json": "c06eb412ff2cb7c0"
+    "SKILL.md": "cc1198f4a39c0315",
+    "evals/evals.json": "9973638a5e6e6b4a"
    },
    "files": [
     "SKILL.md",
@@ -464,5 +464,5 @@
    ]
   }
  },
- "built_fingerprint": "46fbce17da9239b6"
+ "built_fingerprint": "77465424830263df"
 }

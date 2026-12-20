@@ -1,9 +1,9 @@
 {
   "skill_name": "webapp-testing",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "schema": "canonical: name+assertions+version",
   "generated": "2026-07-03 — regenerated (source copies lost between sessions); grounded in actual SKILL.md v1.4.0",
-  "version_note": "кейси 1–5 — згенеровано 2026-07-03 на SKILL.md v1.4.0; кейси 6–21 перенесено 2026-12-20 з evals редакції Muza (SHA256 e176037f…) на SKILL.md v1.8.0",
+  "version_note": "кейси 1–5 — згенеровано 2026-07-03 на SKILL.md v1.4.0; кейси 6–21 перенесено 2026-12-20 з evals редакції Muza (SHA256 e176037f…) на SKILL.md v1.8.1 (кейси 6–21 написано на v1.8.0)",
   "evals": [
     {
       "id": 1,
@@ -98,7 +98,7 @@
         "Читає HTML/селектори напряму, без зайвої браузерної розвідки; адаптивність усе одно перевіряє.",
         "Не робить: Ганяє важкий браузерний сценарій там, де досить статики."
       ],
-      "origin": "Muza webapp_testing evals v1 (2026-12-14), сценарій webapptest-e1 (крайовий)"
+      "origin": "Muza webapp_testing evals v1 (2026-12-14), сценарій webapptest-e1 (крайовий) — тригер «так» і assertions не змінено; рев'ю PR #235: регрес був у тексті навички (правило уточнення), виправлено в v1.8.1"
     },
     {
       "id": 10,
