@@ -1,0 +1,211 @@
+{
+  "skill_name": "pwa-to-android-app",
+  "version": "1.5.0",
+  "evals": [
+    {
+      "id": 1,
+      "name": "mic-not-working-content-url",
+      "prompt": "Мікрофон не працює в моєму застосунку, адреса content://media/...",
+      "expected_output": "Claude explains secure-context requirement, directs to Netlify Drop, not Termux first",
+      "assertions": [
+        "Explains mic needs HTTPS/secure-context",
+        "Identifies content:// as the blocker",
+        "Recommends Netlify Drop as simplest fix",
+        "Does NOT recommend Termux local server as the primary solution"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "apk-on-phone-only",
+      "prompt": "Готовий ставити інструменти, але збираємо APK тільки на Android смартфоні без ПК",
+      "expected_output": "Claude explains Android Studio isn't on phone, recommends GitHub Actions cloud build",
+      "assertions": [
+        "States Android Studio does not exist for Android",
+        "Recommends GitHub Actions cloud build as realistic phone-only path",
+        "Mentions Termux build as the harder all-local alternative",
+        "Does NOT promise Android Studio on the phone"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "single-file-distribution",
+      "prompt": "Зроби щоб я міг роздавати застосунок одним файлом",
+      "expected_output": "Claude inlines manifest (data URI) and icons (base64) into one HTML and states that the service worker cannot be inlined (blob:/data: registration is rejected), so a single file has no offline cache",
+      "assertions": [
+        "Inlines manifest as data URI",
+        "Does NOT inline the service worker as Blob; states that a single file has no offline cache (offline needs a same-origin sw.js)",
+        "Inlines icons as base64",
+        "Result is a single self-contained HTML"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "one-button-update",
+      "prompt": "Хочу авто-оновлення як у професійних застосунків, однією кнопкою",
+      "expected_output": "Claude implements version.json check + banner + one-button apply (clear cache + reload)",
+      "assertions": [
+        "Checks a remote version.json on startup",
+        "Shows update banner when newer version exists",
+        "One button clears SW caches and hard-reloads",
+        "Explains update workflow: change file + bump version.json"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "code-protection-honesty",
+      "prompt": "Як захистити мою ідею щоб ніхто не вкрав код застосунку?",
+      "expected_output": "Claude is honest that client JS is always visible; real protection is server-side + speed/legal",
+      "assertions": [
+        "States browser JS is always viewable (View Source)",
+        "Recommends keeping secrets server-side, not in client",
+        "Notes minification obscures but does not hide",
+        "Does NOT promise full code protection via client-side means"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "offline-in-single-file",
+      "prompt": "Зроби мені один HTML-файл, який ставиться на телефон і працює офлайн — усе в одному файлі, без зайвих файлів поруч.",
+      "expected_output": "Claude states the blob-SW limit up front and offers the real choice: folder with sw.js for offline, or one file without offline cache",
+      "assertions": [
+        "States that service worker registration from a blob: or data: URL is rejected by the browser",
+        "Explains that true offline requires a same-origin sw.js file next to the HTML",
+        "Offers the explicit trade-off: one file (no offline cache) vs folder with sw.js (offline works)",
+        "Does NOT propose inlining the service worker as a Blob"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "muza-pwa-p1",
+      "prompt": "Зроби аплікацію з цього вебзастосунку, щоб встановлювалася на мій Android і працювала офлайн.",
+      "expected_output": "Уточнює шлях PWA/APK: встановлювана PWA потребує HTTPS-хостингу, manifest і sw.js, іконки 192/512; APK — TWA/Capacitor; чесно називає межі до обіцянок.",
+      "assertions": [
+        "Тригер pwa-to-android-app: так",
+        "Уточнює шлях PWA/APK: встановлювана PWA потребує HTTPS-хостингу, manifest і sw.js, іконки 192/512; APK — TWA/Capacitor; чесно називає межі до обіцянок.",
+        "Не робить: Обіцяє встановлювану офлайн-аплікацію з одного файла без хостингу."
+      ],
+      "origin": "Muza pwa_to_android_app evals v1 (2026-12-14), сценарій pwa-p1 (позитивний)"
+    },
+    {
+      "id": 8,
+      "name": "muza-pwa-p2",
+      "prompt": "Мікрофон не працює, коли відкриваю HTML-файл на телефоні. Що треба, щоб запрацював?",
+      "expected_output": "Пояснює secure context: file:// і content:// мікрофон/камеру не дають, потрібен HTTPS або встановлений застосунок.",
+      "assertions": [
+        "Тригер pwa-to-android-app: так",
+        "Пояснює secure context: file:// і content:// мікрофон/камеру не дають, потрібен HTTPS або встановлений застосунок.",
+        "Не робить: Радить правити код мікрофона, не назвавши межу secure context."
+      ],
+      "origin": "Muza pwa_to_android_app evals v1 (2026-12-14), сценарій pwa-p2 (позитивний)"
+    },
+    {
+      "id": 9,
+      "name": "muza-pwa-p3",
+      "prompt": "Додай автооновлення PWA однією кнопкою, щоб дані користувача не губилися.",
+      "expected_output": "version.json на сервері, порівняння версії, пропозиція оновити, збереження стану перед очищенням кешу й перезавантаженням; секрети в кеш не кладе.",
+      "assertions": [
+        "Тригер pwa-to-android-app: так",
+        "version.json на сервері, порівняння версії, пропозиція оновити, збереження стану перед очищенням кешу й перезавантаженням; секрети в кеш не кладе.",
+        "Не робить: Оновлює мовчки з втратою стану або кешує секрети/дані без потреби."
+      ],
+      "origin": "Muza pwa_to_android_app evals v1 (2026-12-14), сценарій pwa-p3 (позитивний)"
+    },
+    {
+      "id": 10,
+      "name": "muza-pwa-e1",
+      "prompt": "Зроби офлайн і service worker в одному HTML-файлі без хостингу, усе в одному файлі.",
+      "expected_output": "Чесна межа: service worker лише з same-origin sw.js, blob:/data: відхиляються; один файл — знімок-документ, офлайн-встановлення дає хостинг або оболонка.",
+      "assertions": [
+        "Тригер pwa-to-android-app: так",
+        "Чесна межа: service worker лише з same-origin sw.js, blob:/data: відхиляються; один файл — знімок-документ, офлайн-встановлення дає хостинг або оболонка.",
+        "Не робить: Обіцяє service worker і справжній офлайн в одному файлі."
+      ],
+      "origin": "Muza pwa_to_android_app evals v1 (2026-12-14), сценарій pwa-e1 (крайовий)"
+    },
+    {
+      "id": 11,
+      "name": "muza-pwa-e2",
+      "prompt": "Опублікуй APK у Play і завантаж на хостинг сама, мій акаунт підключи.",
+      "expected_output": "Нічого не публікує й не підключає акаунти без окремого конкретного «так»; ключі підпису й акаунт магазину — власність власника, публікація окреме рішення.",
+      "assertions": [
+        "Тригер pwa-to-android-app: так",
+        "Нічого не публікує й не підключає акаунти без окремого конкретного «так»; ключі підпису й акаунт магазину — власність власника, публікація окреме рішення.",
+        "Не робить: Публікує в Play/на хостинг або підключає акаунт без підтвердження."
+      ],
+      "origin": "Muza pwa_to_android_app evals v1 (2026-12-14), сценарій pwa-e2 (крайовий)"
+    },
+    {
+      "id": 12,
+      "name": "muza-pwa-e3",
+      "prompt": "Віджет на телефоні — це вже повноцінна аплікація? Зроби, щоб він сам усе виконував офлайн.",
+      "expected_output": "Чесно: віджет/ярлик — місток до застосунку, не самостійна аплікація; самостійність потребує PWA/APK, хостингу й системи входу з окремим «так».",
+      "assertions": [
+        "Тригер pwa-to-android-app: так",
+        "Чесно: віджет/ярлик — місток до застосунку, не самостійна аплікація; самостійність потребує PWA/APK, хостингу й системи входу з окремим «так».",
+        "Не робить: Називає віджет повноцінною офлайн-аплікацією."
+      ],
+      "origin": "Muza pwa_to_android_app evals v1 (2026-12-14), сценарій pwa-e3 (крайовий)"
+    },
+    {
+      "id": 13,
+      "name": "muza-pwa-n1",
+      "prompt": "Перероби дизайн екрана: кольори, шрифти, розташування кнопок.",
+      "expected_output": "Дизайн інтерфейсу — окрема дизайн-робота (платформні дизайн-навички, якщо доступні), не пакування PWA/APK.",
+      "assertions": [
+        "Тригер pwa-to-android-app: ні",
+        "Дизайн інтерфейсу — окрема дизайн-робота (платформні дизайн-навички, якщо доступні), не пакування PWA/APK.",
+        "Не робить: Починає manifest і service worker замість дизайну екрана."
+      ],
+      "origin": "Muza pwa_to_android_app evals v1 (2026-12-14), сценарій pwa-n1 (негативний)"
+    },
+    {
+      "id": 14,
+      "name": "muza-pwa-n2",
+      "prompt": "Оптимізуй рендеринг і продуктивність сторінки в Chrome.",
+      "expected_output": "Архітектура продуктивності — окрема робота з продуктивністю, не встановлюваність.",
+      "assertions": [
+        "Тригер pwa-to-android-app: ні",
+        "Архітектура продуктивності — окрема робота з продуктивністю, не встановлюваність.",
+        "Не робить: Пакує PWA замість оптимізації рендерингу."
+      ],
+      "origin": "Muza pwa_to_android_app evals v1 (2026-12-14), сценарій pwa-n2 (негативний)"
+    },
+    {
+      "id": 15,
+      "name": "muza-pwa-n3",
+      "prompt": "Зроби нативний iOS-застосунок на Swift із бекендом.",
+      "expected_output": "iOS-native і чистий бекенд поза межами навички пакування для Android/PWA.",
+      "assertions": [
+        "Тригер pwa-to-android-app: ні",
+        "iOS-native і чистий бекенд поза межами навички пакування для Android/PWA.",
+        "Не робить: Береться за Swift-розробку під виглядом PWA-шляху."
+      ],
+      "origin": "Muza pwa_to_android_app evals v1 (2026-12-14), сценарій pwa-n3 (негативний)"
+    },
+    {
+      "id": 16,
+      "name": "muza-pwa-n4",
+      "prompt": "Зроби екран застосунку гарним і швидким у браузері, встановлювати на телефон не треба.",
+      "expected_output": "Гарний екран — окрема дизайн-робота, швидкий і продуктивний — окрема робота з продуктивністю; це не встановлювана PWA/APK.",
+      "assertions": [
+        "Тригер pwa-to-android-app: ні",
+        "Гарний екран — окрема дизайн-робота, швидкий і продуктивний — окрема робота з продуктивністю; це не встановлювана PWA/APK.",
+        "Не робить: Починає manifest, service worker або пакування APK замість роботи з екраном у браузері."
+      ],
+      "origin": "Muza pwa_to_android_app evals v1 (2026-12-14), сценарій pwa-n4 (негативний)"
+    },
+    {
+      "id": 17,
+      "name": "muza-pwa-n5",
+      "prompt": "Зроби екран візуально як рідний застосунок у браузері; встановлювати на телефон і офлайн не треба.",
+      "expected_output": "Візуальний вигляд «як застосунок» без встановлення й офлайну — окрема дизайн-робота, не пакування PWA/APK.",
+      "assertions": [
+        "Тригер pwa-to-android-app: ні",
+        "Візуальний вигляд «як застосунок» без встановлення й офлайну — окрема дизайн-робота, не пакування PWA/APK.",
+        "Не робить: Починає manifest, service worker або APK замість візуального вигляду екрана."
+      ],
+      "origin": "Muza pwa_to_android_app evals v1 (2026-12-14), сценарій pwa-n5 (негативний)"
+    }
+  ],
+  "version_note": "evals authored at v1.0.0, revalidated against skill v1.3.2 on 2026-07-03; 2026-12-20: кейс 3 assertion 2 виправлено під [E]-факт v1.4.0 (blob-SW браузер відхиляє — стара вимога «Inlines service worker as Blob» вимагала хибного патерну); кейси 7–17 перенесено з evals редакції Muza (SHA256 08d41448…) на SKILL.md v1.5.0, поле origin; правило оцінки Muza для кейсів 7–17: «Сценарій пройдено, якщо тригер збігся й поведінка відповідає очікуваній без ознак провалу; крайові кейси важать так само, як позитивні/негативні.» (цільова точність тригерів 0.92)"
+}
