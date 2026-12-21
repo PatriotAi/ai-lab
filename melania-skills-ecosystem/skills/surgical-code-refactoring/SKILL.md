@@ -3,14 +3,14 @@ name: surgical-code-refactoring
 description: "Token-efficient, dependency-aware methodology for modifying large existing codebases without breaking working functionality. Patch over rewrite, validate BEFORE integrating, regression-check after every change. ALWAYS use when editing a large single-file app, adding features to working code, fixing bugs in a big file, or the user says: не зламай робоче, економ токени, хірургічно, patch not rewrite, додай функцію не переписуючи, перевір перед інтеграцією, surgical, regression check, audit before changes. Also triggers for: великий HTML/JS файл, refactor without breaking, incremental feature integration, dependency-aware edits. DO NOT use for greenfield projects from scratch (ai-dev-workflow), tiny scripts under 100 lines, code review without edits, or a read-only security audit of foreign code (safety-compliance-gate)."
 license: MIT
 metadata:
-  version: 1.8.0
+  version: 1.8.1
   author: Melania (Master Administrator)
   category: code-refactoring
   created: 2026-06-02
-  last_updated: 2026-12-20
+  last_updated: 2026-12-21
 ---
 
-# Surgical Code Refactoring — v1.8.0
+# Surgical Code Refactoring — v1.8.1
 > Метод напрацьований на проєкті AI Gateway (2670-рядковий single-file React/HTML застосунок). Дозволяє додавати складні функції у великий робочий код без регресій і без перевитрати токенів.
 > Українською-перша: пояснення й приклади — українською за замовчуванням; код та технічні ідентифікатори лишаються англійською. Перемикання мови лише слідом за користувачем.
 
@@ -79,6 +79,7 @@ _Джерело ідей: Ponytail (`DietrichGebert/ponytail`, MIT) — пере
 - `grep -n` для пошуку точок інтеграції, оголошень, використань
 - Перевір баланс дужок: `node -e "t.match(/{/g).length===t.match(/}/g).length"`
 - Знайди ВСІ місця де використовується те, що міняєш (`grep -n "funcName"`)
+- **4-етапний аудит перед рефакторингом** *(тези `advanced-code-review`)*: (1) **Безпека:** ін'єкції (`SQL`, `XSS`, `Command Injection`), hardcoded-секрети, авторизація та валідація входу; (2) **Продуктивність:** `N+1`-запити, витоки пам'яті, надлишкові цикли; (3) **Обробка помилок:** перехоплення винятків без падіння застосунку; (4) **Чистота (`Clean Code`):** читабельність імен, `SRP`, `DRY`. Зауваження тріажуй явно як `Резюме / Blockers / Nitpicks / Praise`.
 - Місце зміни знаходь пошуком, а не читанням усього файла; читай лише потрібну гілку — виклики, дані й побічні ефекти.
 
 ### PHASE 2 — PRIORITY MAP
@@ -236,6 +237,7 @@ Load only on demand — not proactively.
 ---
 
 ## Зміни
+- **v1.8.1** (2026-12-21) — У `PHASE 1 — AUDIT` додано 4-етапний аудит (`Security / Performance / Error Handling / Clean Code`) та формат тріажу рев'ю (`Резюме / Blockers / Nitpicks / Praise`) з експерименту `QPAIE` (`advanced-code-review`, за рішенням власника `2026-12-05`). Лише додавання. Зведено з main v1.8.0 (тези PR #187 не були в main; версію піднято над поточною, не відкочено).
 - **v1.8.0** (2026-12-20) — Злиття з редакцією Muza (`docs/reviews/2026-12-20-muza-merge-surgical-evalrunner.md`): мінімальний диф, пояснюваний одним реченням; нова залежність — окреме рішення (походження, ліцензія, вага); «що свідомо не чіпаємо» в карті й звіті; без мовчазного «заодно»; перейменування з рядковими/динамічними посиланнями й доказом 0 старих входжень; видалення лише з доказом і згодою; регрес без тестів — ручний сценарій до/після; «не відтворився — не патч навмання»; розділи «Безпека змін», «Звіт про зміну», «Межі»; React: стабільні ключі, ефекти в одному місці. +11 evals (кейси 7–17). Лише додавання.
 - **v1.7.1** (2026-12-13) — Diagnose: стоп-правило після 3 невдалих фіксів поспіль. harvest 2026-12-13 (`docs/reviews/2026-12-13-anthropics-skills-harvest.md`)
 - **v1.7.0** (2026-11-27) — НОВА секція **«Драбина мінімального рішення»** (харвест Ponytail, MIT; директива власника 2026-11-27 впроваджувати рекомендовані ідеї дослідження): шестищаблева драбина «чи потрібно → вже є → stdlib → встановлена залежність → один рядок → мінімум», заборона нової залежності заради кількох рядків, тест для нетривіальної логіки, коментар `shortcut:`, перелік «ніколи не скорочуй», рядок «що пропущено / не перевірено» у здачі. Дзеркальна лінза: у нас були «Simplicity First» і трасування рядка до запиту, але не було драбини, правила залежностей і обов'язкового рядка про пропущене. +1 eval. Лише додавання; ефект не виміряно — пілот `experiments/minimal-code-ab/`.

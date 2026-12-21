@@ -19,12 +19,12 @@ description: >
 license: MIT
 metadata:
   author: Prompt Ingeniero Ecosystem
-  version: 1.11.1
+  version: 1.11.2
   category: validation
-  last_updated: 2026-12-20
+  last_updated: 2026-12-21
 ---
 
-# Validation Mesh — v1.11.1
+# Validation Mesh — v1.11.2
 > Працює українською за замовчуванням (українською-перша): звіти, вердикти й пояснення — українською; перемикання лише слідом за користувачем.
 
 
@@ -189,6 +189,10 @@ When validating AI-generated content, check:
 - [ ] No "this is how X works" claims contradict provided docs
 - [ ] No confident verdicts on topics outside the provided context
 - [ ] Code references only functions/classes that were actually defined
+- [ ] Code review security: checked injections (`SQL`/`XSS`/Command), hardcoded secrets, auth/input validation
+- [ ] Code review performance & memory: checked `N+1` queries and resource leaks
+- [ ] Code review resilience: exceptions handled without unhandled app crash
+- [ ] Findings strictly separated into `Blockers` (must fix) vs optional `Warnings` / `Nitpicks`
 
 If any check fails → mark that claim as UNKNOWN or INVALID.
 
@@ -363,6 +367,7 @@ Load only on demand — not proactively.
 ---
 
 ## Зміни
+- **v1.11.2** (2026-12-21) — У `Hallucination Detection Checklist` додано 4 контрольні пункти рев'ю коду (ін'єкції й hardcoded-секрети, `N+1`/витоки пам'яті, перехоплення винятків без падіння, розмежування `Blockers` vs `Nitpicks`) з експерименту `QPAIE` (`advanced-code-review`, за рішенням власника `2026-12-05`). Лише додавання. Зведено з main v1.11.1 (тези PR #187 не були в main; версію піднято над поточною, не відкочено).
 - **v1.11.1** (2026-12-20) — Хвиля правок за рецензією PR #231: eval #17 (`muza-valid-rn1`) — очікуваний вихід і A2 переформульовано чисто, зміст той самий (брейншторм — генерація, не валідація; маршрут не цей скіл). SKILL.md поза версією й цим записом не змінювався.
 _⚠ Історична примітка: окремі ранні записи нижче мають дубльовані номери версій (артефакт злиттів). Усі записи збережено; нумерацію НЕ переписано без верифікації джерел._
 - **v1.11.0** (2026-12-20) — Злиття з редакцією Muza (SHA256 `3e29b2ef…`, 14 394 Б): перехресна валідація тверджень (межі із сусідами, порядок 1–6, вихід із чотирма статусами й блоком «що не вдалося підтвердити»), дві осі «походження × рівень» + DATA GAP, калібрований прогноз, вірність тексту, контрольні точки на стиках модулів, nudge до самоперевірки, рекомендація навчального ресурсу; Claim-Evidence +2 рядки (звіт ≠ доказ, покриття = перелік інцидентів); опис +тригери Muza й анти-тригери. Ім'я власника → «власник»; EPOS зіставлено з тегами ai-lab. Evals +14 (6–19, з редакції Muza). Запис злиття — `docs/reviews/2026-12-20-muza-merge-wo-vm.md`.
