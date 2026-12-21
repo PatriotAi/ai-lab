@@ -121,8 +121,7 @@
 
 ### Хвиля 6 — дельта (після слова власника «ПРОДОВЖУЙ зараз», крок 2–4)
 - CI main `6c3426b`: 7/7 success [E]. Відкритий із марафону лишався лише #222.
-- **#244** semantic-router 1.18.3→1.18.4 (+2 рядки маршрутів для навичок із #187): рев'ю 97/94/96, мінус «−6 перетин тригерів із knowledge-synthesizer» знято звуженням тригерів; `maintain.py verify`, `check-skill-surface`, `verify-marketplace`, `check-portable-standard` — exit 0 [E]. Злиття — за кворумом на новій голові + CI 9/9 (статус — у Resume).
+- **#244** semantic-router 1.18.3→1.18.4 (+2 рядки маршрутів для навичок із #187): рев'ю 97/94/96, мінус «−6 перетин тригерів із knowledge-synthesizer» знято звуженням тригерів; `maintain.py verify`, `check-skill-surface`, `verify-marketplace`, `check-portable-standard` — exit 0 [E]. Станом на 2026-12-22 ~01:00 CET: #244 відкритий, голова `40865b6` (після звуження тригерів), CI ще виконується; злиття — за кворумом на цій голові + CI 9/9; consent на злиття #244/#245 — `security/consent.d/2026-12-22-merge-patriotai-ai-lab-244-245.md`.
 - Пакет продовження `docs/continuation/2026-12-21-after-compact-2244-0f101925.md` заповнено й `validate` → «пакет повний» [E]; входить у цей журнальний PR (канон: пакет → PR у main).
 - #222 лишається запарковано (чернетка, verdict 55) — неповне не зливати.
 - Resume: 1) CI main; 2) статус #244 і журнального PR (GET); 3) #222 — за автором.
-
