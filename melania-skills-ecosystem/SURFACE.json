@@ -1,5 +1,5 @@
 {
-  "about": "Підпис виконуваної поверхні навичок (allowed-tools · hooks · scripts · gates). Звіряє scripts/check-skill-surface.py; розширення без запису в security/consent.md (rule=skill-surface, ціль=назва навички) — помилка.",
+  "about": "Підпис виконуваної поверхні навичок (allowed-tools · hooks · scripts · gates). Звіряє scripts/check-skill-surface.py; розширення без запису в security/consent.md (skill-surface@<назва навички>) — помилка.",
   "schema": 1,
   "skills": {
     "ai-core-runtime": {
@@ -212,6 +212,14 @@
         "Read",
         "Write"
       ]
+    },
+    "skill-eval-runner": {
+      "gates": null,
+      "hooks": null,
+      "scripts": {
+        "scripts/skill_guard.py": "aafddda608d1be3f"
+      },
+      "tools": null
     },
     "skill-marketplace-distribution": {
       "gates": null,

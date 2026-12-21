@@ -12,8 +12,8 @@
       "name": "melania-governance",
       "source": "./plugins/melania-governance",
       "displayName": "Melania Governance",
-      "description": "Життєвий цикл навичок: створення, версії, аудит екосистеми, гейти безпеки та валідації перед видачею. (7 скілів)",
-      "version": "0.1.1",
+      "description": "Життєвий цикл навичок: створення, версії, аудит екосистеми, прогін evals, гейти безпеки та валідації перед видачею. (8 скілів)",
+      "version": "0.1.2",
       "author": {
         "name": "PatriotAI Lab",
         "url": "https://github.com/PatriotAi"

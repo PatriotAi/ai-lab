@@ -51,7 +51,7 @@ def m1() -> tuple[int, list[str]]:
     with tempfile.TemporaryDirectory() as tmp:
         sandbox = Path(tmp) / "repo"
         shutil.copytree(ROOT / "security", sandbox / "security",
-                        ignore=shutil.ignore_patterns("audit", "tests", "consent.md"))
+                        ignore=shutil.ignore_patterns("audit", "tests", "consent.md", "consent.d"))
         (sandbox / "security" / "consent.md").write_text(
             "# Згода (R5)\n\n| rule | until | причина |\n|---|---|---|\n", encoding="utf-8")
         for label, tool, tool_input in M1_CASES:

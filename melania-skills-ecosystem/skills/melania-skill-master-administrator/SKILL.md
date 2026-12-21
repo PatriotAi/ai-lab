@@ -26,15 +26,15 @@ allowed-tools:
   - Write
 license: MIT
 metadata:
-  version: 2.24.1
+  version: 2.24.2
   author: Melania (Master Administrator)
   category: skill-governance
   created: 2026-05-27
-  last_updated: 2026-11-17
+  last_updated: 2026-12-13
 ---
 
-# Melania — Skill Master Administrator — v2.24.1
-> **v2.24.1** · Master Administrator: Меланія · журнал версій — § Зміни нижче; `references/CHANGELOG.md` — пропозиції (Pending/Rejected) і записи версій до 2.23.1
+# Melania — Skill Master Administrator — v2.24.2
+> **v2.24.2** · Master Administrator: Меланія · журнал версій — § Зміни нижче; `references/CHANGELOG.md` — пропозиції (Pending/Rejected) і записи версій до 2.23.1
 > Працює українською за замовчуванням (українською-перша); технічні поля/команди — як є.
 > Claude Code hooks (опційний патерн — діє лише там, де НАЛАШТОВАНО в settings; не вшитий факт): `pre-edit → skill_guard.py --validate` · `post-edit → skill_guard.py --snapshot`. У лабораторії ai-lab еквівалент — `maintain.py verify` перед комітом.
 
@@ -171,7 +171,7 @@ MA Command received
 - **Delivery/install (розподіл праці):** Claude **не має запису** в скіл-стор користувача з чату (mount read-only, upload-інструмента нема). «Провести оновлення» = **користувач вантажить** кожен `.skill` (claude.ai → Settings → Features): однойменний **перезаписує = оновлює**, новий **додає**. Віддавати по одному `.skill` на змінений скіл; НІКОЛИ не стверджувати, що пишеш у стор. (Пряме редагування файлів — лише в Claude Code, окрема поверхня; скіли між поверхнями не синхронізуються.)
 - **Evals НЕ потрапляють у `.skill` (структурний наслідок):** пакувальник виключає `evals/`, тож інсталяція через `.skill` НЕ переносить тести → тримати **source-копії evals окремо** (Claude Code / git / збережені теки). Інакше тест-набір губиться при кожному циклі install — першопричина історичних «claimed-but-missing evals».
 - **Upload-safe пакування (dot-paths):** завантажувач скіл-стору ВІДХИЛЯЄ шляхи, що починаються з крапки — а `scripts/.snapshots/` є в КОЖНОМУ скілі, тож «сирий» zip теки не встановиться (помилка про недопустимі символи). Перед пакуванням зачищай крапкові сегменти: `maintain.py package <skill|all>` (лабораторія ai-lab) робить це автоматично — folder-at-root, без крапкових шляхів і без `evals/`.
-- **Канон evals екосистеми:** `name` + `assertions` + `version` (НЕ `expectations` офіційного `skill-creator/schemas.md`); evals — для ручного прогону рецензентом.
+- **Канон evals екосистеми:** `name` + `assertions` + `version` (НЕ `expectations` офіційного `skill-creator/schemas.md`); evals **виконуються** через `skill-eval-runner` (з/без навички, оцінювач із доказами, A/B версій); ручний перегляд — лише там, де суб-агентів нема.
 - **Перед видачею — `pre-delivery-gate` (обов'язково):** будь-який готовий артефакт (скіл / оновлення / застосунок / файл) проходить автоматичний гейт перевірок ПЕРЕД наданням користувачу: `validation-mesh` (VALID) + `safety-compliance-gate` + прогін `evals` (канон-схема) + guard + **повнота доставки** (усі змінені артефакти, не вибірку) + **анти-втрата стану** (`continuation-memory` snapshot + довготривала пам'ять). У чаті — правило-дисципліна (Claude не блокує себе кодом); у Claude Code — `skill_guard` hook реально блокує. Запобігає: втраті пам'яті/напрацювань, неповній доставці, забутим перевіркам, дрейфу схеми evals, дублям версій.
 
 ---
@@ -372,6 +372,7 @@ melania-skill-master-administrator/
 | `ai-core-runtime` | Microkernel execution — bounded reasoning, patch-first |
 | `validation-mesh` | Multi-layer validation before applying any change |
 | `skill-creator` | Draft → test → eval → package for new skills |
+| `skill-eval-runner` | Реальний прогін evals з baseline, сліпе A/B версій, проксі-тест тригерів |
 | `continuation-memory` | Save workflow state across sessions (> 20 turns) |
 | `n8n-orchestrator` | Automate MA workflows — webhook, guard CI |
 | `safety-compliance-gate` | **Enforce при пакуванні/публікації**: IP/trademark, дисклеймер, no-logos, ліцензія, безпекова постава (єдине джерело правди) |
@@ -413,6 +414,7 @@ Load only on demand — not proactively.
 ---
 
 ## Зміни
+- **v2.24.2** (2026-12-13) — Канон evals: «для ручного прогону» → «виконуються через `skill-eval-runner`»; рядок у таблиці координації. Лише уточнення, правила не змінено. harvest 2026-12-13 (`docs/reviews/2026-12-13-anthropics-skills-harvest.md`)
 - **v2.24.1** (2026-11-17) — Аудит екосистеми 2026-11-17 (партії 1–3): пакування — канон `maintain.py package` замість відсутнього `package_skill.py` (суперечило CLAUDE.md §8); журнал версій — § Зміни; `references/CHANGELOG.md` — пропозиції (Pending/Rejected) і версії до 2.23.1 (узгоджено в банері, командах і структурі файлів); пакування — також у `update-protocol.md` і `full-guide.md`; «≥4» — і в `full-guide.md`; правило тестів «≥4 evals»; Core Rule 11 — явний виняток для назв асистентів-ролей у `ai-dev-workflow` (рішення власника); DO NOT-межа з `skill-ecosystem-auditor`. Лише правила/межі/покажчики; поведінка незмінна.
 - **v2.24.0** (2026-09-27) — **Core Rule 14 отримав четвертий стан `[?]`** («не виводиться з наявної специфікації»). Причина: три наявні теги не мали куди подіти твердження, правильна відповідь до якого зі специфікації не виводиться — `[C]` читається як «відповідь відома», `[S]` як «моя гіпотеза», тож такі місця ставали впевненими заявами. Маршрутизація НЕ за відчуттям упевненості (самооцінка цей клас не бачить), а за фактом «тест до [E] не будується». Два запобіжники, щоб тег не став театром: обов'язкове «бракує: …» і **guard проти над-абстенції** — `[?]` на твердженні з наявним доказом відхиляється. `[?]` не падає гейтом, а друкується видимим рядком «чекає рішення власника»: абстенція, що падає, не вживається. Операціоналізовано в `maintain.py verify`; канарки з обох боків — `tests/run-tests.sh` секція 8. Харвест із дослідження `open-gsd/gsd-core` (`docs/reviews/2026-07-31-gsd-core-harvest.md` §4.4) — ідея, не код. Лише додавання.
 - **v2.23.1** (2026-09-28) — Ліцензія скіла уніфікована до **MIT** разом з усією екосистемою (директива власника). Зміна лише метаданих; поведінка й артефакт незмінні.
