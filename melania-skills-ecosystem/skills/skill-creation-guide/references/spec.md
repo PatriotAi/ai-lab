@@ -13,7 +13,7 @@
 
 ## Критерії приймання (кожен → eval-кейс; baseline провалює)
 1. **Frontmatter валідний:** `name` без reserved-brand (не "claude"/"anthropic"), `description` ≤ 1024 символів,
-   `version` (semver); за потреби `metadata`/`license`/`compatibility`/`allowed-tools`.
+   `metadata.version` (semver; верхньорівневого `version` у spec agentskills.io нема); `name` без `--` і = назва теки; за потреби `metadata`/`license`/`compatibility`/`allowed-tools`.
 2. **Тіло < ~500 рядків**; глибокі деталі винесені в `references/` (progressive disclosure), не інлайн.
 3. **Description несе тригери** (ALWAYS use when / DO NOT use for) — для коректного спрацювання роутингом.
 4. **Decision Gate застосовано:** за замовчуванням онова наявного; новий скіл — лише коли інакше нелогічно/неможливо.

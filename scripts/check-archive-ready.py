@@ -36,7 +36,8 @@ PR без спостерігача, питання власнику без ві�
   A9 обидві сесії мають мітку лінії.
 
 Запуск:  python3 scripts/check-archive-ready.py <bundle.json> [--append]
-  --append — дописати рядок згоди в таблицю «Активні згоди» security/consent.md (лише при всіх ✅).
+  --append — записати рядок згоди окремим файлом у security/consent.d/ (лише при всіх ✅);
+             з --consent ФАЙЛ — як раніше, у таблицю «Активні згоди» цього файла (стенди).
   Відсутні поля й незнайомі формати — НЕ ГОТОВА або код 2, ніколи не «готова».
 Код виходу: 0 — готова (рядок надруковано); 1 — не готова; 2 — поганий вхід.
 """
@@ -44,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -52,6 +54,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CONSENT = ROOT / "security" / "consent.md"
+CONSENT_DIR = ROOT / "security" / "consent.d"   # нові згоди — файл на згоду (W-14)
 SESSION_RE = re.compile(r"^session_[A-Za-z0-9]{8,64}$")
 SAFE_RE = re.compile(r"^[A-Za-z0-9._/-]+$")
 OWNER_QUOTE = "«Архівувати автономно дотримуючись усіх правил»"
@@ -214,7 +217,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("bundle")
     ap.add_argument("--append", action="store_true")
-    ap.add_argument("--consent", default=str(CONSENT), help="файл згод (для тестів)")
+    ap.add_argument("--consent", default=None, help="файл згод із таблицею (для тестів)")
+    ap.add_argument("--consent-dir", default=str(CONSENT_DIR), help="тека згод (для тестів)")
     ap.add_argument("--repo", default=str(ROOT), help="git-репозиторій для A7 (для тестів)")
     a = ap.parse_args()
     try:
@@ -236,7 +240,24 @@ def main() -> int:
         return 1
     row = consent_row(b, len(res))
     print("ГОТОВА. Рядок згоди:\n" + row)
-    if a.append:
+    if a.append and a.consent is None:
+        d = Path(a.consent_dir)
+        # Посилання в самій теці чи вище за неї (напр. `security/` → зовнішня тека) — відмова:
+        # інакше mkdir/write пройшли б крізь нього поза репо (рев'ю Codex #207).
+        if d.is_symlink() or (d.exists() and not d.is_dir()) \
+                or os.path.realpath(d.parent) != os.path.abspath(d.parent):
+            print(f"{d} — не звичайна тека: рядок не записано", file=sys.stderr)
+            return 2
+        d.mkdir(parents=True, exist_ok=True)
+        today = datetime.now(timezone.utc).date().isoformat()
+        f = d / f"{today}-archive-{b['candidate']['id'].lower()}.md"
+        if f.is_symlink():
+            print(f"{f} — посилання: запис заборонено", file=sys.stderr)
+            return 2
+        f.write_text("# Згода: архівація попередниці (видав check-archive-ready.py)\n\n"
+                     "| rule | until | причина |\n|---|---|---|\n" + row + "\n", encoding="utf-8")
+        print(f"записано окремим файлом: {f}")
+    elif a.append:
         consent = Path(a.consent)
         lines = consent.read_text(encoding="utf-8").splitlines(True)
         start = next((i for i, l in enumerate(lines) if l.strip() == "## Активні згоди"), None)

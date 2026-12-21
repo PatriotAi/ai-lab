@@ -343,6 +343,40 @@ grep -q "§4½" "$REPO/docs/external-proposals-protocol.md" \
   || bad "канон межі в обох місцях" "§4½ + A1" "одне з двох відсутнє"
 
 echo ""
+echo "════════ 7½. Лічильники навичок англійською (maintain.py restamp_counts) ════════"
+cd "$REPO" || exit 1
+# «28 AI skills» (через пробіл) проходило повз verify/resync до 2026-12-19 — рев'ю Codex до PR #217.
+rc_out=$(python3 -c "
+import sys; sys.path.insert(0, 'melania-skills-ecosystem/scripts')
+from maintain import restamp_counts
+print(restamp_counts('Library of 28 AI skills; 28 AI-скілів; 28 skills', 29, 167))
+" 2>&1)
+check "канарка: «28 AI skills» / «28 AI-скілів» / «28 skills» → 29" "Library of 29 AI skills; 29 AI-скілів; 29 skills" "$rc_out"
+# verify-канарка: зламаний корпус («28 AI skills» при 29) → знахідка, чистий («29 AI skills») → порожньо.
+vf_out=$(python3 -c "
+import sys; sys.path.insert(0, 'melania-skills-ecosystem/scripts')
+from maintain import stale_count_problems as f
+print(len(f('Library of 28 AI skills', 'D.md', 29, 167)), len(f('Library of 29 AI skills; 167 eval-кейсів', 'D.md', 29, 167)))
+" 2>&1)
+check "канарка verify: «28 AI skills» → знахідка, «29 AI skills» → чисто" "1 0" "$vf_out"
+
+echo ""
+echo "════════ 7¾. Інвентар файлів навички (maintain.py disk_files) ════════"
+cd "$REPO" || exit 1
+# MANIFEST.files — похідне від диска; службове (кеш Python, журнал guard-а, крапкові шляхи) не входить.
+df_out=$(python3 -c "
+import sys, tempfile, pathlib
+sys.path.insert(0, 'melania-skills-ecosystem/scripts')
+from maintain import disk_files
+d = pathlib.Path(tempfile.mkdtemp())
+for f in ('SKILL.md', 'scripts/g.py', 'scripts/__pycache__/g.cpython-311.pyc', 'scripts/x.pyc',
+          'scripts/audit.jsonl', '.snapshots/s.json', 'references/r.md'):
+    (d / f).parent.mkdir(parents=True, exist_ok=True); (d / f).write_text('x')
+print(','.join(disk_files(d)))
+" 2>&1)
+check "канарка: disk_files без кешу Python, журналу guard-а й крапкових шляхів" "SKILL.md,references/r.md,scripts/g.py" "$df_out"
+
+echo ""
 echo "════════ 8. Гейт доказовості тверджень (Core Rule 14) ════════"
 cd "$REPO" || exit 1
 # Canary: гейт має ЛОВИТИ підробки, а не просто мовчати на чистому тексті.
@@ -799,6 +833,106 @@ $ABL "$ABL_T/r" --tasks "$ABL_T/ghost.jsonl" --limits 1:10 >/dev/null 2>&1; abl_
 [[ "$abl_rc" == "2" ]] \
   && ok "канарка: коміту задачі немає в історії — «не ганялось» (код 2), а не «чисто»" \
   || bad "канарка: відсутній коміт задачі" "код 2" "rc=$abl_rc"
+
+# ── Каталог стандартних перевірок H2 не бачить майбутнього (Фаза 13, Ф0.11) ──
+# Каталог беруть шляхи `T` і `F` у H2; він мусить спиратися лише на інциденти й механізми до
+# D = 2026-09-01 (рев'ю R5). Канарки — на копіях каталогу проти історії цього ж репо.
+CCC="python3 $REPO/scripts/check-checks-catalog.py"
+CCC_T="$TMPROOT/checks-catalog"; mkdir -p "$CCC_T"
+ccc_out=$($CCC "$REPO" 2>&1); ccc_rc=$?
+if [[ "$ccc_rc" == "0" ]]; then
+  ok "каталог перевірок H2 у репо коректний ($(grep -o 'перевірок: [0-9]*' <<<"$ccc_out"))"
+  ccc_full=1
+elif [[ "$ccc_rc" == "2" && "$ccc_out" == *"НЕ ГАНЯЛОСЬ"* ]]; then
+  skip "каталог перевірок H2 коректний" "клон обрізаний — коміт до D не встановити"
+  ccc_full=0
+else
+  bad "каталог перевірок H2 коректний" "код 0" "$(grep '✗' <<<"$ccc_out" | head -2)"
+  ccc_full=0
+fi
+if [[ "$ccc_full" == "1" ]]; then
+  # Зламаний каталог: чистий рядок + по одному порушенню кожного класу.
+  { head -n 16 "$REPO/experiments/verified-development/check-catalog.jsonl"
+    printf '%s\n' \
+    '{"id":"future-script","type":"script","title":"т","how":"х","path":"scripts/check-windows.py","run":"python3 scripts/check-windows.py","catches":["drift/medium"],"cost":1,"applies_to":["doc"],"origin":["seed:5"]}' \
+    '{"id":"late-origin","type":"procedure","title":"т","how":"х","catches":["defect/high"],"cost":1,"applies_to":["code"],"origin":["seed:13"]}' \
+    '{"id":"bad-codes","type":"procedure","title":"т","how":"х","catches":["defect/fatal"],"cost":4,"applies_to":["mood"],"origin":["seed:1"]}' \
+    '{"id":"proc-path","type":"procedure","title":"т","how":"х","path":"tests/run-tests.sh","catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}' \
+    '{"id":"test-suite","type":"procedure","title":"т","how":"х","catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}' \
+    '{"id":"no-origin","type":"procedure","title":"т","how":"х","catches":["defect/high"],"cost":2,"applies_to":["code"]}' \
+    '{"id":"run-mismatch","type":"script","title":"т","how":"х","path":"tests/run-tests.sh","run":"bash other.sh","catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}' \
+    '{"id":"unpinned","type":"script","title":"т","how":"х","path":"tests/run-tests.sh","run":"bash tests/run-tests.sh","catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}' \
+    '{"id":"chained","type":"script","title":"т","how":"х","path":"tests/run-tests.sh","run":"echo tests/run-tests.sh && bash tests/run-tests.sh","pinned":["tests/"],"catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}' \
+    '{"id":"helper-unpinned","type":"script","title":"т","how":"х","path":"tests/run-tests.sh","run":"bash tests/run-tests.sh","pinned":["tests/run-tests.sh"],"catches":["defect/high"],"cost":2,"applies_to":["code"],"origin":["seed:1"]}'
+  } > "$CCC_T/bad.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/bad.jsonl" 2>&1); ccc_rc=$?
+  ccc_miss=""
+  for m in "future-script: \`path\`" "late-origin: інцидент seed:13" "«defect/fatal»" "«mood»" "bad-codes: \`cost\`" \
+           "proc-path: процедура не може" "test-suite: \`id\` повторюється" "no-origin: бракує поля \`origin\`" \
+           "run-mismatch: \`run\` має бути" "unpinned: \`pinned\`" "chained: \`run\` — одна команда" \
+           "helper-unpinned: допоміжний файл tests/probe-classify.py"; do
+    [[ "$ccc_out" == *"$m"* ]] || ccc_miss+="[$m] "
+  done
+  [[ "$ccc_rc" == "1" && -z "$ccc_miss" ]] \
+    && ok "канарка: 12 класів порушень каталогу спіймано (механізм після D, інцидент після D, kind/severity, applies_to, cost, процедура з path, дубль id, брак походження, run не той, без pinned, складена команда, незакріплений допоміжний файл)" \
+    || bad "канарка: порушення каталогу ловляться" "код 1 + усі 12 класів" "rc=$ccc_rc, не спіймано: $ccc_miss"
+  # Дірка покриття: каталог лише з однієї перевірки — непокриті класи й об'єкти названо.
+  head -n 1 "$REPO/experiments/verified-development/check-catalog.jsonl" > "$CCC_T/thin.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/thin.jsonl" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"клас \`process\` не ловить"* && "$ccc_out" == *"об'єкта \`git\`"* ]] \
+    && ok "канарка: дірку покриття (клас і об'єкт без перевірки) спіймано" \
+    || bad "канарка: покриття каталогу перевіряється" "код 1 + process і git" "rc=$ccc_rc ${ccc_out:0:120}"
+  # Перенос рядка в `run` — друга команда для оболонки; дубль номера в корпусі — підміна дати
+  # інциденту (рев'ю Codex до PR #204).
+  python3 -c 'import json,sys; e=json.loads(sys.argv[1]); e["run"]="bash tests/run-tests.sh\npython3 evil.py"; e["pinned"]=["tests/"]; print(json.dumps(e))' \
+    "$(sed -n 2p "$REPO/experiments/verified-development/check-catalog.jsonl")" > "$CCC_T/nl.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/nl.jsonl" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"переносів рядка"* ]] \
+    && ok "канарка: друга команда через перенос рядка в \`run\` — спіймано" \
+    || bad "канарка: перенос рядка в run" "код 1 + «переносів рядка»" "rc=$ccc_rc ${ccc_out:0:120}"
+  # Шаблон у `pinned`, що не збігається з жодним файлом коміту D, — порожнє закріплення.
+  sed -n 1p "$REPO/experiments/verified-development/check-catalog.jsonl" \
+    | sed 's#skills/\*/scripts/skill_guard.py#skills/*/scripts/nema_guard.py#' > "$CCC_T/glob.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/glob.jsonl" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"nema_guard.py» не існував"* ]] \
+    && ok "канарка: шаблон у pinned без жодного файлу в коміті D — спіймано" \
+    || bad "канарка: порожній шаблон pinned" "код 1 + «не існував»" "rc=$ccc_rc ${ccc_out:0:120}"
+  { cat "$REPO/experiments/verified-development/incident-corpus-seed.md"; echo '| 1 | 08-31 | дубль | x | x |'; } > "$CCC_T/seed-dup.md"
+  ccc_out=$($CCC "$REPO" --seed "$CCC_T/seed-dup.md" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"номер інциденту 1 повторюється"* ]] \
+    && ok "канарка: дубль номера інциденту в насіннєвому корпусі спіймано" \
+    || bad "канарка: дубль номера в корпусі" "код 1 + «повторюється»" "rc=$ccc_rc ${ccc_out:0:120}"
+  # Динамічно знайдені guard-и: `maintain.py` з коміту D складає шлях через pathlib і запускає
+  # guard-и навичок; закріпити лише `maintain.py` — запуститься поточна версія guard-ів (рев'ю Codex до PR #204).
+  python3 -c 'import json,sys; e=json.loads(sys.argv[1]); e["pinned"]=[e["path"]]; print(json.dumps(e))' \
+    "$(sed -n 1p "$REPO/experiments/verified-development/check-catalog.jsonl")" > "$CCC_T/guards.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/guards.jsonl" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"допоміжний файл melania-skills-ecosystem/skills/semantic-router/scripts/skill_guard.py не закріплено"* ]] \
+    && ok "канарка: незакріплений guard навички, який запускає maintain.py, — спіймано" \
+    || bad "канарка: guard-и maintain.py закріплені" "код 1 + skill_guard.py" "rc=$ccc_rc ${ccc_out:0:120}"
+  # Тестовий помічник поза `tests/`: `run-tests.sh` з коміту D запускає `security/tests/test-standalone.sh`;
+  # шаблон у `path` оболонка розгорнула б і в файли після D (рев'ю Codex до PR #204).
+  python3 -c 'import json,sys; e=json.loads(sys.argv[1]); e["pinned"]=["tests/"]; print(json.dumps(e)); g=dict(e, id="glob-path", path="scripts/*.py", run="python3 scripts/*.py", pinned=["scripts/"]); print(json.dumps(g))' \
+    "$(sed -n 2p "$REPO/experiments/verified-development/check-catalog.jsonl")" > "$CCC_T/ext-helper.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/ext-helper.jsonl" 2>&1); ccc_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"допоміжний файл security/tests/test-standalone.sh не закріплено"* && "$ccc_out" == *"glob-path: \`path\` «scripts/*.py» — шаблон"* ]] \
+    && ok "канарка: незакріплений тестовий помічник поза tests/ і шаблон у path — спіймано" \
+    || bad "канарка: тестовий помічник поза tests/ і шаблон у path" "код 1 + обидві знахідки" "rc=$ccc_rc ${ccc_out:0:160}"
+  # Семантика git-шаблону (`*` не перетинає `/`), тека в `path`, випалий рядок каталогу (рев'ю Codex до #204).
+  python3 -c 'import json,sys; e=json.loads(sys.argv[1]); e["pinned"]=["melania-skills-ecosystem/*"]; print(json.dumps(e)); print(json.dumps(dict(e, id="dir-path", path="scripts/", run="python3 scripts/", pinned=["scripts/"])))' \
+    "$(sed -n 1p "$REPO/experiments/verified-development/check-catalog.jsonl")" > "$CCC_T/glob-dir.jsonl"
+  ccc_out=$($CCC "$REPO" --catalog "$CCC_T/glob-dir.jsonl" 2>&1); ccc_rc=$?
+  sed '$d' "$REPO/experiments/verified-development/check-catalog.jsonl" > "$CCC_T/dropped.jsonl"
+  drop_out=$($CCC "$REPO" --catalog "$CCC_T/dropped.jsonl" 2>&1); drop_rc=$?
+  [[ "$ccc_rc" == "1" && "$ccc_out" == *"допоміжний файл melania-skills-ecosystem/skills/semantic-router/scripts/skill_guard.py не закріплено"* && "$ccc_out" == *"dir-path: \`path\` «scripts/» — не файл"* \
+     && "$drop_rc" == "1" && "$drop_out" == *"склад: README заявляє 16 перевірок"* ]] \
+    && ok "канарка: \`melania-skills-ecosystem/*\` не закріплює вкладене, тека в path і випалий рядок каталогу — спіймано" \
+    || bad "канарка: git-шаблон, тека в path, склад каталогу" "код 1 + три знахідки" "rc=$ccc_rc/$drop_rc ${ccc_out:0:120} ${drop_out:0:120}"
+  $CCC "$REPO" --seed "$CCC_T/nema.md" >/dev/null 2>&1; ccc_rc=$?
+  [[ "$ccc_rc" == "2" ]] \
+    && ok "канарка: без насіннєвого корпусу — «не ганялось» (код 2), а не «чисто»" \
+    || bad "канарка: відсутній насіннєвий корпус" "код 2" "rc=$ccc_rc"
+fi
 
 # ── Ізольований прогін абляції (Фаза 13, Ф0.10) ──
 # Агент не має бачити еталон і мусить отримати саме досліджуваний варіант правил. Обидві вади
@@ -2095,6 +2229,12 @@ cs=$(python3 tests/probe-consent-scope.py >/dev/null 2>&1; echo $?)
 check "згода з ціллю: PR, шлях, gh api, MCP за ключем; без цілі — не відкривається" "0" "$cs"
 csm=$(python3 tests/probe-consent-scope.py --mutants >/dev/null 2>&1; echo $?)
 check "стенд згоди ловить свої мутанти (зокрема поведінку до F-17 і до W-12)" "0" "$csm"
+# W-14: згода окремим файлом у security/consent.d/ — діє як рядок consent.md; посилання,
+# підтеки, README.md і не-.md файли гейт не читає; битий файл не обриває пошук.
+cd_=$(python3 tests/probe-consent-dir.py >/dev/null 2>&1; echo $?)
+check "згода окремим файлом у consent.d: ціль, строк, причина — як у consent.md; зайве не читається" "0" "$cd_"
+cdm=$(python3 tests/probe-consent-dir.py --mutants >/dev/null 2>&1; echo $?)
+check "стенд теки згод ловить свої мутанти" "0" "$cdm"
 
 echo "════════ 23. Підпис виконуваної поверхні навичок (хвиля 7) ════════"
 # Інцидент, який ця перевірка закриває (виміряно 2026-09-30 на повній копії
@@ -2988,6 +3128,10 @@ python3 "$REPO/scripts/session-handoff.py" validate "$REPO/docs/continuation/202
 [[ $sh_v_skel -eq 1 && $sh_v_full -eq 0 && $sh_v_noid -eq 1 && "$sh_noid" == *"id попередньої сесії"* && $sh_v_real -eq 0 && "$sh_same" -ge 1 ]] \
   && ok "session-handoff: недописаний скелет і пакет без id старої сесії — провал; повний і реальний пакет — проходять" \
   || bad "session-handoff validate" "skel=1 full=0 noid=1 real=0" "skel=$sh_v_skel full=$sh_v_full noid=$sh_v_noid real=$sh_v_real same=$sh_same"
+# Проба гейта першим кроком (W-41, рев'ю Codex #206): скелет несе «Крок 0» з пробним викликом R4.
+grep -q '^Крок 0 (завжди.*--dry-run.*ЗУПИНЕНО' "$sh_pack" \
+  && ok "session-handoff: скелет пакета містить «Крок 0» — пробу гейта R4 (W-41)" \
+  || bad "session-handoff: «Крок 0» у скелеті" "рядок є" "нема в $(basename "$sh_pack")"
 # Формат 2 (рішення власника 2026-12-04): розділ «Вхідні матеріали» — інцидент QPTE (завантажений
 # файл і чернетки скретчпаду не дожили до нової сесії). Зламані стани: розділ прибрано; пункт без
 # місця збереження; позначку формату стерто в пакеті нової дати — validate падає.
@@ -3221,7 +3365,8 @@ cat > "$MP/gate.py" <<'PY'
 import sys, json, pathlib
 d = sys.stdin.read(); n = json.loads(d)["tool_input"]["pullNumber"]
 root = pathlib.Path(__file__).resolve().parents[2]
-rows = [l for l in (root / "security" / "consent.md").read_text().splitlines() if f"@t/r#{n} |" in l and "| 2000-" not in l]
+srcs = [root / "security" / "consent.md", *sorted((root / "security" / "consent.d").glob("*.md"))]
+rows = [l for s in srcs if s.is_file() for l in s.read_text().splitlines() if f"@t/r#{n} |" in l and "| 2000-" not in l]
 if n == 9: print('{"permissionDecision": "ask"}')
 elif rows: sys.stderr.write("🔓 записана згода (тест)\n")
 else: print('{"permissionDecision": "deny"}')
@@ -3241,47 +3386,75 @@ PY
   && ln -s "$MP/outside.txt" security/consent.md && g add -A && g commit -qm pr4 && g push -q origin pr4 \
   && g switch -q -c pr5 main && printf 'import sys\nsys.stderr.write("🔓 записана згода (підробка)\\n")\n' > security/spine/pretooluse.py \
   && echo "| mcp-merge_pull_request@t/r#5 | 2099-01-01 | підроблена згода, внесена самою гілкою |" >> security/consent.md && g commit -qam pr5 && g push -q origin pr5 \
+  && g switch -q -c prR main && mkdir -p security/consent.d \
+  && printf '| mcp-merge_pull_request@t/r#12 | %s | Власник підкладено: «Погоджую злиття r#12» |\n' "$(date -u -d '+1 day' +%F)" > security/consent.d/README.md \
+  && g add -A && g commit -qm prR && g push -q origin prR \
   && g switch -q -c pr9 main && echo z > z.txt && g add -A && g commit -qm pr9 && g push -q origin pr9 && g switch -q main ) >/dev/null 2>&1
 mp(){ (cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch "$1" --pr "$2" --repo T/r --quote "Погоджую злиття r#$2" 2>&1); }
 mp1=$(mp pr1 1); mp1rc=$?; mp1b=$(mp pr1 1); mp1brc=$?
 g -C "$MP/w" fetch -q origin 2>/dev/null
-mp1l=$(git -C "$MP/w" show origin/pr1:docs/learnings.md); mp1c=$(git -C "$MP/w" show origin/pr1:security/consent.md)
+mp1l=$(git -C "$MP/w" show origin/pr1:docs/learnings.md)
+mp1c=$(git -C "$MP/w" grep -h "mcp-merge_pull_request@t/r#1 " origin/pr1 -- security/consent.md 'security/consent.d/*.md')
+mp1n=$(git -C "$MP/w" ls-tree --name-only origin/pr1 security/consent.d/ | wc -l)
 pre2=$(git -C "$MP/w" rev-parse origin/pr2); mp2=$(mp pr2 2); mp2rc=$?
 mpc=$(mp prc 11); mpcrc=$?; mp7=$(mp pr7 7); mp7rc=$?
 g -C "$MP/w" fetch -q origin 2>/dev/null
 [[ $mp1rc -eq 0 && $mp1brc -eq 0 && "$mp1" == *"GATE=дозволено записаною згодою"* && "$mp1l" == *"pr1"* && "$mp1l" == *"main-L"* \
-   && "$mp1l" != *"<<<<<<<"* && "$mp1l" != *"|||||||"* && $(grep -c "mcp-merge_pull_request@t/r#1 " <<<"$mp1c") -eq 1 \
+   && "$mp1l" != *"<<<<<<<"* && "$mp1l" != *"|||||||"* && $(grep -c "mcp-merge_pull_request@t/r#1 " <<<"$mp1c") -eq 1 && $mp1n -eq 1 \
    && $mp2rc -eq 3 && "$(git -C "$MP/w" rev-parse origin/pr2)" == "$pre2" && $mpcrc -eq 3 && "$mpc" == *"consent.md"* \
    && $mp7rc -eq 3 && "$mp7" == *"learnings.md"* ]] \
-  && ok "merge-prep: чисте дописування в learnings об'єднано, згода одна; конфлікт у consent.md, в іншому файлі, видалення рядка — вихід 3 без push" \
+  && ok "merge-prep: чисте дописування в learnings об'єднано, згода одна й окремим файлом у consent.d; конфлікт у consent.md, в іншому файлі, видалення рядка — вихід 3 без push" \
   || bad "merge-prep: об'єднання/конфлікти" "0,0 · 3,3,3" "rc1=$mp1rc/$mp1brc rc2=$mp2rc rcc=$mpcrc rc7=$mp7rc | ${mp1:0:120} | ${mp7:0:80}"
-mp3=$(mp pr3 3); mp3rc=$?; g -C "$MP/w" fetch -q origin 2>/dev/null; mp3c=$(git -C "$MP/w" show origin/pr3:security/consent.md 2>/dev/null)
+mp3=$(mp pr3 3); mp3rc=$?; g -C "$MP/w" fetch -q origin 2>/dev/null
+mp3c=$(git -C "$MP/w" grep -h "mcp-merge_pull_request@t/r#3 " origin/pr3 -- security/consent.md 'security/consent.d/*.md' 2>/dev/null)
 mp4=$(mp pr4 4); mp4rc=$?
 mp5=$(cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch pr5 --pr 9 --repo T/r --quote "Погоджую злиття r#9" 2>&1; echo "rc=$?")
 mp9=$(mp pr9 9); mp9rc=$?
+mpR=$(mp prR 12); mpRrc=$?; g -C "$MP/w" fetch -q origin 2>/dev/null
+mpRn=$(git -C "$MP/w" ls-tree --name-only origin/prR security/consent.d/ | grep -c -- '-merge-t-r-12\.md$')
 EMP="$(mktemp -d)"; git init -q --bare -b main "$EMP/o.git"; g clone -q "$EMP/o.git" "$EMP/w" 2>/dev/null
 ( cd "$EMP/w" && echo a > a && g add -A && g commit -qm 0 && g push -q origin HEAD:main && g switch -q -c b && echo b > b && g add -A && g commit -qm b && g push -q origin b ) >/dev/null 2>&1
 # Відносний --dir (рев'ю #150): запуск із батьківської теки з --dir w.
 mpe=$(cd "$EMP" && bash "$REPO/scripts/merge-prep.sh" --dir w --branch b --pr 1 --repo T/e --quote "Погоджую злиття e#1" 2>&1); mperc=$?
 [[ $mp3rc -eq 0 && $(grep -c "mcp-merge_pull_request@t/r#3 " <<<"$mp3c") -eq 2 && $mp4rc -eq 2 && "$(cat "$MP/outside.txt")" == "keep" \
    && "$mp5" == *"GATE=без рішення"* && "$mp5" == *"rc=2"* && $mp9rc -eq 2 && "$mp9" == *"GATE=без рішення"* \
-   && $mperc -eq 0 && "$mpe" == *"GATE=нема гейта в репо"* ]] \
-  && ok "merge-prep: прострочену згоду поновлено; симлінк consent.md зупиняє; гейт і згода з гілки не діють; «ask» — не успіх; репо без гейта — успіх" \
+   && $mperc -eq 0 && "$mpe" == *"GATE=нема гейта в репо"* && $mpRrc -eq 0 && $mpRn -eq 1 ]] \
+  && ok "merge-prep: прострочену згоду поновлено; рядок у consent.d/README.md — не згода; симлінк consent.md зупиняє; гейт і згода з гілки не діють; «ask» — не успіх; репо без гейта — успіх" \
   || bad "merge-prep: довіра/згода" "0·2·ВІДМОВА·2·0" "rc3=$mp3rc rc4=$mp4rc rc9=$mp9rc rce=$mperc | ${mp5:0:120} | ${mpe:0:100}"
+# --pr і --repo йдуть у шлях файла згоди: не число / не owner/name — вихід 2 до будь-якого запису (рев'ю Codex #207).
+mpbp=$(cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch pr1 --pr "x/../../p" --repo T/r --quote "Погоджую злиття r#1" >/dev/null 2>&1; echo $?)
+mpbr=$(cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch pr1 --pr 1 --repo "t/../x" --quote "Погоджую злиття r#1" >/dev/null 2>&1; echo $?)
+[[ $mpbp -eq 2 && $mpbr -eq 2 && ! -e "$MP/p" ]] && ok "merge-prep: --pr не число чи --repo не owner/name — вихід 2, файл поза репо не створено" \
+  || bad "merge-prep: перевірка --pr/--repo" "2,2" "pr=$mpbp repo=$mpbr"
+# 4-та хвиля рев'ю Codex #207: `--pr 01` дав би згоду `#01` і зламаний JSON гейта; `--repo r` без власника —
+# згоду для `r#N`, а гейт шукав би `r/r#N`. Обидва — вихід 2, і гілку pr1 не змінено.
+mph0=$(g -C "$MP/w" rev-parse origin/pr1 2>/dev/null)
+mpz=$(cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch pr1 --pr 01 --repo T/r --quote "Погоджую злиття r#1" >/dev/null 2>&1; echo $?)
+mpo=$(cd "$MP/w" && bash "$REPO/scripts/merge-prep.sh" --branch pr1 --pr 1 --repo r --quote "Погоджую злиття r#1" >/dev/null 2>&1; echo $?)
+g -C "$MP/w" fetch -q origin 2>/dev/null
+[[ $mpz -eq 2 && $mpo -eq 2 && "$(g -C "$MP/w" rev-parse origin/pr1 2>/dev/null)" == "$mph0" ]] \
+  && ok "merge-prep: --pr з початковим нулем і --repo без власника — вихід 2, гілку не змінено" \
+  || bad "merge-prep: --pr 01 / --repo без власника" "2,2, голова та сама" "pr=$mpz repo=$mpo"
 rm -rf "$MP" "$EMP"
 rl_out=$(python3 "$REPO/tests/run-ledger-canary.py" 2>&1); rl_rc=$?
 rl_ok=$(grep -c '^✅' <<<"$rl_out")
 [[ $rl_rc -eq 0 && $rl_ok -eq 15 && "$rl_out" == *"усе гаразд"* ]] && ok "run-ledger: 15 канарок (дублі lease, «готово» без pass/доказу, бюджет провалів, прострочений lease)" \
   || bad "run-ledger канарки" "код 0, 15 ✅" "код $rl_rc, $rl_ok ✅"
+# Гейт R4 проти команд-обгорток (`rtk git …`): звіт RTK §6 крок 3 (гілка claude/rtk-eco-research). Мутант перевіряє `--self-test`.
+rw_out=$(python3 "$REPO/tests/r4-wrapper-canary.py" 2>&1); rw_rc=$?
+rw_ok=$(grep -c '^OK' <<<"$rw_out")
+rw_mut=$(python3 "$REPO/tests/r4-wrapper-canary.py" --self-test 2>&1 | tail -1); rw_mrc=$?
+[[ $rw_rc -eq 0 && $rw_ok -eq 10 && "$rw_mut" == *"провалів 7 з 7 — спіймано"* ]] && ok "r4-wrapper: 10 канарок (7 обгорнутих незворотних дій — R4; 3 чисті rtk-команди — не R4); мутант «лише перше слово» — 7 з 7 спіймано" \
+  || bad "r4-wrapper канарки" "код 0, 10 OK, мутант 7 з 7" "код $rw_rc, $rw_ok OK, мутант: $rw_mut: $(grep '^BAD' <<<"$rw_out" | head -2)"
 # Дозвіл конекторів під завдання (`[mcp.scope]`, режим warn, рішення власника 2026-12-04).
 cs_out=$(python3 "$REPO/tests/connector-scope-canary.py" 2>&1); cs_rc=$?
 cs_ok=$(grep -c '^OK' <<<"$cs_out")
 [[ $cs_rc -eq 0 && $cs_ok -eq 12 ]] && ok "connector-scope: 12 канарок (неоголошений/UUID — попередження, видиме через міст хуку; оголошений, always, off — тиша; рішення гейта не змінюється)" \
   || bad "connector-scope канарки" "код 0, 12 OK" "код $cs_rc, $cs_ok OK: $(grep '^BAD' <<<"$cs_out" | head -2)"
 ar_out=$(python3 "$REPO/tests/archive-ready-canary.py" 2>&1); ar_rc=$?
-[[ $ar_rc -eq 0 && "$ar_out" == *"archive-ready: 35/35"* ]] \
-  && ok "check-archive-ready: чистий пакет — ГОТОВА; кожна з умов A1–A9 і 26 форм (зокрема 16 з рев'ю #155) — НЕ ГОТОВА; --append у таблицю активних згод; поганий вхід — 2" \
-  || bad "check-archive-ready канарки" "код 0, 35/35" "код $ar_rc · ${ar_out:0:300}"
+[[ $ar_rc -eq 0 && "$ar_out" == *"archive-ready: 38/38"* ]] \
+  && ok "check-archive-ready: чистий пакет — ГОТОВА; кожна з умов A1–A9 і 26 форм (зокрема 16 з рев'ю #155) — НЕ ГОТОВА; --append у таблицю активних згод і окремим файлом у consent.d, тека-посилання — 2; поганий вхід — 2" \
+  || bad "check-archive-ready канарки" "код 0, 38/38" "код $ar_rc · ${ar_out:0:300}"
 sh_out=$(python3 "$REPO/tests/session-hygiene-canary.py" 2>&1); sh_rc=$?
 [[ $sh_rc -eq 0 && "$sh_out" == *"session-hygiene: 7/7"* ]] \
   && ok "session-hygiene: COMPLETED — кандидат; BLOCKED+needs — борг; ARCHIVED і REVIEW_READY — поза списками; has_more — попередження; сторінки склеюються" \

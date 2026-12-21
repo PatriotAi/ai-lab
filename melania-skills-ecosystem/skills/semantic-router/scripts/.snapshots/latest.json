@@ -1,12 +1,13 @@
 {
-  "timestamp": "2026-11-09T04:03:28.794674+00:00",
-  "md5": "e19da3b723797c5f3aa0d7cca6e01ba7",
-  "total_lines": 384,
+  "timestamp": "2026-12-19T15:47:18.197804+00:00",
+  "md5": "7299cea59776969a83bf3a988341b911",
+  "total_lines": 409,
   "headings": [
     "## 🛡️ Протокол Збереження Перед Оновленням (ОБОВ'ЯЗКОВО)",
     "## Critical Facts",
     "## Responsibility",
     "## Routing Decision Process",
+    "## Принципи вибору маршруту",
     "## Intent Classification",
     "### Simple Tasks (single skill, direct response)",
     "### Complex Tasks (multi-skill coordination)",
@@ -48,6 +49,7 @@
     "Маршрутизація зовнішніх інструментів",
     "Паралельна Активація",
     "Пасивний контекст + тригерні навички",
+    "Принципи вибору маршруту",
     "📎 Advanced Patterns",
     "📡 Статус",
     "🛡️ Протокол Збереження Перед Оновленням"
