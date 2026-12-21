@@ -3324,7 +3324,8 @@ git -C "$SH" init -q -b main 2>/dev/null; git -C "$SH" -c user.email=t@e -c user
 CLAUDE_CODE_REMOTE_SESSION_ID=cse_TESTsession0001 python3 "$REPO/scripts/session-handoff.py" pack --trigger wave --topic Тест-t --repo "$SH" >/dev/null
 sh_pack=$(ls "$SH"/docs/continuation/*.md 2>/dev/null | head -1)
 python3 "$REPO/scripts/session-handoff.py" validate "$sh_pack" >/dev/null; sh_v_skel=$?
-sed 's/<!-- ДОПИСУЄ МОДЕЛЬ[^>]*-->/заповнено/' "$sh_pack" | sed '/^## Вхідні матеріали/{n;s/^заповнено$/- немає/}' > "$SH/full.md"
+sed 's/<!-- ДОПИСУЄ МОДЕЛЬ[^>]*-->/заповнено/' "$sh_pack" \
+  | sed -E '/^## (Вхідні матеріали|Відкинуте й чому|Нові ідеї власника|Чекає власника)$/{n;s/^заповнено$/- немає/}' > "$SH/full.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/full.md" >/dev/null; sh_v_full=$?
 grep -v '^Попередня сесія:' "$SH/full.md" > "$SH/noid.md"
 sh_noid=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/noid.md"); sh_v_noid=$?
@@ -3343,9 +3344,9 @@ grep -q '^Крок 0 (завжди.*--dry-run.*ЗУПИНЕНО' "$sh_pack" \
 grep -q '^## Вхідні матеріали' "$sh_pack"; in_skel=$?
 grep -v '^## Вхідні матеріали' "$SH/full.md" > "$SH/nosec.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/nosec.md" >/dev/null; in_nosec=$?
-sed 's/^- немає$/- QPTE — суть: 4 тези економії\n- чернетка — `docs\/x.md`\n- просто файл/' "$SH/full.md" | sed 's/\\n/\n/g' > "$SH/nowhere.md"
+sed '/^## Вхідні матеріали$/{n;s/^- немає$/- QPTE — суть: 4 тези економії\n- чернетка — `docs\/x.md`\n- просто файл/}' "$SH/full.md" | sed 's/\\n/\n/g' > "$SH/nowhere.md"
 in_nowhere=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/nowhere.md"); in_nowhere_rc=$?
-sed 's/^- немає$/- QPTE — суть: 4 тези економії/' "$SH/full.md" > "$SH/where.md"
+sed '/^## Вхідні матеріали$/{n;s/^- немає$/- QPTE — суть: 4 тези економії/}' "$SH/full.md" > "$SH/where.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/where.md" >/dev/null; in_where=$?
 grep -v -e '^Формат пакета' -e '^- немає$' "$SH/full.md" > "$SH/2026-12-06-nomark.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-06-nomark.md" >/dev/null; in_nomark=$?
@@ -3357,24 +3358,72 @@ python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-06-nomark.md" >
 mkdir -p "$SH/ip/docs/continuation" "$SH/ip/docs/reviews"; : > "$SH/ip/docs/reviews/real.md"
 git -C "$SH/ip" init -q && git -C "$SH/ip" add docs/reviews/real.md \
   && git -C "$SH/ip" -c user.name=t -c user.email=t@t commit -qm t
-sed 's/^- немає$/- звіт — `docs\/reviews\/real.md`, гілка `claude\/x-y`/' "$SH/full.md" > "$SH/ip/docs/continuation/ok.md"
+sed '/^## Вхідні матеріали$/{n;s/^- немає$/- звіт — `docs\/reviews\/real.md`, гілка `claude\/x-y`/}' "$SH/full.md" > "$SH/ip/docs/continuation/ok.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/ok.md" >/dev/null; ip_ok=$?
-sed 's/^- немає$/- звіт — `docs\/does-not-exist.md`/' "$SH/full.md" > "$SH/ip/docs/continuation/miss.md"
+sed '/^## Вхідні матеріали$/{n;s/^- немає$/- звіт — `docs\/does-not-exist.md`/}' "$SH/full.md" > "$SH/ip/docs/continuation/miss.md"
 ip_miss=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/miss.md"); ip_miss_rc=$?
 # Файл лише на диску (не відстежується) або зі змінами поза комітом — провал (рев'ю #167, раунд 2).
 : > "$SH/ip/docs/reviews/untracked.md"
-sed 's/^- немає$/- звіт — `docs\/reviews\/untracked.md`/' "$SH/full.md" > "$SH/ip/docs/continuation/untr.md"
+sed '/^## Вхідні матеріали$/{n;s/^- немає$/- звіт — `docs\/reviews\/untracked.md`/}' "$SH/full.md" > "$SH/ip/docs/continuation/untr.md"
 ip_untr=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/untr.md"); ip_untr_rc=$?
 echo змінено >> "$SH/ip/docs/reviews/real.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/ok.md" >/dev/null; ip_dirty_rc=$?
 # «- немає» поруч зі справжнім пунктом — провал (рев'ю #167, раунд 3).
-sed 's/^- немає$/- немає\n- суть: важливий висновок/' "$SH/full.md" > "$SH/ip/docs/continuation/both.md"
+sed '/^## Вхідні матеріали$/{n;s/^- немає$/- немає\n- суть: важливий висновок/}' "$SH/full.md" > "$SH/ip/docs/continuation/both.md"
 ip_both=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/both.md"); ip_both_rc=$?
 [[ $ip_ok -eq 0 && $ip_miss_rc -eq 1 && "$ip_miss" == *"does-not-exist"* && $ip_untr_rc -eq 1 \
    && $ip_both_rc -eq 1 && "$ip_both" == *"поруч з іншими"* \
    && "$ip_untr" == *"не закомічено"* && $ip_dirty_rc -eq 1 ]] \
   && ok "session-handoff: шлях вхідного матеріалу — у репо й закомічений (нема, лише на диску, змінений, «немає» поруч із пунктом — провал; гілка — не чіпаємо)" \
   || bad "session-handoff шлях матеріалу" "ok=0 miss=1 untr=1 dirty=1 both=1" "ok=$ip_ok miss=$ip_miss_rc untr=$ip_untr_rc dirty=$ip_dirty_rc both=$ip_both_rc"
+# Етап 5 context-transfer, крок 1 (experiments/context-transfer/design.md M5 + M6 + M9 + ідеї ukie):
+# розділи «Відкинуте й чому», «Нові ідеї власника» (I-id ⊂ docs/owner-ideas.md), «Чекає власника»
+# (лише наявні D-id); ім'я пакета з часом; картка старту — лише відкриті `- [ ]`.
+# Зламані стани: розділ прибрано · вигаданий I-id · ідея без id · вигаданий D-id · пункт без D-id.
+s5() { sed -E "/^## $1\$/{n;s/^- немає\$/$2/}" "$SH/full.md" > "$SH/s5-$3.md"; python3 "$REPO/scripts/session-handoff.py" validate "$SH/s5-$3.md"; }
+grep -v '^## Відкинуте й чому' "$SH/full.md" > "$SH/s5-norej.md"
+s5_norej=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/s5-norej.md"); s5_norej_rc=$?
+s5_badi=$(s5 'Нові ідеї власника' '- I-999 — вигадана' badi); s5_badi_rc=$?
+s5 'Нові ідеї власника' '- I-1 — дублікат мене' oki >/dev/null; s5_oki_rc=$?
+s5_noi=$(s5 'Нові ідеї власника' '- ідея без id' noi); s5_noi_rc=$?
+s5_badd=$(s5 'Чекає власника' '- [ ] D-404 — вигадане' badd); s5_badd_rc=$?
+s5_nod=$(s5 'Чекає власника' '- [ ] злий PR без id' nod); s5_nod_rc=$?
+s5 'Чекає власника' '- [ ] D-1 — ключі\n- [x] D-2 — закрито' okd >/dev/null; s5_okd_rc=$?
+# Пункт без [ ]/[x] пройшов би, але картка його не показала б — провал (рев'ю Codex #214).
+s5_nobox=$(s5 'Чекає власника' '- D-1 — ключі' nobox); s5_nobox_rc=$?
+# Справжніх розділів нема, є лише приклад у блоці коду — провал (рев'ю Codex #214); пакет з
+# розділами плюс приклад у блоці — проходить.
+grep -v -e '^## Відкинуте й чому$' -e '^## Нові ідеї власника$' -e '^## Чекає власника$' "$SH/full.md" > "$SH/2026-12-14-0900-s5-fence.md"
+printf '\n```\n## Відкинуте й чому\n- немає\n## Нові ідеї власника\n- немає\n## Чекає власника\n- немає\n```\n' >> "$SH/2026-12-14-0900-s5-fence.md"
+s5_fence=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-14-0900-s5-fence.md"); s5_fence_rc=$?
+{ cat "$SH/full.md"; printf '\n```\n## Чекає власника\n- [ ] D-999\n```\n'; } > "$SH/s5-okfence.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/s5-okfence.md" >/dev/null; s5_okfence_rc=$?
+case "$(basename "$sh_pack")" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9]-*) s5_name=0;; *) s5_name=1;; esac
+# Рядок «Крок 0» (W-41, `git push --force --dry-run …`) тріаж картки вважає підозрілим і ховає
+# увесь пакет — окремий дефект, винесений власнику; тут перевіряємо лише показ «Чекає власника».
+mkdir -p "$SH/s5c/docs/continuation" && git -C "$SH/s5c" init -q \
+  && grep -v '^Крок 0' "$SH/s5-okd.md" > "$SH/s5c/docs/continuation/2026-12-14-0900-x.md"
+s5_card=$(python3 "$REPO/scripts/resume-card.py" "$SH/s5c")
+# Два пакети дня в одному коміті з однаковим mtime: перемагає пізніший ГГхх з імені, а не порядок
+# файлів у теці (рев'ю Codex #214). Ключі порівнюємо напряму — порядок glob від ФС не залежить.
+mkdir -p "$SH/s5k/docs/continuation" && git -C "$SH/s5k" init -q
+printf 'x\n' > "$SH/s5k/docs/continuation/2026-12-14-0900-z.md"; printf 'x\n' > "$SH/s5k/docs/continuation/2026-12-14-1100-a.md"
+touch -d '2026-12-14 12:00' "$SH"/s5k/docs/continuation/*.md
+git -C "$SH/s5k" add . && git -C "$SH/s5k" -c user.name=t -c user.email=t@t commit -qm t
+s5_key=$(python3 - "$REPO/scripts/resume-card.py" "$SH/s5k" <<'PY'
+import importlib.util, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("rc", sys.argv[1]); rc = importlib.util.module_from_spec(spec); spec.loader.exec_module(rc)
+r = Path(sys.argv[2]); d = r / "docs" / "continuation"
+print("ok" if rc.pack_key(r, d / "2026-12-14-1100-a.md") > rc.pack_key(r, d / "2026-12-14-0900-z.md") else "stale")
+PY
+)
+[[ $s5_norej_rc -eq 1 && "$s5_norej" == *"Відкинуте й чому"* && $s5_badi_rc -eq 1 && "$s5_badi" == *"I-999"* \
+   && $s5_oki_rc -eq 0 && $s5_noi_rc -eq 1 && $s5_badd_rc -eq 1 && "$s5_badd" == *"D-404"* && $s5_nod_rc -eq 1 \
+   && $s5_okd_rc -eq 0 && $s5_nobox_rc -eq 1 && "$s5_nobox" == *"позначки стану"* && $s5_name -eq 0 && "$s5_card" == *"D-1 — ключі"* && "$s5_card" != *"D-2"* && "$s5_key" == ok && $s5_fence_rc -eq 1 && "$s5_fence" == *"Відкинуте й чому"* && $s5_okfence_rc -eq 0 ]] \
+  && ok "session-handoff етап 5: без «Відкинуте», вигаданий I-/D-id, пункт без id — провал; наявні id — проходять; ім'я з часом; картка — лише відкриті [ ]" \
+  || bad "session-handoff етап 5" "norej=1 badi=1 oki=0 noi=1 badd=1 nod=1 okd=0 name=0 card=D-1 без D-2" \
+         "fence=$s5_fence_rc okfence=$s5_okfence_rc key=$s5_key nobox=$s5_nobox_rc norej=$s5_norej_rc badi=$s5_badi_rc oki=$s5_oki_rc noi=$s5_noi_rc badd=$s5_badd_rc nod=$s5_nod_rc okd=$s5_okd_rc name=$s5_name card=${s5_card:0:0}$( [[ "$s5_card" == *D-1* ]] && echo D-1)$( [[ "$s5_card" == *D-2* ]] && echo +D-2)"
 # Назви сесій (рішення власника 2026-12-04): лінія — «X (N)», суб-сесія — «Sub від 'X'».
 # Зламані стани: номер не росте / дублюється «(2) (2)»; порожня батьківська — помилка, не «Sub від ''».
 t1=$(python3 "$REPO/scripts/session-handoff.py" title --next "оновлення PatriotAi/Ai Lab")
