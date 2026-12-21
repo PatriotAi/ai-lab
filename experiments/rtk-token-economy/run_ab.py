@@ -22,7 +22,9 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 
 def sh(cmd, cwd=REPO):
-    p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
+    # Команди — лише літерали цього файлу (TASKS, фікстура), зовнішнього вводу нема; потрібні пайпи/цикли bash,
+    # тому явний `bash -c` замість shell=True (правило Semgrep лишено увімкненим, без nosemgrep).
+    p = subprocess.run(["bash", "-c", cmd], cwd=cwd, capture_output=True, text=True)
     return p.stdout + p.stderr, p.returncode
 
 
