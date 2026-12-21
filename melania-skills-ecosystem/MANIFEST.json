@@ -1,10 +1,10 @@
 {
  "package": "melania-skills-ecosystem",
- "built": "2026-12-06",
- "governance": "melania-skill-master-administrator v2.24.1",
+ "built": "2026-12-21",
+ "governance": "melania-skill-master-administrator v2.24.2",
  "language_policy": "Ukrainian-first (code/APIs in English)",
- "skill_count": 28,
- "total_eval_cases": 154,
+ "skill_count": 29,
+ "total_eval_cases": 346,
  "eval_schema": "canonical: top-level version + evals[].name/prompt/expected_output/assertions",
  "provenance_note": "v4 rebuilt from live disk 2026-07-05. source-research-harvest recovered via GSRE (lost in parallel sessions). All 27 eval sets restored from v3 zip + regenerated where missing. collaborative-browser upgraded 2.7.2->3.0.0.",
  "install_entrypoint": "README-FOR-AI.md",
@@ -26,11 +26,11 @@
    ]
   },
   "ai-dev-workflow": {
-   "version": "1.4.1",
-   "eval_cases": 4,
+   "version": "1.6.1",
+   "eval_cases": 13,
    "sha256_16": {
-    "SKILL.md": "0b9a5f65b23ae0aa",
-    "evals/evals.json": "cd11a29aec590937"
+    "SKILL.md": "677d824610b573f8",
+    "evals/evals.json": "283ac2f17235852e"
    },
    "files": [
     "SKILL.md",
@@ -83,15 +83,16 @@
    ]
   },
   "continuation-memory": {
-   "version": "1.16.1",
-   "eval_cases": 9,
+   "version": "1.19.0",
+   "eval_cases": 16,
    "sha256_16": {
-    "SKILL.md": "829eb585d42c3896",
-    "evals/evals.json": "ed3a186eb304a8cc"
+    "SKILL.md": "f97ab1765258d848",
+    "evals/evals.json": "f02a821fb5bb97f4"
    },
    "files": [
     "SKILL.md",
     "evals/evals.json",
+    "references/CHANGELOG.md",
     "references/advanced-state.md",
     "references/context-engineering.md",
     "scripts/skill_guard.py"
@@ -111,38 +112,41 @@
    ]
   },
   "knowledge-synthesizer": {
-   "version": "1.3.0",
-   "eval_cases": 4,
+   "version": "1.4.0",
+   "eval_cases": 22,
    "sha256_16": {
-    "SKILL.md": "68af19282a23966c",
-    "evals/evals.json": "6181d196be6eba3a"
+    "SKILL.md": "17090f853923506e",
+    "evals/evals.json": "f40fd95e09a45636"
    },
    "files": [
     "SKILL.md",
     "evals/evals.json",
+    "references/archive-and-context.md",
+    "references/pkm-dashboard.md",
     "references/synthesis-prompts.md",
     "scripts/skill_guard.py"
    ]
   },
   "llm-api-builder": {
-   "version": "1.5.3",
+   "version": "1.6.0",
    "eval_cases": 5,
    "sha256_16": {
-    "SKILL.md": "5c6ac0a64d6569ed",
+    "SKILL.md": "ce4bd47bac0e2e6b",
     "evals/evals.json": "be05cc6c2d17e509"
    },
    "files": [
     "SKILL.md",
     "evals/evals.json",
     "references/advanced-api.md",
+    "references/cost-latency-caching.md",
     "scripts/skill_guard.py"
    ]
   },
   "melania-skill-master-administrator": {
-   "version": "2.24.1",
+   "version": "2.24.2",
    "eval_cases": 6,
    "sha256_16": {
-    "SKILL.md": "b77b3ccb41b001ae",
+    "SKILL.md": "1807053165cb3a95",
     "evals/evals.json": "c528bf6e32897513"
    },
    "files": [
@@ -151,6 +155,7 @@
     "references/CHANGELOG.md",
     "references/full-guide.md",
     "references/lifecycle.md",
+    "references/templates.md",
     "references/update-protocol.md",
     "scripts/skill_guard.py"
    ]
@@ -171,10 +176,10 @@
    ]
   },
   "n8n-orchestrator": {
-   "version": "2.10.3",
+   "version": "2.11.0",
    "eval_cases": 4,
    "sha256_16": {
-    "SKILL.md": "252895a41a3b2f4e",
+    "SKILL.md": "27f990da68a9fb47",
     "evals/evals.json": "47b92f907915d091"
    },
    "files": [
@@ -208,30 +213,30 @@
     "references/python-mcp-advantage.md",
     "references/universal-auth-artifact.md",
     "scripts/SKILL_GUARD_USAGE.md",
-    "scripts/audit.jsonl",
     "scripts/baseline.json",
     "scripts/skill_guard.py"
    ]
   },
   "pre-delivery-gate": {
-   "version": "1.6.1",
-   "eval_cases": 10,
+   "version": "1.8.0",
+   "eval_cases": 15,
    "sha256_16": {
-    "SKILL.md": "84cfd574f036c38c",
-    "evals/evals.json": "4a0a5b9d4ffa661f"
+    "SKILL.md": "7fb564aabf24fbb3",
+    "evals/evals.json": "c4a8f528a7df1be9"
    },
    "files": [
     "SKILL.md",
     "evals/evals.json",
+    "gates.json",
     "scripts/skill_guard.py"
    ]
   },
   "pwa-to-android-app": {
-   "version": "1.4.2",
-   "eval_cases": 6,
+   "version": "1.5.0",
+   "eval_cases": 17,
    "sha256_16": {
-    "SKILL.md": "60bb33b099159639",
-    "evals/evals.json": "9f855105ec9b0c6a"
+    "SKILL.md": "1d8b25b2aca3f204",
+    "evals/evals.json": "5e859e81962b7764"
    },
    "files": [
     "SKILL.md",
@@ -241,11 +246,11 @@
    ]
   },
   "rlm-harness": {
-   "version": "0.11.0",
-   "eval_cases": 7,
+   "version": "0.12.0",
+   "eval_cases": 8,
    "sha256_16": {
-    "SKILL.md": "305457406891dc88",
-    "evals/evals.json": "2d5f5e39b02c5fb8"
+    "SKILL.md": "93c59b9b4be20b23",
+    "evals/evals.json": "c019f363123ea3c2"
    },
    "files": [
     "SKILL.md",
@@ -255,48 +260,52 @@
     "references/model-fit-policy.md",
     "references/recipe-template.md",
     "references/recipes/benchmarking.md",
+    "references/recipes/code-migration.md",
     "references/recipes/codebase-audit.md",
     "references/recipes/competitive-analysis.md",
     "references/recipes/deep-research.md",
     "references/recipes/red-team.md",
     "references/recipes/security-audit.md",
+    "references/session-tree.md",
     "references/spec.md",
     "scripts/skill_guard.py"
    ]
   },
   "safety-compliance-gate": {
-   "version": "1.4.2",
-   "eval_cases": 4,
+   "version": "1.6.0",
+   "eval_cases": 9,
    "sha256_16": {
-    "SKILL.md": "c9058624e6e8e4eb",
-    "evals/evals.json": "e125b0560c380b0a"
+    "SKILL.md": "78424338686c2292",
+    "evals/evals.json": "ec5d70279f8437db"
    },
    "files": [
     "SKILL.md",
     "evals/evals.json",
+    "gates.json",
     "references/policy-details.md",
     "scripts/skill_guard.py"
    ]
   },
   "semantic-router": {
-   "version": "1.17.0",
-   "eval_cases": 4,
+   "version": "1.18.3",
+   "eval_cases": 10,
    "sha256_16": {
-    "SKILL.md": "b033f64418e36faa",
-    "evals/evals.json": "923c9bb3b7898c15"
+    "SKILL.md": "bb9975c07fda48fb",
+    "evals/evals.json": "db7bfaf480a44ae4"
    },
    "files": [
     "SKILL.md",
     "evals/evals.json",
+    "references/CHANGELOG.md",
     "references/routing-optimization.md",
     "scripts/skill_guard.py"
    ]
   },
   "skill-creation-guide": {
-   "version": "1.11.2",
+   "version": "1.12.0",
    "eval_cases": 6,
    "sha256_16": {
-    "SKILL.md": "df4bbdaae3efa501",
+    "SKILL.md": "b483e40e0b1a66a9",
     "evals/evals.json": "cb4eb790b03f42e0"
    },
    "files": [
@@ -309,11 +318,11 @@
    ]
   },
   "skill-ecosystem-auditor": {
-   "version": "1.8.2",
-   "eval_cases": 6,
+   "version": "1.10.0",
+   "eval_cases": 20,
    "sha256_16": {
-    "SKILL.md": "2b043e565bbc75ae",
-    "evals/evals.json": "0ce12a0832e6322e"
+    "SKILL.md": "c8e82254ac2776e4",
+    "evals/evals.json": "804e320888f71ddc"
    },
    "files": [
     "SKILL.md",
@@ -327,10 +336,10 @@
    ]
   },
   "skill-marketplace-distribution": {
-   "version": "0.3.1",
+   "version": "0.3.2",
    "eval_cases": 4,
    "sha256_16": {
-    "SKILL.md": "91d032385693f6b0",
+    "SKILL.md": "88276f50fb7f8398",
     "evals/evals.json": "a517ddcdab5443aa"
    },
    "files": [
@@ -341,11 +350,11 @@
    ]
   },
   "source-research-harvest": {
-   "version": "0.5.1",
-   "eval_cases": 6,
+   "version": "0.6.3",
+   "eval_cases": 22,
    "sha256_16": {
-    "SKILL.md": "6a7b805d09372e77",
-    "evals/evals.json": "92ccf2fff431d5d6"
+    "SKILL.md": "8272dd9bad8f2ab7",
+    "evals/evals.json": "e0040a0aac5c4b05"
    },
    "files": [
     "SKILL.md",
@@ -355,11 +364,11 @@
    ]
   },
   "surgical-code-refactoring": {
-   "version": "1.7.1",
-   "eval_cases": 6,
+   "version": "1.8.1",
+   "eval_cases": 17,
    "sha256_16": {
-    "SKILL.md": "a3119abd9ece86ba",
-    "evals/evals.json": "7b5b984fe560ba85"
+    "SKILL.md": "9ffd25000e549985",
+    "evals/evals.json": "05a6fe0966a810ab"
    },
    "files": [
     "SKILL.md",
@@ -369,11 +378,11 @@
    ]
   },
   "validation-mesh": {
-   "version": "1.9.1",
-   "eval_cases": 4,
+   "version": "1.11.2",
+   "eval_cases": 19,
    "sha256_16": {
-    "SKILL.md": "1b8fedd06b028589",
-    "evals/evals.json": "df970a015d3d5500"
+    "SKILL.md": "6b8e93d36acf0d4a",
+    "evals/evals.json": "225f5d10a5476a1c"
    },
    "files": [
     "SKILL.md",
@@ -397,11 +406,11 @@
    ]
   },
   "webapp-testing": {
-   "version": "1.6.1",
-   "eval_cases": 5,
+   "version": "1.8.2",
+   "eval_cases": 21,
    "sha256_16": {
-    "SKILL.md": "40ecc26790b5201f",
-    "evals/evals.json": "587d53be9aa38c39"
+    "SKILL.md": "f3c990e5d3de0bc2",
+    "evals/evals.json": "039502837c78d42f"
    },
    "files": [
     "SKILL.md",
@@ -411,15 +420,16 @@
    ]
   },
   "workflow-orchestration": {
-   "version": "1.6.2",
-   "eval_cases": 4,
+   "version": "1.7.1",
+   "eval_cases": 38,
    "sha256_16": {
-    "SKILL.md": "bd74ea178f0bb036",
-    "evals/evals.json": "30257eca68d27e83"
+    "SKILL.md": "3b3113e28e181db7",
+    "evals/evals.json": "66de18489f7a6924"
    },
    "files": [
     "SKILL.md",
     "evals/evals.json",
+    "references/execution-rules.md",
     "references/topology-taxonomy.md",
     "scripts/skill_guard.py"
    ]
@@ -438,7 +448,21 @@
     "references/pain-to-solution.md",
     "scripts/skill_guard.py"
    ]
+  },
+  "skill-eval-runner": {
+   "version": "0.2.0",
+   "eval_cases": 24,
+   "sha256_16": {
+    "SKILL.md": "b54a4bed591c9df9",
+    "evals/evals.json": "eb825e31f70dedfb"
+   },
+   "files": [
+    "SKILL.md",
+    "evals/evals.json",
+    "references/measurement-protocol.md",
+    "scripts/skill_guard.py"
+   ]
   }
  },
- "built_fingerprint": "c8655632bf3458c3"
+ "built_fingerprint": "4fa9700b421b8015"
 }

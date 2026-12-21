@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: reviewdog/action-actionlint@ae857e78c1b42b3d0a49637181b09d3d56d402b4 # v1
+      - uses: reviewdog/action-actionlint@63472f129a96809089d4399247e62e489ab2d3ec # v1
         with:
           reporter: github-pr-check
           fail_level: error
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.x"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4          # секція 6: тести projects/mobile-agent
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0      # секція 6: тести projects/mobile-agent
         with:
           node-version: "22"
       - name: Регресійні тести автоматизацій / automations regression tests

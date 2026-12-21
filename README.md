@@ -23,8 +23,8 @@
 | `projects/` | Самостійні проєкти-зразки (з `project-template/`) |
 | `experiments/` | Маленькі експерименти-гіпотези |
 | `skills/`, `.claude/skills/` | Навички Claude Code (індекс / канонічні активні) |
-| `melania-skills-ecosystem/` | Бібліотека 28 AI-навичок (активні через симлінки в `.claude/skills/`) |
-| `.claude-plugin/`, `plugins/` | Маркетплейс плагінів `patriotai-lab` — 8 бандлів (28 навичок melania + 16 лабораторних) ([`docs/marketplace.md`](docs/marketplace.md)) |
+| `melania-skills-ecosystem/` | Бібліотека 29 AI-навичок (активні через симлінки в `.claude/skills/`) |
+| `.claude-plugin/`, `plugins/` | Маркетплейс плагінів `patriotai-lab` — 8 бандлів (29 навичок melania + 16 лабораторних) ([`docs/marketplace.md`](docs/marketplace.md)) |
 | `automations/`, `scripts/` | Хуки, пайплайни, утиліти |
 | `security/`, `.github/` | Конфіги безпеки, CI/CD, CODEOWNERS, шаблони |
 
@@ -42,7 +42,7 @@
 
 ## Melania Skills Ecosystem
 Бібліотека [`melania-skills-ecosystem/`](melania-skills-ecosystem/README-FOR-HUMANS.md) —
-28 AI-навичок (керування навичками, валідація, оркестрація, браузерна автоматизація,
+29 AI-навичок (керування навичками, валідація, оркестрація, браузерна автоматизація,
 деплой, тестування, пам'ять між сесіями тощо) під master-протоколом
 `melania-skill-master-administrator`. Підключені як активні проєктні навички через
 симлінки в `.claude/skills/`, тож підхоплюються в цьому проєкті автоматично.
@@ -83,8 +83,8 @@ MIT — див. [`LICENSE`](LICENSE).
 | `projects/` | Standalone sample projects (with `project-template/`) |
 | `experiments/` | Small hypothesis experiments |
 | `skills/`, `.claude/skills/` | Claude Code skills (index / canonical active) |
-| `melania-skills-ecosystem/` | Library of 28 AI skills (active via symlinks in `.claude/skills/`) |
-| `.claude-plugin/`, `plugins/` | `patriotai-lab` plugin marketplace — 8 bundles (28 skills from melania + 16 lab ones) ([`docs/marketplace.md`](docs/marketplace.md)) |
+| `melania-skills-ecosystem/` | Library of 29 AI skills (active via symlinks in `.claude/skills/`) |
+| `.claude-plugin/`, `plugins/` | `patriotai-lab` plugin marketplace — 8 bundles (29 skills from melania + 16 lab ones) ([`docs/marketplace.md`](docs/marketplace.md)) |
 | `automations/`, `scripts/` | Hooks, pipelines, utilities |
 | `security/`, `.github/` | Security configs, CI/CD, CODEOWNERS, templates |
 
@@ -100,7 +100,7 @@ locally — **pre-commit**; dependencies — **Dependabot**. See [`SECURITY.md`]
 
 ### Melania Skills Ecosystem
 The [`melania-skills-ecosystem/`](melania-skills-ecosystem/README-FOR-HUMANS.md) library —
-28 AI skills (skill management, validation, orchestration, browser automation, deployment,
+29 AI skills (skill management, validation, orchestration, browser automation, deployment,
 testing, cross-session memory, etc.) governed by the `melania-skill-master-administrator`
 protocol. Wired as active project skills via symlinks in `.claude/skills/`, so they are
 picked up automatically in this project.

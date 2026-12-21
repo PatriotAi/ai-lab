@@ -261,6 +261,14 @@
         "Write"
       ]
     },
+    "skill-eval-runner": {
+      "gates": null,
+      "hooks": null,
+      "scripts": {
+        "scripts/skill_guard.py": "aafddda608d1be3f"
+      },
+      "tools": null
+    },
     "skill-marketplace-distribution": {
       "gates": null,
       "hooks": null,

@@ -50,7 +50,7 @@ Follow this decision tree, top to bottom:
 - and that `README-FOR-HUMANS.md` has the per-platform install walkthrough.
 
 ## Integrity verification (optional but recommended)
-`MANIFEST.json` lists every file with size and SHA-256. If you can execute code, verify; if not, at minimum check that all 28 skill folders listed in the manifest are present.
+`MANIFEST.json` lists every file with size and SHA-256. If you can execute code, verify; if not, at minimum check that all 29 skill folders listed in the manifest are present.
 
 ## Priority order if instructions ever conflict
 User's explicit request → this package's `melania` governance protocol → individual SKILL.md → this README.
