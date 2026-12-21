@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "qpaie-ukie-core",
+  "displayName": "QPAIE & UKIE Core",
+  "version": "0.1.1",
+  "description": "Базові профільні модулі QPAIE/UKIE: мобільний та голосовий симбіонт, епістемічна діагностика, глибока ідеація, препроцесинг сирих входів, Markdown/PKM дашборди.",
+  "author": {
+    "name": "PatriotAI Lab",
+    "url": "https://github.com/PatriotAi"
+  },
+  "repository": "https://github.com/PatriotAi/ai-lab",
+  "keywords": [
+    "qpaie",
+    "ukie",
+    "pocket-agent",
+    "brainstorming",
+    "preprocessing",
+    "pkm"
+  ],
+  "license": "MIT"
+}

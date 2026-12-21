@@ -10,10 +10,10 @@
  "install_entrypoint": "README-FOR-AI.md",
  "skills": {
   "ai-core-runtime": {
-   "version": "3.14.0",
+   "version": "3.14.1",
    "eval_cases": 5,
    "sha256_16": {
-    "SKILL.md": "67be504518b52997",
+    "SKILL.md": "62fdd17ff3645778",
     "evals/evals.json": "ba08593113cff26c"
    },
    "files": [
@@ -350,10 +350,10 @@
    ]
   },
   "source-research-harvest": {
-   "version": "0.6.2",
+   "version": "0.6.3",
    "eval_cases": 22,
    "sha256_16": {
-    "SKILL.md": "07cba13de2e0cba7",
+    "SKILL.md": "8272dd9bad8f2ab7",
     "evals/evals.json": "e0040a0aac5c4b05"
    },
    "files": [
@@ -364,10 +364,10 @@
    ]
   },
   "surgical-code-refactoring": {
-   "version": "1.8.0",
+   "version": "1.8.1",
    "eval_cases": 17,
    "sha256_16": {
-    "SKILL.md": "775c0ae2d9e88529",
+    "SKILL.md": "9ffd25000e549985",
     "evals/evals.json": "05a6fe0966a810ab"
    },
    "files": [
@@ -378,10 +378,10 @@
    ]
   },
   "validation-mesh": {
-   "version": "1.11.1",
+   "version": "1.11.2",
    "eval_cases": 19,
    "sha256_16": {
-    "SKILL.md": "320c6f3f347512d3",
+    "SKILL.md": "6b8e93d36acf0d4a",
     "evals/evals.json": "225f5d10a5476a1c"
    },
    "files": [
@@ -464,5 +464,5 @@
    ]
   }
  },
- "built_fingerprint": "8d594836e96381af"
+ "built_fingerprint": "4fa9700b421b8015"
 }

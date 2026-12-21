@@ -52,19 +52,19 @@
 |---|---|---|
 | semantic-router | 1.18.3 | ВХІДНА ТОЧКА: складний/неоднозначний запит, вибір скіла, мульти-скіл координація; тригери — за ЗНАЧЕННЯМ наміру, не дослівно; опис велить викликати навіть коли «порадиш сам» (R1b); принципи вибору (анти-тригер, найвужча, гейти не основний маршрут), очевидний скіл — один рядок |
 | melania-skill-master-administrator | 2.24.2 | GOVERNANCE: оновити/затвердити/упакувати скіл, версії, guard (self-bound), CHANGELOG, self-dev, pattern lifecycle |
-| ai-core-runtime | 3.14.0 | архітектура AI-систем, оркестраційний runtime, reasoning-пайплайни, microkernel, deferred tools; fallback-вхід, коли роутер недоступний |
+| ai-core-runtime | 3.14.1 | архітектура AI-систем, оркестраційний runtime, reasoning-пайплайни, microkernel, deferred tools; fallback-вхід, коли роутер недоступний |
 | rlm-harness | 0.12.0 | важкі багатокрокові процеси: deep research, security audit, red-team, бенчмаркінг, міграція коду; дерево сесій; роль→клас канон + safe-action-gate |
 | workflow-orchestration | 1.7.1 | вибір топології: subagents vs agent teams, fan-out, декомпозиція, evaluator-optimizer; ведення етапів, контракт делегування, «жодного простою без цілі» |
 | multi-provider-ai-orchestration | 1.8.1 | runtime-маршрутизація LLM-провайдерів, ротація ключів, failover; тримає датований model-snapshot (джерело істини моделей/цін) |
 | ai-dev-workflow | 1.6.1 | сольна розробка з кількома AI: розподіл задач, захист ідеї, промпти для інших AI, фази проєкту, цикл spec → зріз → тести → рев'ю |
 | skill-creation-guide | 1.12.0 | написати новий SKILL.md: формат, frontmatter, evals-шаблон, структура (авторинг; governance/оновлення → SMA) |
 | skill-ecosystem-auditor | 1.10.0 | аудит/ревізія всієї екосистеми скілів, дрейф версій, дублювання, Self-Dev беклог |
-| source-research-harvest | 0.6.2 | «досліди це джерело для оновлення»: будь-яке джерело → дослідження → покращення екосистеми → валідація |
+| source-research-harvest | 0.6.3 | «досліди це джерело для оновлення»: будь-яке джерело → дослідження → покращення екосистеми → валідація |
 | skill-marketplace-distribution | 0.3.2 | публікація/продаж власного скіла в маркетплейси, .skill-пакування, монетизація |
 | safety-compliance-gate | 1.6.0 | безпека/IP при публікації, naming policy, untrusted input, prompt-injection, ліцензії |
 | pre-delivery-gate | 1.8.0 | АВТОМАТИЧНО перед видачею користувачу готового скіла/застосунку/файлу: оркеструє всі перевірки |
 | skill-eval-runner | 0.2.0 | «прожени evals», чи навичка щось додає, чи нова версія краща (сліпе A/B), проксі-тест тригерів опису; викликає pre-delivery-gate п.3 |
-| validation-mesh | 1.11.1 | верифікація артефакту й перехресна перевірка тверджень: архітектура, workflow, промпт, код, джерела → VALID/INVALID/UNKNOWN |
+| validation-mesh | 1.11.2 | верифікація артефакту й перехресна перевірка тверджень: архітектура, workflow, промпт, код, джерела → VALID/INVALID/UNKNOWN |
 | continuation-memory | 1.19.0 | стиснення довгої сесії в continuation package, resume, compaction-дисципліна, автоперехід у нову сесію, дрейф правил; оригінал понад підсумок, простори не змішуються |
 | gsre-recovery | 1.2.1 | пошук/відновлення втрачених напрацювань по минулих чатах, "чи щось не загубилося" |
 | knowledge-synthesizer | 1.4.0 | неочевидні зв'язки між нотатками/джерелами, синтез ідей, інсайт-дайджест |
@@ -78,7 +78,7 @@
 | vercel-mcp-connector | 1.2.2 | робота з Vercel: деплой, build/runtime логи, "чому впав білд", домени |
 | github-collab | 1.3.0 | GitHub без знання термінів: біль своїми словами → PR/Issues/CI/releases/Pages через MCP; цикли checkup (події, без таймера)/compact/rewind; merge у main — лише за згодою власника; рутина за згодою — merge-prep.sh одним викликом |
 | pwa-to-android-app | 1.5.0 | упакувати HTML/JS-застосунок як PWA/APK, авто-оновлення, встановлення на смартфон |
-| surgical-code-refactoring | 1.8.0 | правки великого робочого коду без поломок: patch over rewrite, regression-check |
+| surgical-code-refactoring | 1.8.1 | правки великого робочого коду без поломок: patch over rewrite, regression-check |
 
 ## Стан пакета (довідково, не перевіряти повторно)
 
