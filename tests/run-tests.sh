@@ -3721,6 +3721,122 @@ got=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['repos'])" 
   || bad "run.sh: лише свіжі репо з переліку" "['x'] + «не оновився: y»" "$got · ${out:0:200}"
 
 echo ""
+echo "════════ 35. Пакет claude.ai: scripts/claude-ai-package.py (2026-12-13) ════════"
+# Обіцянка скрипта: zip свіжий ⇔ штамп переносного стандарту й версії ключових навичок = диск.
+# Інциденти, які він закриває: пакет зібрано до зміни секції CLAUDE.md (старий штамп у файлі 2/4);
+# версію навички піднято після збірки; у .skill потрапили крапкові шляхи чи evals/ (стор відхиляє);
+# уподобання власника зі старим штампом. Кожен — на зламаному стані, плюс чистий контроль.
+CAP="$REPO/scripts/claude-ai-package.py"; CR="$TMPROOT/cap/r"; mkdir -p "$CR/docs" "$CR/.claude/skills"
+cp "$REPO/CLAUDE.md" "$CR/"; cp "$REPO/docs/portable-standard.md" "$CR/docs/"
+for s in ai-core-runtime semantic-router rlm-harness continuation-memory melania-skill-master-administrator pre-delivery-gate validation-mesh; do
+  mkdir -p "$CR/.claude/skills/$s"; printf -- '---\nname: %s\nmetadata:\n  version: 1.0.0\n---\n# %s\n' "$s" "$s" > "$CR/.claude/skills/$s/SKILL.md"
+done
+mkdir -p "$CR/.claude/skills/rlm-harness/evals" "$CR/.claude/skills/rlm-harness/.snapshots"
+echo x > "$CR/.claude/skills/rlm-harness/evals/e.json"; echo x > "$CR/.claude/skills/rlm-harness/.snapshots/s"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o0" 2>&1); rc=$?
+[[ "$rc" == 2 && "$out" == *"portable-harness-muse"* ]] && ok "claude-ai-package: без файлу 3 збірка відмовляє з кодом 2 (помилка входу) і причиною" \
+  || bad "claude-ai-package: нема файлу 3" "код 2 + назва файлу" "код $rc · ${out:0:160}"
+echo "# muse" > "$CR/docs/portable-harness-muse.md"
+printf 'Мої пункти\n\nРОБОЧИЙ СТАНДАРТ (діє на кожен запит). Зріз, sha256:000000000000; x\n• Мова\n\nХвіст\n' > "$TMPROOT/cap/prefs.txt"
+out=$(python3 "$CAP" --root "$CR" check-prefs "$TMPROOT/cap/prefs.txt" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"застарів"* ]] && ok "claude-ai-package: уподобання зі старим штампом → код 1" \
+  || bad "claude-ai-package: check-prefs старий штамп" "код 1 + «застарів»" "код $rc · ${out:0:160}"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o1" --prefs "$TMPROOT/cap/prefs.txt" --date 2026-01-01 2>&1); rc=$?
+Z="$TMPROOT/cap/o1/claude-ai-harness-2026-01-01.zip"
+[[ "$rc" == 0 && "$out" == *"свіже"* ]] && ok "claude-ai-package: чиста збірка звіряється (контроль)" \
+  || bad "claude-ai-package: чиста збірка" "код 0 + «свіже»" "код $rc · ${out:0:200}"
+p2=$(unzip -p "$Z" '*/2-*' 2>/dev/null)
+[[ "$p2" == "Мої пункти"*"Хвіст"* && "$p2" != *000000000000* ]] && ok "claude-ai-package: блок у тексті власника замінено, решту збережено" \
+  || bad "claude-ai-package: заміна блоку" "свої пункти + хвіст, без старого штампа" "${p2:0:120}"
+inner=$(unzip -p "$Z" '*/rlm-harness.skill' > "$TMPROOT/cap/r.skill"; unzip -l "$TMPROOT/cap/r.skill" 2>/dev/null)
+[[ "$inner" != *evals/* && "$inner" != *.snapshots* && "$inner" == *rlm-harness/SKILL.md* ]] && ok "claude-ai-package: .skill без evals/ і крапкових шляхів" \
+  || bad "claude-ai-package: чистота .skill" "лише SKILL.md" "${inner:0:200}"
+printf 'Мої пункти\r\n\r\nРОБОЧИЙ СТАНДАРТ (діє на кожен запит). Зріз, sha256:000000000000; x\r\n• Мова\r\n\r\nХвіст CRLF\r\n' > "$TMPROOT/cap/prefs-crlf.txt"
+python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o2" --prefs "$TMPROOT/cap/prefs-crlf.txt" --date 2026-01-02 >/dev/null 2>&1
+p2=$(unzip -p "$TMPROOT/cap/o2/claude-ai-harness-2026-01-02.zip" '*/2-*' 2>/dev/null)
+[[ "$p2" == *"Хвіст CRLF"* && "$p2" != *000000000000* ]] && ok "claude-ai-package: уподобання з CRLF — хвіст після блоку не губиться (контроль: read_text нормалізує й раніше)" \
+  || bad "claude-ai-package: CRLF" "хвіст збережено, старого штампа нема" "${p2: -80}"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o3" --date '../../esc' 2>&1); rc=$?
+[[ "$rc" == 2 && ! -e "$TMPROOT/esc.zip" && ! -e "$TMPROOT/cap/esc.zip" ]] && ok "claude-ai-package: --date не у форматі дати → код 2, поза --out нічого не записано" \
+  || bad "claude-ai-package: --date" "код 2, без файлів поза --out" "код $rc · ${out:0:120}"
+cur=$(python3 "$REPO/scripts/check-portable-standard.py" --root "$CR" --stamp 2>/dev/null)
+printf 'РОБОЧИЙ СТАНДАРТ (діє на кожен запит). Зріз без штампа\n• Мова\n\nІнше: %s\n' "$cur" > "$TMPROOT/cap/prefs-out.txt"
+out=$(python3 "$CAP" --root "$CR" check-prefs "$TMPROOT/cap/prefs-out.txt" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"нема штампа"* ]] && ok "claude-ai-package: поточний штамп ПОЗА блоком не зараховується" \
+  || bad "claude-ai-package: межі блоку" "код 1 + «нема штампа»" "код $rc · ${out:0:160}"
+mv "$CR/docs/portable-harness-muse.md" "$TMPROOT/cap/muse.bak"
+out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"нема з чим звірити"* ]] && ok "claude-ai-package: verify без джерела файлу 3 → код 1" \
+  || bad "claude-ai-package: verify без файлу 3" "код 1 + причина" "код $rc · ${out:0:160}"
+mv "$TMPROOT/cap/muse.bak" "$CR/docs/portable-harness-muse.md"
+echo "не zip" > "$TMPROOT/cap/bad.zip"
+out=$(python3 "$CAP" --root "$CR" verify "$TMPROOT/cap/bad.zip" 2>&1); rc=$?
+[[ "$rc" == 2 && "$out" != *Traceback* ]] && ok "claude-ai-package: пошкоджений zip → код 2 без traceback" \
+  || bad "claude-ai-package: пошкоджений zip" "код 2" "код $rc · ${out:0:120}"
+printf '\nзмінено після збірки\n' >> "$CR/.claude/skills/pre-delivery-gate/SKILL.md"
+out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"pre-delivery-gate.skill: вміст"* ]] && ok "claude-ai-package: SKILL.md змінено без bump → verify код 1 (вміст, не лише шляхи)" \
+  || bad "claude-ai-package: вміст .skill" "код 1 + назва навички" "код $rc · ${out:0:200}"
+python3 - "$CR/.claude/skills/pre-delivery-gate/SKILL.md" <<'PY'
+import sys; p=sys.argv[1]; s=open(p,encoding="utf-8").read(); open(p,"w",encoding="utf-8").write(s.replace("\nзмінено після збірки\n",""))
+PY
+echo "секрет" > "$TMPROOT/cap/outside-secret.txt"; ln -s "$TMPROOT/cap/outside-secret.txt" "$CR/.claude/skills/validation-mesh/reference.md"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o4" --date 2026-01-04 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"симлінк за межі"* && ! -e "$TMPROOT/cap/o4/claude-ai-harness-2026-01-04.zip" ]] \
+  && ok "claude-ai-package: симлінк за межі навички → збірку зупинено, zip не створено" \
+  || bad "claude-ai-package: симлінк назовні" "код 1, без zip" "код $rc · ${out:0:160}"
+rm -f "$CR/.claude/skills/validation-mesh/reference.md"
+mkdir -p "$TMPROOT/cap/ext-skill"; printf -- '---\nname: ext\n---\n' > "$TMPROOT/cap/ext-skill/SKILL.md"; echo секрет > "$TMPROOT/cap/ext-skill/credential.txt"
+ln -s "$TMPROOT/cap/ext-skill" "$CR/.claude/skills/ext"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o5" --date 2026-01-05 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"поза репозиторієм"* && ! -e "$TMPROOT/cap/o5/claude-ai-harness-2026-01-05.zip" ]] \
+  && ok "claude-ai-package: тека навички-симлінк поза репо → збірку зупинено" \
+  || bad "claude-ai-package: тека-симлінк назовні" "код 1, без zip" "код $rc · ${out:0:160}"
+rm -f "$CR/.claude/skills/ext"
+mkdir -p "$CR/.claude/skills/rlm-harness/docs/evals"; echo '{}' > "$CR/.claude/skills/rlm-harness/docs/evals/case.json"
+cp "$CR/docs/portable-harness-muse.md" "$TMPROOT/cap/muse.lf"; printf '# muse\r\nрядок\r\n' > "$CR/docs/portable-harness-muse.md"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o6" --date 2026-01-06 2>&1); rc=$?
+[[ "$rc" == 0 && "$out" == *"свіже"* ]] && ok "claude-ai-package: вкладена docs/evals/ і файл 3 з CRLF — чиста збірка звіряється" \
+  || bad "claude-ai-package: вкладені evals / CRLF файлу 3" "код 0 + «свіже»" "код $rc · ${out:0:200}"
+cp "$TMPROOT/cap/muse.lf" "$CR/docs/portable-harness-muse.md"; rm -f "$CR/.claude/skills/rlm-harness/docs/evals/case.json"
+out=$(python3 "$CAP" --root "$CR" build --out "$CR/.claude/skills/rlm-harness/pkg" --date 2026-01-07 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"усередині навички"* && ! -e "$CR/.claude/skills/rlm-harness/pkg" ]] && ok "claude-ai-package: --out усередині навички → відмова до запису" \
+  || bad "claude-ai-package: --out у навичці" "код 1, тека не створена" "код $rc · ${out:0:160}"
+python3 - "$Z" "$TMPROOT/cap/guide.zip" <<'PY'
+import sys, zipfile
+src, dst = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(src) as a, zipfile.ZipFile(dst, "w") as b:
+    for n in a.namelist():
+        b.writestr(n, b"OUTDATED GUIDE" if n.endswith("/0-ІНСТРУКЦІЯ.md") else a.read(n))
+PY
+out=$(python3 "$CAP" --root "$CR" verify "$TMPROOT/cap/guide.zip" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"файл 0"* ]] && ok "claude-ai-package: змінена інструкція (файл 0) → verify код 1" \
+  || bad "claude-ai-package: файл 0" "код 1 + «файл 0»" "код $rc · ${out:0:160}"
+# Канонічний пакувальник (CLAUDE.md §8): навичка melania має пакуватись maintain.py — доказ у його dist/.
+ME="$CR/melania-skills-ecosystem"; mkdir -p "$ME/scripts" "$ME/skills/mel-x"
+cp "$REPO/melania-skills-ecosystem/scripts/maintain.py" "$ME/scripts/"
+printf -- '---\nname: mel-x\n---\n# mel-x\n' > "$ME/skills/mel-x/SKILL.md"; ln -s ../../melania-skills-ecosystem/skills/mel-x "$CR/.claude/skills/mel-x"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o8" --date 2026-01-08 2>&1); rc=$?
+[[ "$rc" == 0 && -f "$ME/dist/mel-x.skill" && -f "$ME/dist/rlm-harness.skill" ]] && bad "claude-ai-package: канонічний пакувальник" "лише melania через maintain" "навичку лабораторії теж запаковано maintain.py" \
+  || { [[ "$rc" == 0 && -f "$ME/dist/mel-x.skill" ]] && ok "claude-ai-package: навичка melania пакується канонічним maintain.py, і пакет свіжий" \
+       || bad "claude-ai-package: канонічний пакувальник" "код 0 + dist/mel-x.skill" "код $rc · ${out:0:200}"; }
+rm -f "$CR/.claude/skills/mel-x"
+sed -i 's/version: 1.0.0/version: 1.0.1/' "$CR/.claude/skills/semantic-router/SKILL.md"
+out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"semantic-router"* ]] && ok "claude-ai-package: версію піднято після збірки → verify код 1" \
+  || bad "claude-ai-package: застаріла версія" "код 1 + назва навички" "код $rc · ${out:0:200}"
+sed -i 's/version: 1.0.1/version: 1.0.0/' "$CR/.claude/skills/semantic-router/SKILL.md"
+printf '\n## Робочий стандарт щозапиту — зміна\n' >/dev/null
+python3 - "$CR/CLAUDE.md" <<'PY'
+import sys; p=sys.argv[1]; s=open(p,encoding="utf-8").read()
+i=s.index("## Робочий стандарт щозапиту"); j=s.index("\n", i)
+open(p,"w",encoding="utf-8").write(s[:j]+"\nЗміна секції після збірки пакета."+s[j:])
+PY
+out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"застарів"* && "$out" == *"файл 4"* ]] && ok "claude-ai-package: секцію змінено після збірки → старий штамп ловиться у файлах 2 і 4" \
+  || bad "claude-ai-package: старий штамп" "код 1 + файл 2 і файл 4" "код $rc · ${out:0:240}"
+
+echo ""
 echo "════════ ПІДСУМОК ════════"
 printf "  пройдено: %d · впало: %d · НЕ ГАНЯЛОСЬ: %d\n" "$PASS" "$FAIL" "$SKIP"
 if (( SKIP > 0 )); then
