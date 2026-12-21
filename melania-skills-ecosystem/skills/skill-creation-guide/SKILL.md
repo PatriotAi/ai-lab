@@ -3,14 +3,14 @@ name: skill-creation-guide
 description: "Step-by-step guide for creating Claude Skills in SKILL.md format. ALWAYS use this skill when user wants to create a new skill, write a SKILL.md file, package a .skill file, add instructions as a skill, or asks how to structure skill instructions. Also triggers for: створити скіл, написати інструкції скіл, як зробити skill, як упакувати skill, формат skill, SKILL.md шаблон, додати скіл. Includes: YAML frontmatter rules, body patterns, evals template, guard script, progressive disclosure, token-efficient structure, and coordination with skill-creator, validation-mesh, semantic-router, continuation-memory. DO NOT use for: governance/версії/затвердження та авторитет пакування (melania-skill-master-administrator); дистрибуція в маркетплейси (skill-marketplace-distribution); легкий лабораторний стандарт ai-lab з мінімальним frontmatter (skill-new); аудит екосистеми (skill-ecosystem-auditor)."
 license: MIT
 metadata:
-  version: 1.11.2
+  version: 1.12.0
   author: Melania (Master Administrator)
   category: skill-governance
   created: 2026-05-27
-  last_updated: 2026-11-17
+  last_updated: 2026-12-13
 ---
 
-# Skill Creation Guide — v1.11.2
+# Skill Creation Guide — v1.12.0
 > Меланія · Для деталей читай `references/full-guide.md`
 > Працює українською за замовчуванням (українською-перша).
 
@@ -150,7 +150,7 @@ my-skill/
 
 ```yaml
 ---
-name: my-skill-name        # kebab-case, max 64 символи
+name: my-skill-name        # kebab-case, max 64, без '--', = назва теки
 description: "[ЩО робить]. ALWAYS use when [умови]. Also triggers for: [синоніми]. DO NOT use for [виключення]."
 ---
 ```
@@ -283,6 +283,8 @@ semantic-router → skill-creator → validation-mesh → package
 2. **Also trigger for** → синоніми, помилкові написання, українські/англійські варіанти
 3. **DO NOT use for** → важливе! Прибирає false positives
 4. **Обмеження:** ≤ 1024 символи → кожне слово на вазі золота
+5. **Виміряй, не вгадуй:** 16–20 реалістичних запитів (половина — near-miss негативи), train/test — `skill-eval-runner` Режим C.
+6. **Відповідність agentskills.io (звірено 2026-12-13):** верхній рівень frontmatter — лише `name`, `description`, `license`, `compatibility` (≤ 500), `metadata`, `allowed-tools` (експериментальне); версія — у `metadata.version`; тіло < ~5000 токенів; references — один рівень вкладення; локальна перевірка — `skills-ref validate`.
 
 ---
 
@@ -295,6 +297,7 @@ Load only on demand — not proactively.
 
 ## Зміни
 _⚠ Історична примітка: окремі ранні записи нижче мають дубльовані номери версій (артефакт злиттів). Усі записи збережено; нумерацію НЕ переписано без верифікації джерел._
+- **v1.12.0** (2026-12-13) — Звірка з agentskills.io: `name` без `--` і = теці, версія в `metadata.version` (spec.md виправлено), ліміт `compatibility` ≤ 500, тіло < ~5000 токенів, `skills-ref validate`; Description Optimization → вимірювання через `skill-eval-runner`. harvest 2026-12-13 (`docs/reviews/2026-12-13-anthropics-skills-harvest.md`)
 - **v1.11.2** (2026-11-17) — Аудит екосистеми 2026-11-17 (партії 1–3): правило тестів «щонайменше 4 evals» (було «4–6» при 10 у pre-delivery-gate); прибрано дату з підзаголовка (дрейфувала проти `last_updated`); назва секції узгоджена з SMA («Протокол Збереження»; «Pre-save gate» лишається синонімом); «≥4» доправлено в `references/full-guide.md` і eval; пакування в `full-guide.md` — `maintain.py package`. Лише правила/межі/покажчики; поведінка незмінна.
 - **v1.11.1** (2026-09-28) — Ліцензія скіла уніфікована до **MIT** разом з усією екосистемою (директива власника). Зміна лише метаданих; поведінка й артефакт незмінні.
 - **v1.11.0** (2026-07-26) — Секція **Critical Facts**: фактичні твердження скіла винесено окремо й протеговано [C] за Core Rule 14 (claim-evidence). Лише додавання.

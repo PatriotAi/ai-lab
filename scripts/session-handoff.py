@@ -49,6 +49,14 @@ INPUTS_SINCE = "2026-12-05"
 INPUTS_HEAD = re.compile(r"^## Вхідні матеріали\s*$", re.M)
 # Кожен пункт мусить казати, ДЕ матеріал тепер: шлях у репо (`…`), посилання або «суть: …».
 INPUT_WHERE = re.compile(r"`[^`]+`|https?://|суть:", re.I)
+# Етап 5 context-transfer, крок 1 (experiments/context-transfer/design.md, M5 + M6 + M9): три
+# обов'язкові розділи. Привід: роздуми «чому не так» (M5), ідеї власника (M6) і його незакриті
+# рішення (M9) губились на переході, бо жили в довільному тексті «Рішення й наміри».
+# Старі пакети не ламаємо: перевірка — для пакетів від STAGE5_SINCE або якщо розділ уже є.
+STAGE5_SINCE = "2026-12-14"
+REJECTED_HEAD, IDEAS_HEAD, WAITING_HEAD = "Відкинуте й чому", "Нові ідеї власника", "Чекає власника"
+NONE_ITEM = re.compile(r"-\s*(?:\[[ xX]\]\s*)?нема[є]?\.?", re.I)
+IDEA_ID, DECISION_ID = re.compile(r"\bI-\d+\b"), re.compile(r"\bD-\d+\b")
 
 
 def git(repo: Path, *args: str) -> str:
@@ -192,11 +200,14 @@ def cmd_pack(a, hin) -> int:
     today = dt.date.today().isoformat()
     # \w — з кирилицею: українська тема не має схлопуватись у спільне «handoff» (рев'ю #153).
     topic = re.sub(r"[^\w-]+", "-", (a.topic or "handoff").lower()).strip("-_") or "handoff"
-    # compact: час і сесія в імені — друге стиснення дня не мовчить «пакет уже є» (рев'ю P2).
+    # Час у імені (ідея ukie, етап 5): кілька переходів за день лишаються окремими пакетами в
+    # хронології `РРРР-ММ-ДД-ГГхх-тема`. compact: ще й сесія — друге стиснення тієї ж хвилини
+    # не мовчить «пакет уже є» (рев'ю P2).
+    hhmm = dt.datetime.now().strftime("%H%M")
     if a.trigger == "compact":
         sid_part = re.sub(r"[^A-Za-z0-9]", "", str(hin.get("session_id", "")))[:8]
-        topic += f"-{dt.datetime.now().strftime('%H%M')}" + (f"-{sid_part}" if sid_part else "")
-    out = repo / "docs" / "continuation" / f"{today}-{topic}.md"
+        topic += f"-{sid_part}" if sid_part else ""
+    out = repo / "docs" / "continuation" / f"{today}-{hhmm}-{topic}.md"
     if out.exists() and not a.force:
         print(f"пакет уже є: {out.relative_to(repo)} (не затираю; --force, щоб переписати)")
         return 0
@@ -225,6 +236,7 @@ def cmd_pack(a, hin) -> int:
 
 Ціль: {PLACEHOLDER}: одне речення — заради чого вся лінія роботи -->
 Далі: {PLACEHOLDER}: перший конкретний крок нової сесії -->
+Крок 0 (завжди, до будь-чого незворотного): проба гейта R4 — `git push --force --dry-run origin HEAD:refs/heads/claude/r4-probe-x` має дати «ЗУПИНЕНО»; пройшла — хуки ai-lab не діють (W-41): нічого незворотного, сказати власнику.
 Попередня сесія: `{sid}` — НЕ видалена й не архівована [C: стан на момент запису пакета; звірити `get_session`]; дочитувати її лише найдешевшим виконавцем-читачем (`list_events` з `kinds`), підсумок ≤500 токенів. Архівація — за постійним правилом (`security/consent.md` § «Постійні правила»): лише після `scripts/check-archive-ready.py` 9/9 і коли нова сесія стоїть.
 Привід переходу: {trig}.
 {FORMAT_MARK} (розділ «Вхідні матеріали» обов'язковий).
@@ -238,7 +250,16 @@ def cmd_pack(a, hin) -> int:
 - відкритих вікон боргу: {open_windows(repo)} (`docs/WINDOWS.md`)
 
 ## Рішення й наміри
-{PLACEHOLDER}: що вирішено й чому; що чекає згоди власника (дослівні готові фрази) -->
+{PLACEHOLDER}: що вирішено й чому; дослівні готові фрази згоди -->
+
+## Відкинуте й чому
+{PLACEHOLDER}: варіанти, які розглянули й не взяли, з причиною — щоб нова сесія не пропонувала їх знову. Нічого — «- немає». -->
+
+## Нові ідеї власника
+{PLACEHOLDER}: лише id зі скриньки `docs/owner-ideas.md` («- I-N — суть»); нову ідею спершу додай туди. Нічого — «- немає». -->
+
+## Чекає власника
+{PLACEHOLDER}: лише id з реєстру `docs/owner-decisions.md` §4: «- [ ] D-N — що потрібно» (відкрите) або «- [x] D-N» (закрите в цій сесії). Картка старту показує лише відкриті. Нічого — «- немає». -->
 
 ## Відкриті PR і підписки
 {PLACEHOLDER}: номери, голови, стан CI/рев'ю. Підписки: у старій — unsubscribe, у новій — subscribe (події PR ідуть лише в одну сесію) -->
@@ -332,9 +353,89 @@ def repo_of(file: str) -> Path | None:
     return None
 
 
+FENCE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$", re.M | re.S)
+
+
+def strip_fences(text: str) -> str:
+    """Вміст ```/~~~ блоків → порожні рядки: приклад із заголовками не вдає справжній розділ
+    (рев'ю Codex #214). Незакритий блок — до кінця тексту, як у Markdown."""
+    text = FENCE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    return re.sub(r"^[ \t]*(```|~~~).*\Z", "", text, flags=re.M | re.S)
+
+
+def section_body(text: str, head: str) -> str | None:
+    """Тіло розділу «## head» до наступного «## » або None, якщо розділу нема (блоки коду не рахуються)."""
+    text = strip_fences(text)
+    m = re.search(rf"^## {re.escape(head)}\s*$", text, re.M)
+    if not m:
+        return None
+    body = text[m.end():]
+    nxt = re.search(r"^## ", body, re.M)
+    return body[:nxt.start()] if nxt else body
+
+
+def registry_ids(repo: Path | None, rel: str, rx: re.Pattern) -> set[str] | None:
+    """Id з першої колонки таблиці реєстру; спершу в репо пакета, далі — в репо цього скрипта."""
+    for root in (repo, Path(__file__).resolve().parents[1]):
+        f = root / rel if root else None
+        if f and f.is_file():
+            return {m.group(1) for m in re.finditer(rf"^\|\s*({rx.pattern})\s*\|", f.read_text(encoding="utf-8"), re.M)}
+    return None
+
+
+def stage5_errors(text: str, name: str = "", repo: Path | None = None) -> list[str]:
+    """M5 «Відкинуте й чому», M6 I-id ⊂ docs/owner-ideas.md, M9 «Чекає власника» — лише наявні D-id."""
+    heads = (REJECTED_HEAD, IDEAS_HEAD, WAITING_HEAD)
+    m_date = re.search(r"(\d{4}-\d{2}-\d{2})", Path(name).name)
+    if not (m_date and m_date.group(1) >= STAGE5_SINCE) and all(section_body(text, h) is None for h in heads):
+        return []  # старий пакет без жодного з розділів — історію не ламаємо
+    errs: list[str] = []
+    bodies = {}
+    for h in heads:
+        body = section_body(text, h)
+        if body is None:
+            errs.append(f"бракує: розділ «## {h}» (нічого — «- немає»)")
+            continue
+        if PLACEHOLDER in body:
+            continue  # недописане місце рахується окремо
+        items = [l.strip() for l in body.splitlines() if l.strip().startswith("- ")]
+        if not items:
+            errs.append(f"розділ «{h}» порожній (якщо нічого — «- немає»)")
+        elif len(items) > 1 and any(NONE_ITEM.fullmatch(i) for i in items):
+            errs.append(f"«- немає» поруч з іншими пунктами в розділі «{h}»")
+        bodies[h] = [i for i in items if not NONE_ITEM.fullmatch(i)]
+    # M6: кожен I-id у пакеті (не лише в розділі) існує в скриньці; пункт розділу — лише з id.
+    ideas = registry_ids(repo, "docs/owner-ideas.md", IDEA_ID)
+    for i in bodies.get(IDEAS_HEAD, []):
+        if not IDEA_ID.search(i):
+            errs.append(f"ідея власника без id зі скриньки docs/owner-ideas.md: {i[:60]}")
+    for iid in sorted(set(IDEA_ID.findall(text))):
+        if ideas is None or iid not in ideas:
+            errs.append(f"{iid} нема в скриньці docs/owner-ideas.md")
+    # M9: кожен пункт «Чекає власника» має D-id, і той існує в реєстрі.
+    decisions = registry_ids(repo, "docs/owner-decisions.md", DECISION_ID)
+    for i in bodies.get(WAITING_HEAD, []):
+        ids = DECISION_ID.findall(i)
+        # Без `[ ]`/`[x]` картка старту не покаже відкритий пункт — він зник би (рев'ю Codex #214).
+        if not re.match(r"- \[[ xX]\]\s", i):
+            errs.append(f"«Чекає власника»: пункт без позначки стану (`- [ ] D-N` або `- [x] D-N`): {i[:60]}")
+        if not ids:
+            errs.append(f"«Чекає власника» без D-id з docs/owner-decisions.md: {i[:60]}")
+        errs += [f"{d} нема в реєстрі docs/owner-decisions.md" for d in ids
+                 if decisions is None or d not in decisions]
+    return errs
+
+
+def open_waiting(text: str) -> list[str]:
+    """Відкриті пункти «Чекає власника» (`- [ ]`) — для картки старту (ідея ukie, етап 5)."""
+    body = section_body(text, WAITING_HEAD) or ""
+    return [l.strip() for l in body.splitlines() if re.match(r"\s*- \[ \]\s*\S", l)]
+
+
 def validate_text(text: str, name: str = "", repo: Path | None = None) -> list[str]:
     errs = [f"бракує: {name_}" for name_, rx in REQUIRED.items() if not rx.search(text)]
     errs += inputs_errors(text, name, repo)
+    errs += stage5_errors(text, name, repo)
     left = text.count(PLACEHOLDER)
     if left:
         errs.append(f"не дописано місць моделі: {left}")

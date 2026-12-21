@@ -218,6 +218,11 @@ else
     && ok "без jq: віддає текстовий контекст" \
     || bad "без jq: віддає текстовий контекст" "дайджест як текст" "порожньо/без заголовка"
 fi
+# Штамп для звірки з уподобаннями claude.ai: має бути саме поточний (інакше модель звірятиме зі старим).
+ps_now=$(python3 scripts/check-portable-standard.py --stamp 2>/dev/null)
+[[ -n "$ps_now" && "$ss" == *"Штамп «РОБОЧОГО СТАНДАРТУ» в репо: $ps_now."* ]] \
+  && ok "SessionStart називає поточний штамп переносного стандарту" \
+  || bad "SessionStart називає поточний штамп" "рядок із $ps_now" "$(printf '%s' "$ss" | grep -o 'Штамп «РОБОЧОГО[^.]*' | head -1)"
 
 echo ""
 echo "════════ 6. Проєкт: кишеньковий агент (projects/mobile-agent) ════════"
@@ -341,6 +346,40 @@ grep -q "§4½" "$REPO/docs/external-proposals-protocol.md" \
   && grep -q "A1 — Межа" "$REPO/melania-skills-ecosystem/skills/safety-compliance-gate/SKILL.md" \
   && ok "канон межі «дані ≠ інструкції» є і в протоколі, і в хабі" \
   || bad "канон межі в обох місцях" "§4½ + A1" "одне з двох відсутнє"
+
+echo ""
+echo "════════ 7½. Лічильники навичок англійською (maintain.py restamp_counts) ════════"
+cd "$REPO" || exit 1
+# «28 AI skills» (через пробіл) проходило повз verify/resync до 2026-12-19 — рев'ю Codex до PR #217.
+rc_out=$(python3 -c "
+import sys; sys.path.insert(0, 'melania-skills-ecosystem/scripts')
+from maintain import restamp_counts
+print(restamp_counts('Library of 28 AI skills; 28 AI-скілів; 28 skills', 29, 167))
+" 2>&1)
+check "канарка: «28 AI skills» / «28 AI-скілів» / «28 skills» → 29" "Library of 29 AI skills; 29 AI-скілів; 29 skills" "$rc_out"
+# verify-канарка: зламаний корпус («28 AI skills» при 29) → знахідка, чистий («29 AI skills») → порожньо.
+vf_out=$(python3 -c "
+import sys; sys.path.insert(0, 'melania-skills-ecosystem/scripts')
+from maintain import stale_count_problems as f
+print(len(f('Library of 28 AI skills', 'D.md', 29, 167)), len(f('Library of 29 AI skills; 167 eval-кейсів', 'D.md', 29, 167)))
+" 2>&1)
+check "канарка verify: «28 AI skills» → знахідка, «29 AI skills» → чисто" "1 0" "$vf_out"
+
+echo ""
+echo "════════ 7¾. Інвентар файлів навички (maintain.py disk_files) ════════"
+cd "$REPO" || exit 1
+# MANIFEST.files — похідне від диска; службове (кеш Python, журнал guard-а, крапкові шляхи) не входить.
+df_out=$(python3 -c "
+import sys, tempfile, pathlib
+sys.path.insert(0, 'melania-skills-ecosystem/scripts')
+from maintain import disk_files
+d = pathlib.Path(tempfile.mkdtemp())
+for f in ('SKILL.md', 'scripts/g.py', 'scripts/__pycache__/g.cpython-311.pyc', 'scripts/x.pyc',
+          'scripts/audit.jsonl', '.snapshots/s.json', 'references/r.md'):
+    (d / f).parent.mkdir(parents=True, exist_ok=True); (d / f).write_text('x')
+print(','.join(disk_files(d)))
+" 2>&1)
+check "канарка: disk_files без кешу Python, журналу guard-а й крапкових шляхів" "SKILL.md,references/r.md,scripts/g.py" "$df_out"
 
 echo ""
 echo "════════ 8. Гейт доказовості тверджень (Core Rule 14) ════════"
@@ -666,6 +705,206 @@ prf_out=$($PRF "$PRT_T" 2>&1); prf_rc=$?
 [[ "$prf_rc" == "1" && "$prf_out" == *"Додаткове правило"* ]] \
   && ok "канарка: секцію, дописану після журналу відхилень, спіймано" \
   || bad "канарка: хвіст після журналу заморожений" "код 1 + нова секція" "rc=$prf_rc ${prf_out:0:80}"
+# Заморожені інструменти й дані після заморозки (Фаза 13, Ф0.14; рев'ю перед заморозкою R2, R20).
+# Інструмент виміру поза пре-реєстрацією фіксується sha256 у таблиці; рядки лише доповнюються.
+# Дані (corpus.jsonl, replay.md, results.json) — лише в комітах, що мають заморозку серед предків.
+GIT_T=(git -c user.email=t@t -c user.name=t)
+PRI_T="$TMPROOT/prereg-tools"; mkdir -p "$PRI_T/experiments/x"; pri_f="$PRI_T/experiments/x/preregistration.md"
+echo 'інструмент v1' > "$PRI_T/experiments/x/tool.txt"
+pri_h1=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$PRI_T/experiments/x/tool.txt")
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '### Заморожені інструменти' '' \
+  '| Шлях | sha256 | Для чого |' '|---|---|---|' "| \`experiments/x/tool.txt\` | $pri_h1 | вимір |" '' \
+  '## Журнал відхилень' '| Дата | Що |' '|---|---|' '| — | — |' > "$pri_f"
+( cd "$PRI_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm freeze )
+pri_sha=$(git -C "$PRI_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $pri_sha/" "$pri_f"
+( cd "$PRI_T" && "${GIT_T[@]}" commit -qam record-freeze )
+$PRF "$PRI_T" >/dev/null 2>&1 \
+  && ok "канарка: інструмент збігається з sha256 таблиці — не знахідка" \
+  || bad "канарка: чисті заморожені інструменти" "код 0" "$($PRF "$PRI_T" 2>&1 | head -1)"
+pri_out=$($PRF --sha256 "$PRI_T" 2>&1)
+[[ "$pri_out" == "$pri_h1  experiments/x/tool.txt" ]] \
+  && ok "канарка: --sha256 друкує хеш інструмента для коміту заморозки" \
+  || bad "канарка: --sha256" "хеш і шлях" "${pri_out:0:80}"
+echo 'інструмент v2' > "$PRI_T/experiments/x/tool.txt"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"не збігається"* ]] \
+  && ok "канарка: інструмент, змінений після заморозки, спіймано" \
+  || bad "канарка: зміна інструмента" "код 1 + «не збігається»" "rc=$prf_rc ${prf_out:0:80}"
+pri_h2=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$PRI_T/experiments/x/tool.txt")
+sed -i "/^| \`experiments\/x\/tool.txt\` | $pri_h1/a | \`experiments/x/tool.txt\` | $pri_h2 | вимір v2 |" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"без власного запису в журналі"* ]] \
+  && ok "канарка: новий sha256 інструмента без запису в журналі відхилень спіймано" \
+  || bad "канарка: підміна хеша дописаним рядком" "код 1 + «без запису в журналі»" "rc=$prf_rc ${prf_out:0:80}"
+sed -i 's/^| — | — |$/| 2026-12-12 | `experiments\/x\/tool.txt` v2 |/' "$pri_f"
+$PRF "$PRI_T" >/dev/null 2>&1 \
+  && ok "канарка: новий рядок інструмента з записом у журналі — не знахідка" \
+  || bad "канарка: свідома зміна інструмента" "код 0" "$($PRF "$PRI_T" 2>&1 | head -1)"
+sed -i "s/| $pri_h1 | вимір |/| $pri_h2 | вимір |/" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"змінено чи видалено"* ]] \
+  && ok "канарка: переписаний рядок таблиці інструментів спіймано (лише доповнюється)" \
+  || bad "канарка: таблиця інструментів лише доповнюється" "код 1 + «змінено чи видалено»" "rc=$prf_rc ${prf_out:0:80}"
+sed -i "s/| $pri_h2 | вимір |/| $pri_h1 | вимір |/" "$pri_f"
+printf '%s\n' '| знімок без шляху | — | вимір |' > "$TMPROOT/pri-row"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-row" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"без шляху"* ]] \
+  && ok "канарка: рядок інструмента без шляху й sha256 після заморозки спіймано" \
+  || bad "канарка: рядок без шляху" "код 1 + «без шляху»" "rc=$prf_rc ${prf_out:0:80}"
+sed -i '/знімок без шляху/d' "$pri_f"
+# Новий інструмент без запису в журналі й файл, якого git не відстежує, — знахідки (рев'ю Codex до PR #209).
+echo 'новий' > "$PRI_T/experiments/x/new.txt"
+pri_h3=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$PRI_T/experiments/x/new.txt")
+printf '%s\n' "| \`experiments/x/new.txt\` | $pri_h3 | новий вимір |" > "$TMPROOT/pri-new"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-new" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"новий інструмент experiments/x/new.txt"* && "$prf_out" == *"не відстежується git"* ]] \
+  && ok "канарка: новий інструмент без запису в журналі й не під git — спіймано" \
+  || bad "канарка: новий інструмент" "код 1 + «новий інструмент» + «не відстежується»" "rc=$prf_rc ${prf_out:0:120}"
+# Лише в індексі (`git add` без коміту) — теж не під git; третій хеш при старому записі журналу про v2 —
+# знахідка: кожен дописаний рядок має власний запис (рев'ю Codex до PR #209).
+sed -i "/^| \`experiments\/x\/new.txt\`/d" "$pri_f"
+sed -i "s/^| 2026-12-12 | \`experiments\/x\/tool.txt\` v2 |$/&\n| 2026-12-12 | \`experiments\/x\/new.txt\` додано |/" "$pri_f"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-new" "$pri_f"
+git -C "$PRI_T" add experiments/x/new.txt
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"new.txt не відстежується git"* && "$prf_out" != *"new.txt дописано без"* ]] \
+  && ok "канарка: інструмент лише в індексі (без коміту) — спіймано" \
+  || bad "канарка: інструмент лише в індексі" "код 1 + «не відстежується»" "rc=$prf_rc ${prf_out:0:120}"
+git -C "$PRI_T" rm -q --cached experiments/x/new.txt
+sed -i '/новий вимір |$/d; /new.txt` додано |$/d' "$pri_f"; rm -f "$PRI_T/experiments/x/new.txt"
+echo 'інструмент v3' > "$TMPROOT/v3"; pri_h4=$(sha256sum "$TMPROOT/v3"); pri_h4=${pri_h4%% *}
+printf '%s\n' "| \`experiments/x/tool.txt\` | $pri_h4 | вимір v3 |" > "$TMPROOT/pri-v3"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-v3" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"новий sha256 для experiments/x/tool.txt дописано без власного запису"* ]] \
+  && ok "канарка: третій хеш інструмента на старому записі журналу про v2 — спіймано" \
+  || bad "канарка: запис журналу на кожен рядок" "код 1 + «без власного запису»" "rc=$prf_rc ${prf_out:0:120}"
+sed -i '/вимір v3 |$/d' "$pri_f"
+# Шлях у записі журналу — точно, не підрядок: запис про `tool.txt.bak` не покриває `tool.txt` (рев'ю Codex до PR #209).
+sed -i "/вимір v2 |$/r $TMPROOT/pri-v3" "$pri_f"
+sed -i "s/^| 2026-12-12 | \`experiments\/x\/tool.txt\` v2 |$/&\n| 2026-12-12 | \`experiments\/x\/tool.txt.bak\` копія |/" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"новий sha256 для experiments/x/tool.txt дописано без власного запису"* ]] \
+  && ok "канарка: запис журналу про схожий шлях (tool.txt.bak) не покриває tool.txt — спіймано" \
+  || bad "канарка: шлях у журналі точно" "код 1 + «без власного запису»" "rc=$prf_rc ${prf_out:0:120}"
+sed -i '/вимір v3 |$/d; /tool.txt.bak` копія |$/d' "$pri_f"
+# Символьне посилання як інструмент: хеш цілі з робочої теки — не з коміту (рев'ю Codex до PR #209).
+echo 'ціль' > "$TMPROOT/link-target"; ln -s "$TMPROOT/link-target" "$PRI_T/experiments/x/link.txt"
+pri_h5=$(sha256sum "$TMPROOT/link-target"); pri_h5=${pri_h5%% *}
+git -C "$PRI_T" add experiments/x/link.txt && "${GIT_T[@]}" -C "$PRI_T" commit -qm link
+printf '%s\n' "| \`experiments/x/link.txt\` | $pri_h5 | посилання |" > "$TMPROOT/pri-link"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-link" "$pri_f"
+sed -i "s/^| 2026-12-12 | \`experiments\/x\/tool.txt\` v2 |$/&\n| 2026-12-12 | \`experiments\/x\/link.txt\` додано |/" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"link.txt — символьне посилання"* ]] \
+  && ok "канарка: символьне посилання як заморожений інструмент — спіймано" \
+  || bad "канарка: симлінк-інструмент" "код 1 + «символьне посилання»" "rc=$prf_rc ${prf_out:0:120}"
+sed -i '/посилання |$/d; /link.txt` додано |$/d' "$pri_f"
+git -C "$PRI_T" rm -q experiments/x/link.txt && "${GIT_T[@]}" -C "$PRI_T" commit -qm unlink
+# Дані після заморозки — чисто; дані в самому коміті заморозки чи при незамороженій
+# пре-реєстрації — знахідка.
+( cd "$PRI_T" && "${GIT_T[@]}" commit -qam tool-v2 )
+mkdir -p "$PRI_T/experiments/x/run1"; echo '{}' > "$PRI_T/experiments/x/run1/results.json"
+( cd "$PRI_T" && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm data )
+$PRF "$PRI_T" >/dev/null 2>&1 \
+  && ok "канарка: дані, додані після коміту заморозки, — не знахідка" \
+  || bad "канарка: дані після заморозки" "код 0" "$($PRF "$PRI_T" 2>&1 | head -1)"
+# Дописаний і закомічений рядок (v3) не можна потім видалити: таблиця звіряється з кожним
+# закоміченим станом після заморозки, а не лише з комітом заморозки (рев'ю Codex до PR #209).
+echo 'інструмент v3' > "$PRI_T/experiments/x/tool.txt"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-v3" "$pri_f"
+sed -i "s/^| 2026-12-12 | \`experiments\/x\/tool.txt\` v2 |$/&\n| 2026-12-12 | \`experiments\/x\/tool.txt\` v3 |/" "$pri_f"
+( cd "$PRI_T" && "${GIT_T[@]}" commit -qam tool-v3 )
+$PRF "$PRI_T" >/dev/null 2>&1 \
+  && ok "канарка: закомічений v3 із записом у журналі — не знахідка" \
+  || bad "канарка: чистий v3" "код 0" "$($PRF "$PRI_T" 2>&1 | head -1)"
+echo 'інструмент v2' > "$PRI_T/experiments/x/tool.txt"; sed -i '/вимір v3 |$/d' "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"змінено чи видалено"* ]] \
+  && ok "канарка: видалений після коміту рядок v3 (повернення до v2) — спіймано" \
+  || bad "канарка: дописані рядки не видаляються" "код 1 + «змінено чи видалено»" "rc=$prf_rc ${prf_out:0:120}"
+git -C "$PRI_T" checkout -q -- .
+PRD_T="$TMPROOT/prereg-data"; mkdir -p "$PRD_T/experiments/x"; prd_f="$PRD_T/experiments/x/preregistration.md"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$prd_f"
+echo '{}' > "$PRD_T/experiments/x/corpus.jsonl"
+( cd "$PRD_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft-with-data )
+prf_out=$($PRF "$PRD_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"не заморожено"* ]] \
+  && ok "канарка: дані при незамороженій пре-реєстрації спіймано" \
+  || bad "канарка: дані до заморозки" "код 1 + «не заморожено»" "rc=$prf_rc ${prf_out:0:80}"
+# До заморозки дані ловляться й незакоміченими — у робочій теці чи лише в індексі (рев'ю Codex до PR #209).
+PRU_T="$TMPROOT/prereg-data-uncommitted"; mkdir -p "$PRU_T/experiments/x/run"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$PRU_T/experiments/x/preregistration.md"
+( cd "$PRU_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft )
+echo '{}' > "$PRU_T/experiments/x/run/results.json"; echo '# r' > "$PRU_T/experiments/x/replay.md"
+git -C "$PRU_T" add experiments/x/replay.md
+prf_out=$($PRF "$PRU_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"run/results.json є в робочій теці"* && "$prf_out" == *"replay.md є в робочій теці"* ]] \
+  && ok "канарка: незакомічені й staged дані при незамороженій пре-реєстрації — спіймано" \
+  || bad "канарка: незакомічені дані до заморозки" "код 1 + обидва файли" "rc=$prf_rc ${prf_out:0:160}"
+prd_sha=$(git -C "$PRD_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $prd_sha/" "$prd_f"
+prf_out=$($PRF "$PRD_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: дані в самому коміті заморозки (не після) спіймано" \
+  || bad "канарка: дані в коміті заморозки" "код 1 + «не серед його предків»" "rc=$prf_rc ${prf_out:0:80}"
+PRE_T="$TMPROOT/prereg-data-early"; mkdir -p "$PRE_T/experiments/x"; pre_f="$PRE_T/experiments/x/preregistration.md"
+echo '# replay' > "$PRE_T/experiments/x/replay.md"
+( cd "$PRE_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm data-first )
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$pre_f"
+( cd "$PRE_T" && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm freeze )
+pre_sha=$(git -C "$PRE_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $pre_sha/" "$pre_f"
+prf_out=$($PRF "$PRE_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"replay.md"* && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: дані, закомічені до коміту заморозки, спіймано" \
+  || bad "канарка: дані до коміту заморозки" "код 1 + replay.md" "rc=$prf_rc ${prf_out:0:80}"
+
+# Дані, уперше додані в коміті злиття до заморозки: git log без `-m` не бачить diff злиття (рев'ю Codex до PR #209).
+PRM2_T="$TMPROOT/prereg-data-merge"; mkdir -p "$PRM2_T/experiments/x"; prm2_f="$PRM2_T/experiments/x/preregistration.md"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$prm2_f"
+( cd "$PRM2_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft && git checkout -qb side \
+  && echo s > s.txt && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm side && git checkout -q - \
+  && "${GIT_T[@]}" merge -q --no-commit --no-ff side >/dev/null && echo '{}' > experiments/x/results.json \
+  && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm merge-with-data && "${GIT_T[@]}" commit -q --allow-empty -m freeze )
+prm2_sha=$(git -C "$PRM2_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $prm2_sha/" "$prm2_f"; ( cd "$PRM2_T" && "${GIT_T[@]}" commit -qam record-freeze )
+prf_out=$($PRF "$PRM2_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"results.json"* && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: дані, уперше додані в коміті злиття до заморозки, — спіймано" \
+  || bad "канарка: дані в коміті злиття" "код 1 + results.json" "rc=$prf_rc ${prf_out:0:120}"
+
+# Заморозка заднім числом: той самий коміт додає дані й уписує SHA ранішої чернетки (незалежне рев'ю #209).
+PRB_T="$TMPROOT/prereg-backdate"; mkdir -p "$PRB_T/experiments/x"; prb_f="$PRB_T/experiments/x/preregistration.md"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$prb_f"
+( cd "$PRB_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft )
+prb_sha=$(git -C "$PRB_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $prb_sha/" "$prb_f"; echo '{}' > "$PRB_T/experiments/x/corpus.jsonl"
+( cd "$PRB_T" && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm data-and-backdated-sha )
+prf_out=$($PRF "$PRB_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"corpus.jsonl"* && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: SHA заморозки, уписаний заднім числом у коміт із даними, — спіймано" \
+  || bad "канарка: заморозка заднім числом" "код 1 + corpus.jsonl" "rc=$prf_rc ${prf_out:0:120}"
+# Гілка від стану до заморозки додає ті самі дані пізніше й зливається: перевіряється КОЖЕН коміт-додавання.
+PRS_T="$TMPROOT/prereg-side-data"; mkdir -p "$PRS_T/experiments/x"; prs_f="$PRS_T/experiments/x/preregistration.md"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$prs_f"
+( cd "$PRS_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft && git branch side \
+  && "${GIT_T[@]}" commit -q --allow-empty -m freeze )
+prs_sha=$(git -C "$PRS_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $prs_sha/" "$prs_f"
+( cd "$PRS_T" && "${GIT_T[@]}" commit -qam record-freeze && echo '{"a":1}' > experiments/x/corpus.jsonl && "${GIT_T[@]}" add -A \
+  && GIT_AUTHOR_DATE=2026-01-01T00:00:00 GIT_COMMITTER_DATE=2026-01-01T00:00:00 "${GIT_T[@]}" commit -qm data-ok \
+  && git checkout -q side && echo '{"b":2}' > experiments/x/corpus.jsonl && "${GIT_T[@]}" add -A \
+  && GIT_AUTHOR_DATE=2026-02-01T00:00:00 GIT_COMMITTER_DATE=2026-02-01T00:00:00 "${GIT_T[@]}" commit -qm data-early-branch \
+  && git checkout -q - && { "${GIT_T[@]}" merge -q side -m m >/dev/null 2>&1; git checkout -q --theirs experiments/x/corpus.jsonl; \
+     "${GIT_T[@]}" add -A; "${GIT_T[@]}" commit -qm merge >/dev/null 2>&1; true; } )
+prf_out=$($PRF "$PRS_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"corpus.jsonl"* && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: ті самі дані з гілки від стану до заморозки, злиті пізніше, — спіймано" \
+  || bad "канарка: кожен коміт-додавання даних" "код 1 + corpus.jsonl" "rc=$prf_rc ${prf_out:0:120}"
 
 # ── Корпус інцидентів відповідає кодовій книзі (Фаза 13, Ф0.5) ──
 # Поля й коди скрипт бере з таблиць кодової книги в пре-реєстрації, тож перевіряємо і
@@ -3085,7 +3324,8 @@ git -C "$SH" init -q -b main 2>/dev/null; git -C "$SH" -c user.email=t@e -c user
 CLAUDE_CODE_REMOTE_SESSION_ID=cse_TESTsession0001 python3 "$REPO/scripts/session-handoff.py" pack --trigger wave --topic Тест-t --repo "$SH" >/dev/null
 sh_pack=$(ls "$SH"/docs/continuation/*.md 2>/dev/null | head -1)
 python3 "$REPO/scripts/session-handoff.py" validate "$sh_pack" >/dev/null; sh_v_skel=$?
-sed 's/<!-- ДОПИСУЄ МОДЕЛЬ[^>]*-->/заповнено/' "$sh_pack" | sed '/^## Вхідні матеріали/{n;s/^заповнено$/- немає/}' > "$SH/full.md"
+sed 's/<!-- ДОПИСУЄ МОДЕЛЬ[^>]*-->/заповнено/' "$sh_pack" \
+  | sed -E '/^## (Вхідні матеріали|Відкинуте й чому|Нові ідеї власника|Чекає власника)$/{n;s/^заповнено$/- немає/}' > "$SH/full.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/full.md" >/dev/null; sh_v_full=$?
 grep -v '^Попередня сесія:' "$SH/full.md" > "$SH/noid.md"
 sh_noid=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/noid.md"); sh_v_noid=$?
@@ -3094,15 +3334,19 @@ python3 "$REPO/scripts/session-handoff.py" validate "$REPO/docs/continuation/202
 [[ $sh_v_skel -eq 1 && $sh_v_full -eq 0 && $sh_v_noid -eq 1 && "$sh_noid" == *"id попередньої сесії"* && $sh_v_real -eq 0 && "$sh_same" -ge 1 ]] \
   && ok "session-handoff: недописаний скелет і пакет без id старої сесії — провал; повний і реальний пакет — проходять" \
   || bad "session-handoff validate" "skel=1 full=0 noid=1 real=0" "skel=$sh_v_skel full=$sh_v_full noid=$sh_v_noid real=$sh_v_real same=$sh_same"
+# Проба гейта першим кроком (W-41, рев'ю Codex #206): скелет несе «Крок 0» з пробним викликом R4.
+grep -q '^Крок 0 (завжди.*--dry-run.*ЗУПИНЕНО' "$sh_pack" \
+  && ok "session-handoff: скелет пакета містить «Крок 0» — пробу гейта R4 (W-41)" \
+  || bad "session-handoff: «Крок 0» у скелеті" "рядок є" "нема в $(basename "$sh_pack")"
 # Формат 2 (рішення власника 2026-12-04): розділ «Вхідні матеріали» — інцидент QPTE (завантажений
 # файл і чернетки скретчпаду не дожили до нової сесії). Зламані стани: розділ прибрано; пункт без
 # місця збереження; позначку формату стерто в пакеті нової дати — validate падає.
 grep -q '^## Вхідні матеріали' "$sh_pack"; in_skel=$?
 grep -v '^## Вхідні матеріали' "$SH/full.md" > "$SH/nosec.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/nosec.md" >/dev/null; in_nosec=$?
-sed 's/^- немає$/- QPTE — суть: 4 тези економії\n- чернетка — `docs\/x.md`\n- просто файл/' "$SH/full.md" | sed 's/\\n/\n/g' > "$SH/nowhere.md"
+sed '/^## Вхідні матеріали$/{n;s/^- немає$/- QPTE — суть: 4 тези економії\n- чернетка — `docs\/x.md`\n- просто файл/}' "$SH/full.md" | sed 's/\\n/\n/g' > "$SH/nowhere.md"
 in_nowhere=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/nowhere.md"); in_nowhere_rc=$?
-sed 's/^- немає$/- QPTE — суть: 4 тези економії/' "$SH/full.md" > "$SH/where.md"
+sed '/^## Вхідні матеріали$/{n;s/^- немає$/- QPTE — суть: 4 тези економії/}' "$SH/full.md" > "$SH/where.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/where.md" >/dev/null; in_where=$?
 grep -v -e '^Формат пакета' -e '^- немає$' "$SH/full.md" > "$SH/2026-12-06-nomark.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-06-nomark.md" >/dev/null; in_nomark=$?
@@ -3114,24 +3358,72 @@ python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-06-nomark.md" >
 mkdir -p "$SH/ip/docs/continuation" "$SH/ip/docs/reviews"; : > "$SH/ip/docs/reviews/real.md"
 git -C "$SH/ip" init -q && git -C "$SH/ip" add docs/reviews/real.md \
   && git -C "$SH/ip" -c user.name=t -c user.email=t@t commit -qm t
-sed 's/^- немає$/- звіт — `docs\/reviews\/real.md`, гілка `claude\/x-y`/' "$SH/full.md" > "$SH/ip/docs/continuation/ok.md"
+sed '/^## Вхідні матеріали$/{n;s/^- немає$/- звіт — `docs\/reviews\/real.md`, гілка `claude\/x-y`/}' "$SH/full.md" > "$SH/ip/docs/continuation/ok.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/ok.md" >/dev/null; ip_ok=$?
-sed 's/^- немає$/- звіт — `docs\/does-not-exist.md`/' "$SH/full.md" > "$SH/ip/docs/continuation/miss.md"
+sed '/^## Вхідні матеріали$/{n;s/^- немає$/- звіт — `docs\/does-not-exist.md`/}' "$SH/full.md" > "$SH/ip/docs/continuation/miss.md"
 ip_miss=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/miss.md"); ip_miss_rc=$?
 # Файл лише на диску (не відстежується) або зі змінами поза комітом — провал (рев'ю #167, раунд 2).
 : > "$SH/ip/docs/reviews/untracked.md"
-sed 's/^- немає$/- звіт — `docs\/reviews\/untracked.md`/' "$SH/full.md" > "$SH/ip/docs/continuation/untr.md"
+sed '/^## Вхідні матеріали$/{n;s/^- немає$/- звіт — `docs\/reviews\/untracked.md`/}' "$SH/full.md" > "$SH/ip/docs/continuation/untr.md"
 ip_untr=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/untr.md"); ip_untr_rc=$?
 echo змінено >> "$SH/ip/docs/reviews/real.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/ok.md" >/dev/null; ip_dirty_rc=$?
 # «- немає» поруч зі справжнім пунктом — провал (рев'ю #167, раунд 3).
-sed 's/^- немає$/- немає\n- суть: важливий висновок/' "$SH/full.md" > "$SH/ip/docs/continuation/both.md"
+sed '/^## Вхідні матеріали$/{n;s/^- немає$/- немає\n- суть: важливий висновок/}' "$SH/full.md" > "$SH/ip/docs/continuation/both.md"
 ip_both=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/ip/docs/continuation/both.md"); ip_both_rc=$?
 [[ $ip_ok -eq 0 && $ip_miss_rc -eq 1 && "$ip_miss" == *"does-not-exist"* && $ip_untr_rc -eq 1 \
    && $ip_both_rc -eq 1 && "$ip_both" == *"поруч з іншими"* \
    && "$ip_untr" == *"не закомічено"* && $ip_dirty_rc -eq 1 ]] \
   && ok "session-handoff: шлях вхідного матеріалу — у репо й закомічений (нема, лише на диску, змінений, «немає» поруч із пунктом — провал; гілка — не чіпаємо)" \
   || bad "session-handoff шлях матеріалу" "ok=0 miss=1 untr=1 dirty=1 both=1" "ok=$ip_ok miss=$ip_miss_rc untr=$ip_untr_rc dirty=$ip_dirty_rc both=$ip_both_rc"
+# Етап 5 context-transfer, крок 1 (experiments/context-transfer/design.md M5 + M6 + M9 + ідеї ukie):
+# розділи «Відкинуте й чому», «Нові ідеї власника» (I-id ⊂ docs/owner-ideas.md), «Чекає власника»
+# (лише наявні D-id); ім'я пакета з часом; картка старту — лише відкриті `- [ ]`.
+# Зламані стани: розділ прибрано · вигаданий I-id · ідея без id · вигаданий D-id · пункт без D-id.
+s5() { sed -E "/^## $1\$/{n;s/^- немає\$/$2/}" "$SH/full.md" > "$SH/s5-$3.md"; python3 "$REPO/scripts/session-handoff.py" validate "$SH/s5-$3.md"; }
+grep -v '^## Відкинуте й чому' "$SH/full.md" > "$SH/s5-norej.md"
+s5_norej=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/s5-norej.md"); s5_norej_rc=$?
+s5_badi=$(s5 'Нові ідеї власника' '- I-999 — вигадана' badi); s5_badi_rc=$?
+s5 'Нові ідеї власника' '- I-1 — дублікат мене' oki >/dev/null; s5_oki_rc=$?
+s5_noi=$(s5 'Нові ідеї власника' '- ідея без id' noi); s5_noi_rc=$?
+s5_badd=$(s5 'Чекає власника' '- [ ] D-404 — вигадане' badd); s5_badd_rc=$?
+s5_nod=$(s5 'Чекає власника' '- [ ] злий PR без id' nod); s5_nod_rc=$?
+s5 'Чекає власника' '- [ ] D-1 — ключі\n- [x] D-2 — закрито' okd >/dev/null; s5_okd_rc=$?
+# Пункт без [ ]/[x] пройшов би, але картка його не показала б — провал (рев'ю Codex #214).
+s5_nobox=$(s5 'Чекає власника' '- D-1 — ключі' nobox); s5_nobox_rc=$?
+# Справжніх розділів нема, є лише приклад у блоці коду — провал (рев'ю Codex #214); пакет з
+# розділами плюс приклад у блоці — проходить.
+grep -v -e '^## Відкинуте й чому$' -e '^## Нові ідеї власника$' -e '^## Чекає власника$' "$SH/full.md" > "$SH/2026-12-14-0900-s5-fence.md"
+printf '\n```\n## Відкинуте й чому\n- немає\n## Нові ідеї власника\n- немає\n## Чекає власника\n- немає\n```\n' >> "$SH/2026-12-14-0900-s5-fence.md"
+s5_fence=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-14-0900-s5-fence.md"); s5_fence_rc=$?
+{ cat "$SH/full.md"; printf '\n```\n## Чекає власника\n- [ ] D-999\n```\n'; } > "$SH/s5-okfence.md"
+python3 "$REPO/scripts/session-handoff.py" validate "$SH/s5-okfence.md" >/dev/null; s5_okfence_rc=$?
+case "$(basename "$sh_pack")" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9]-*) s5_name=0;; *) s5_name=1;; esac
+# Рядок «Крок 0» (W-41, `git push --force --dry-run …`) тріаж картки вважає підозрілим і ховає
+# увесь пакет — окремий дефект, винесений власнику; тут перевіряємо лише показ «Чекає власника».
+mkdir -p "$SH/s5c/docs/continuation" && git -C "$SH/s5c" init -q \
+  && grep -v '^Крок 0' "$SH/s5-okd.md" > "$SH/s5c/docs/continuation/2026-12-14-0900-x.md"
+s5_card=$(python3 "$REPO/scripts/resume-card.py" "$SH/s5c")
+# Два пакети дня в одному коміті з однаковим mtime: перемагає пізніший ГГхх з імені, а не порядок
+# файлів у теці (рев'ю Codex #214). Ключі порівнюємо напряму — порядок glob від ФС не залежить.
+mkdir -p "$SH/s5k/docs/continuation" && git -C "$SH/s5k" init -q
+printf 'x\n' > "$SH/s5k/docs/continuation/2026-12-14-0900-z.md"; printf 'x\n' > "$SH/s5k/docs/continuation/2026-12-14-1100-a.md"
+touch -d '2026-12-14 12:00' "$SH"/s5k/docs/continuation/*.md
+git -C "$SH/s5k" add . && git -C "$SH/s5k" -c user.name=t -c user.email=t@t commit -qm t
+s5_key=$(python3 - "$REPO/scripts/resume-card.py" "$SH/s5k" <<'PY'
+import importlib.util, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("rc", sys.argv[1]); rc = importlib.util.module_from_spec(spec); spec.loader.exec_module(rc)
+r = Path(sys.argv[2]); d = r / "docs" / "continuation"
+print("ok" if rc.pack_key(r, d / "2026-12-14-1100-a.md") > rc.pack_key(r, d / "2026-12-14-0900-z.md") else "stale")
+PY
+)
+[[ $s5_norej_rc -eq 1 && "$s5_norej" == *"Відкинуте й чому"* && $s5_badi_rc -eq 1 && "$s5_badi" == *"I-999"* \
+   && $s5_oki_rc -eq 0 && $s5_noi_rc -eq 1 && $s5_badd_rc -eq 1 && "$s5_badd" == *"D-404"* && $s5_nod_rc -eq 1 \
+   && $s5_okd_rc -eq 0 && $s5_nobox_rc -eq 1 && "$s5_nobox" == *"позначки стану"* && $s5_name -eq 0 && "$s5_card" == *"D-1 — ключі"* && "$s5_card" != *"D-2"* && "$s5_key" == ok && $s5_fence_rc -eq 1 && "$s5_fence" == *"Відкинуте й чому"* && $s5_okfence_rc -eq 0 ]] \
+  && ok "session-handoff етап 5: без «Відкинуте», вигаданий I-/D-id, пункт без id — провал; наявні id — проходять; ім'я з часом; картка — лише відкриті [ ]" \
+  || bad "session-handoff етап 5" "norej=1 badi=1 oki=0 noi=1 badd=1 nod=1 okd=0 name=0 card=D-1 без D-2" \
+         "fence=$s5_fence_rc okfence=$s5_okfence_rc key=$s5_key nobox=$s5_nobox_rc norej=$s5_norej_rc badi=$s5_badi_rc oki=$s5_oki_rc noi=$s5_noi_rc badd=$s5_badd_rc nod=$s5_nod_rc okd=$s5_okd_rc name=$s5_name card=${s5_card:0:0}$( [[ "$s5_card" == *D-1* ]] && echo D-1)$( [[ "$s5_card" == *D-2* ]] && echo +D-2)"
 # Назви сесій (рішення власника 2026-12-04): лінія — «X (N)», суб-сесія — «Sub від 'X'».
 # Зламані стани: номер не росте / дублюється «(2) (2)»; порожня батьківська — помилка, не «Sub від ''».
 t1=$(python3 "$REPO/scripts/session-handoff.py" title --next "оновлення PatriotAi/Ai Lab")
@@ -3402,6 +3694,12 @@ rl_out=$(python3 "$REPO/tests/run-ledger-canary.py" 2>&1); rl_rc=$?
 rl_ok=$(grep -c '^✅' <<<"$rl_out")
 [[ $rl_rc -eq 0 && $rl_ok -eq 15 && "$rl_out" == *"усе гаразд"* ]] && ok "run-ledger: 15 канарок (дублі lease, «готово» без pass/доказу, бюджет провалів, прострочений lease)" \
   || bad "run-ledger канарки" "код 0, 15 ✅" "код $rl_rc, $rl_ok ✅"
+# Гейт R4 проти команд-обгорток (`rtk git …`): звіт RTK §6 крок 3 (гілка claude/rtk-eco-research). Мутант перевіряє `--self-test`.
+rw_out=$(python3 "$REPO/tests/r4-wrapper-canary.py" 2>&1); rw_rc=$?
+rw_ok=$(grep -c '^OK' <<<"$rw_out")
+rw_mut=$(python3 "$REPO/tests/r4-wrapper-canary.py" --self-test 2>&1 | tail -1); rw_mrc=$?
+[[ $rw_rc -eq 0 && $rw_ok -eq 10 && "$rw_mut" == *"провалів 7 з 7 — спіймано"* ]] && ok "r4-wrapper: 10 канарок (7 обгорнутих незворотних дій — R4; 3 чисті rtk-команди — не R4); мутант «лише перше слово» — 7 з 7 спіймано" \
+  || bad "r4-wrapper канарки" "код 0, 10 OK, мутант 7 з 7" "код $rw_rc, $rw_ok OK, мутант: $rw_mut: $(grep '^BAD' <<<"$rw_out" | head -2)"
 # Дозвіл конекторів під завдання (`[mcp.scope]`, режим warn, рішення власника 2026-12-04).
 cs_out=$(python3 "$REPO/tests/connector-scope-canary.py" 2>&1); cs_rc=$?
 cs_ok=$(grep -c '^OK' <<<"$cs_out")
@@ -3420,9 +3718,9 @@ rc_out=$(python3 "$REPO/tests/reply-check-canary.py" 2>&1); rc_rc=$?
   && ok "reply-check: чиста відповідь, шаблони й логи — 0; блок згоди без «- » (зокрема text/markdown/~~~) і без «Що потрібно від вас» — 1; лише останнє повідомлення, isMeta/isSidechain, захист від циклу" \
   || bad "reply-check канарки" "код 0, 27/27" "код $rc_rc · ${rc_out:0:300}"
 br_out=$(python3 "$REPO/tests/bridge-canary.py" 2>&1); br_rc=$?
-[[ $br_rc -eq 0 && "$br_out" == *"bridge: 32/32"* ]] \
-  && ok "bridge: чиста скринька — 0; 23 зламані форми (шапка, коментар #, id, дата, напрям, статус, reply_to, ін'єкція у шапці й тілі, корінь, .gitkeep, перетин id) — 1; pending не ховає запитів; new/pending наскрізно" \
-  || bad "bridge канарки" "код 0, 32/32" "код $br_rc · ${br_out:0:300}"
+[[ $br_rc -eq 0 && "$br_out" == *"bridge: 50/50"* ]] \
+  && ok "bridge: чиста скринька — 0; 34 зламані форми (зокрема antigravity і proposals/) — 1; CLI new/pending для всіх тек наскрізно" \
+  || bad "bridge канарки" "код 0, 50/50" "код $br_rc · ${br_out:0:300}"
 # RH05: у .gitignore лише `.env` — `.env.local` відкритий; `.env.*` закриває (рев'ю Codex ai-lab#108)
 for v in only star; do G="$RHT/env-$v"; rh_init "$G"; echo r > "$G/README.md"
   if [[ $v == only ]]; then printf '.env\n' > "$G/.gitignore"; else printf '.env\n.env.*\n' > "$G/.gitignore"; fi; rh_commit "$G"; done
@@ -3670,6 +3968,122 @@ out=$(PATH="$GHS:$PATH" MON_DIR="$MD2" $RUN "$RHT/ro5" "$PAGE" o x y 2>&1)
 got=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['repos'])" "$RHT/ro5/now.json" 2>&1)
 [[ "$got" == "['x']" && "$out" == *"не оновився: y"* ]] && ok "run.sh: клон без оновлення і репо поза переліком не скануються" \
   || bad "run.sh: лише свіжі репо з переліку" "['x'] + «не оновився: y»" "$got · ${out:0:200}"
+
+echo ""
+echo "════════ 35. Пакет claude.ai: scripts/claude-ai-package.py (2026-12-13) ════════"
+# Обіцянка скрипта: zip свіжий ⇔ штамп переносного стандарту й версії ключових навичок = диск.
+# Інциденти, які він закриває: пакет зібрано до зміни секції CLAUDE.md (старий штамп у файлі 2/4);
+# версію навички піднято після збірки; у .skill потрапили крапкові шляхи чи evals/ (стор відхиляє);
+# уподобання власника зі старим штампом. Кожен — на зламаному стані, плюс чистий контроль.
+CAP="$REPO/scripts/claude-ai-package.py"; CR="$TMPROOT/cap/r"; mkdir -p "$CR/docs" "$CR/.claude/skills"
+cp "$REPO/CLAUDE.md" "$CR/"; cp "$REPO/docs/portable-standard.md" "$CR/docs/"
+for s in ai-core-runtime semantic-router rlm-harness continuation-memory melania-skill-master-administrator pre-delivery-gate validation-mesh; do
+  mkdir -p "$CR/.claude/skills/$s"; printf -- '---\nname: %s\nmetadata:\n  version: 1.0.0\n---\n# %s\n' "$s" "$s" > "$CR/.claude/skills/$s/SKILL.md"
+done
+mkdir -p "$CR/.claude/skills/rlm-harness/evals" "$CR/.claude/skills/rlm-harness/.snapshots"
+echo x > "$CR/.claude/skills/rlm-harness/evals/e.json"; echo x > "$CR/.claude/skills/rlm-harness/.snapshots/s"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o0" 2>&1); rc=$?
+[[ "$rc" == 2 && "$out" == *"portable-harness-muse"* ]] && ok "claude-ai-package: без файлу 3 збірка відмовляє з кодом 2 (помилка входу) і причиною" \
+  || bad "claude-ai-package: нема файлу 3" "код 2 + назва файлу" "код $rc · ${out:0:160}"
+echo "# muse" > "$CR/docs/portable-harness-muse.md"
+printf 'Мої пункти\n\nРОБОЧИЙ СТАНДАРТ (діє на кожен запит). Зріз, sha256:000000000000; x\n• Мова\n\nХвіст\n' > "$TMPROOT/cap/prefs.txt"
+out=$(python3 "$CAP" --root "$CR" check-prefs "$TMPROOT/cap/prefs.txt" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"застарів"* ]] && ok "claude-ai-package: уподобання зі старим штампом → код 1" \
+  || bad "claude-ai-package: check-prefs старий штамп" "код 1 + «застарів»" "код $rc · ${out:0:160}"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o1" --prefs "$TMPROOT/cap/prefs.txt" --date 2026-01-01 2>&1); rc=$?
+Z="$TMPROOT/cap/o1/claude-ai-harness-2026-01-01.zip"
+[[ "$rc" == 0 && "$out" == *"свіже"* ]] && ok "claude-ai-package: чиста збірка звіряється (контроль)" \
+  || bad "claude-ai-package: чиста збірка" "код 0 + «свіже»" "код $rc · ${out:0:200}"
+p2=$(unzip -p "$Z" '*/2-*' 2>/dev/null)
+[[ "$p2" == "Мої пункти"*"Хвіст"* && "$p2" != *000000000000* ]] && ok "claude-ai-package: блок у тексті власника замінено, решту збережено" \
+  || bad "claude-ai-package: заміна блоку" "свої пункти + хвіст, без старого штампа" "${p2:0:120}"
+inner=$(unzip -p "$Z" '*/rlm-harness.skill' > "$TMPROOT/cap/r.skill"; unzip -l "$TMPROOT/cap/r.skill" 2>/dev/null)
+[[ "$inner" != *evals/* && "$inner" != *.snapshots* && "$inner" == *rlm-harness/SKILL.md* ]] && ok "claude-ai-package: .skill без evals/ і крапкових шляхів" \
+  || bad "claude-ai-package: чистота .skill" "лише SKILL.md" "${inner:0:200}"
+printf 'Мої пункти\r\n\r\nРОБОЧИЙ СТАНДАРТ (діє на кожен запит). Зріз, sha256:000000000000; x\r\n• Мова\r\n\r\nХвіст CRLF\r\n' > "$TMPROOT/cap/prefs-crlf.txt"
+python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o2" --prefs "$TMPROOT/cap/prefs-crlf.txt" --date 2026-01-02 >/dev/null 2>&1
+p2=$(unzip -p "$TMPROOT/cap/o2/claude-ai-harness-2026-01-02.zip" '*/2-*' 2>/dev/null)
+[[ "$p2" == *"Хвіст CRLF"* && "$p2" != *000000000000* ]] && ok "claude-ai-package: уподобання з CRLF — хвіст після блоку не губиться (контроль: read_text нормалізує й раніше)" \
+  || bad "claude-ai-package: CRLF" "хвіст збережено, старого штампа нема" "${p2: -80}"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o3" --date '../../esc' 2>&1); rc=$?
+[[ "$rc" == 2 && ! -e "$TMPROOT/esc.zip" && ! -e "$TMPROOT/cap/esc.zip" ]] && ok "claude-ai-package: --date не у форматі дати → код 2, поза --out нічого не записано" \
+  || bad "claude-ai-package: --date" "код 2, без файлів поза --out" "код $rc · ${out:0:120}"
+cur=$(python3 "$REPO/scripts/check-portable-standard.py" --root "$CR" --stamp 2>/dev/null)
+printf 'РОБОЧИЙ СТАНДАРТ (діє на кожен запит). Зріз без штампа\n• Мова\n\nІнше: %s\n' "$cur" > "$TMPROOT/cap/prefs-out.txt"
+out=$(python3 "$CAP" --root "$CR" check-prefs "$TMPROOT/cap/prefs-out.txt" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"нема штампа"* ]] && ok "claude-ai-package: поточний штамп ПОЗА блоком не зараховується" \
+  || bad "claude-ai-package: межі блоку" "код 1 + «нема штампа»" "код $rc · ${out:0:160}"
+mv "$CR/docs/portable-harness-muse.md" "$TMPROOT/cap/muse.bak"
+out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"нема з чим звірити"* ]] && ok "claude-ai-package: verify без джерела файлу 3 → код 1" \
+  || bad "claude-ai-package: verify без файлу 3" "код 1 + причина" "код $rc · ${out:0:160}"
+mv "$TMPROOT/cap/muse.bak" "$CR/docs/portable-harness-muse.md"
+echo "не zip" > "$TMPROOT/cap/bad.zip"
+out=$(python3 "$CAP" --root "$CR" verify "$TMPROOT/cap/bad.zip" 2>&1); rc=$?
+[[ "$rc" == 2 && "$out" != *Traceback* ]] && ok "claude-ai-package: пошкоджений zip → код 2 без traceback" \
+  || bad "claude-ai-package: пошкоджений zip" "код 2" "код $rc · ${out:0:120}"
+printf '\nзмінено після збірки\n' >> "$CR/.claude/skills/pre-delivery-gate/SKILL.md"
+out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"pre-delivery-gate.skill: вміст"* ]] && ok "claude-ai-package: SKILL.md змінено без bump → verify код 1 (вміст, не лише шляхи)" \
+  || bad "claude-ai-package: вміст .skill" "код 1 + назва навички" "код $rc · ${out:0:200}"
+python3 - "$CR/.claude/skills/pre-delivery-gate/SKILL.md" <<'PY'
+import sys; p=sys.argv[1]; s=open(p,encoding="utf-8").read(); open(p,"w",encoding="utf-8").write(s.replace("\nзмінено після збірки\n",""))
+PY
+echo "секрет" > "$TMPROOT/cap/outside-secret.txt"; ln -s "$TMPROOT/cap/outside-secret.txt" "$CR/.claude/skills/validation-mesh/reference.md"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o4" --date 2026-01-04 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"симлінк за межі"* && ! -e "$TMPROOT/cap/o4/claude-ai-harness-2026-01-04.zip" ]] \
+  && ok "claude-ai-package: симлінк за межі навички → збірку зупинено, zip не створено" \
+  || bad "claude-ai-package: симлінк назовні" "код 1, без zip" "код $rc · ${out:0:160}"
+rm -f "$CR/.claude/skills/validation-mesh/reference.md"
+mkdir -p "$TMPROOT/cap/ext-skill"; printf -- '---\nname: ext\n---\n' > "$TMPROOT/cap/ext-skill/SKILL.md"; echo секрет > "$TMPROOT/cap/ext-skill/credential.txt"
+ln -s "$TMPROOT/cap/ext-skill" "$CR/.claude/skills/ext"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o5" --date 2026-01-05 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"поза репозиторієм"* && ! -e "$TMPROOT/cap/o5/claude-ai-harness-2026-01-05.zip" ]] \
+  && ok "claude-ai-package: тека навички-симлінк поза репо → збірку зупинено" \
+  || bad "claude-ai-package: тека-симлінк назовні" "код 1, без zip" "код $rc · ${out:0:160}"
+rm -f "$CR/.claude/skills/ext"
+mkdir -p "$CR/.claude/skills/rlm-harness/docs/evals"; echo '{}' > "$CR/.claude/skills/rlm-harness/docs/evals/case.json"
+cp "$CR/docs/portable-harness-muse.md" "$TMPROOT/cap/muse.lf"; printf '# muse\r\nрядок\r\n' > "$CR/docs/portable-harness-muse.md"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o6" --date 2026-01-06 2>&1); rc=$?
+[[ "$rc" == 0 && "$out" == *"свіже"* ]] && ok "claude-ai-package: вкладена docs/evals/ і файл 3 з CRLF — чиста збірка звіряється" \
+  || bad "claude-ai-package: вкладені evals / CRLF файлу 3" "код 0 + «свіже»" "код $rc · ${out:0:200}"
+cp "$TMPROOT/cap/muse.lf" "$CR/docs/portable-harness-muse.md"; rm -f "$CR/.claude/skills/rlm-harness/docs/evals/case.json"
+out=$(python3 "$CAP" --root "$CR" build --out "$CR/.claude/skills/rlm-harness/pkg" --date 2026-01-07 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"усередині навички"* && ! -e "$CR/.claude/skills/rlm-harness/pkg" ]] && ok "claude-ai-package: --out усередині навички → відмова до запису" \
+  || bad "claude-ai-package: --out у навичці" "код 1, тека не створена" "код $rc · ${out:0:160}"
+python3 - "$Z" "$TMPROOT/cap/guide.zip" <<'PY'
+import sys, zipfile
+src, dst = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(src) as a, zipfile.ZipFile(dst, "w") as b:
+    for n in a.namelist():
+        b.writestr(n, b"OUTDATED GUIDE" if n.endswith("/0-ІНСТРУКЦІЯ.md") else a.read(n))
+PY
+out=$(python3 "$CAP" --root "$CR" verify "$TMPROOT/cap/guide.zip" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"файл 0"* ]] && ok "claude-ai-package: змінена інструкція (файл 0) → verify код 1" \
+  || bad "claude-ai-package: файл 0" "код 1 + «файл 0»" "код $rc · ${out:0:160}"
+# Канонічний пакувальник (CLAUDE.md §8): навичка melania має пакуватись maintain.py — доказ у його dist/.
+ME="$CR/melania-skills-ecosystem"; mkdir -p "$ME/scripts" "$ME/skills/mel-x"
+cp "$REPO/melania-skills-ecosystem/scripts/maintain.py" "$ME/scripts/"
+printf -- '---\nname: mel-x\n---\n# mel-x\n' > "$ME/skills/mel-x/SKILL.md"; ln -s ../../melania-skills-ecosystem/skills/mel-x "$CR/.claude/skills/mel-x"
+out=$(python3 "$CAP" --root "$CR" build --out "$TMPROOT/cap/o8" --date 2026-01-08 2>&1); rc=$?
+[[ "$rc" == 0 && -f "$ME/dist/mel-x.skill" && -f "$ME/dist/rlm-harness.skill" ]] && bad "claude-ai-package: канонічний пакувальник" "лише melania через maintain" "навичку лабораторії теж запаковано maintain.py" \
+  || { [[ "$rc" == 0 && -f "$ME/dist/mel-x.skill" ]] && ok "claude-ai-package: навичка melania пакується канонічним maintain.py, і пакет свіжий" \
+       || bad "claude-ai-package: канонічний пакувальник" "код 0 + dist/mel-x.skill" "код $rc · ${out:0:200}"; }
+rm -f "$CR/.claude/skills/mel-x"
+sed -i 's/version: 1.0.0/version: 1.0.1/' "$CR/.claude/skills/semantic-router/SKILL.md"
+out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"semantic-router"* ]] && ok "claude-ai-package: версію піднято після збірки → verify код 1" \
+  || bad "claude-ai-package: застаріла версія" "код 1 + назва навички" "код $rc · ${out:0:200}"
+sed -i 's/version: 1.0.1/version: 1.0.0/' "$CR/.claude/skills/semantic-router/SKILL.md"
+printf '\n## Робочий стандарт щозапиту — зміна\n' >/dev/null
+python3 - "$CR/CLAUDE.md" <<'PY'
+import sys; p=sys.argv[1]; s=open(p,encoding="utf-8").read()
+i=s.index("## Робочий стандарт щозапиту"); j=s.index("\n", i)
+open(p,"w",encoding="utf-8").write(s[:j]+"\nЗміна секції після збірки пакета."+s[j:])
+PY
+out=$(python3 "$CAP" --root "$CR" verify "$Z" 2>&1); rc=$?
+[[ "$rc" == 1 && "$out" == *"застарів"* && "$out" == *"файл 4"* ]] && ok "claude-ai-package: секцію змінено після збірки → старий штамп ловиться у файлах 2 і 4" \
+  || bad "claude-ai-package: старий штамп" "код 1 + файл 2 і файл 4" "код $rc · ${out:0:240}"
 
 echo ""
 echo "════════ ПІДСУМОК ════════"
