@@ -19,12 +19,12 @@ description: >
 license: MIT
 metadata:
   author: Prompt Ingeniero Ecosystem
-  version: 2.10.3
+  version: 2.11.0
   category: automation
-  last_updated: 2026-11-17
+  last_updated: 2026-12-11
 ---
 
-# N8N Orchestrator — v2.10.3
+# N8N Orchestrator — v2.11.0
 > Працює українською за замовчуванням (українською-перша): пояснення, нотатки й приклади — українською; перемикання лише слідом за користувачем.
 >
 > **Неофіційний.** Не пов'язаний з, не схвалений і не спонсорований n8n GmbH. «n8n» — торгова марка n8n GmbH; назва вжита суто референційно (опис сумісності).
@@ -166,6 +166,19 @@ Use this minimal skeleton for all generated workflows:
 - Always include `typeVersion` (check n8n docs for current version)
 - Use environment variables for all credentials: `{{ $env.MY_SECRET }}`
 - Never hardcode API keys, tokens, or passwords
+- [C] Keys of `connections` are node **`name`** values (not `id`) — rename a node → update every connection key and every `$('…')` reference
+- [C] Name nodes by verb + role (`Verify Signature`, `Fetch User Profile`), never leave defaults like `HTTP Request1`: expressions `$('Node Name')` depend on names
+- [C] Wire the global error handler via `settings.errorWorkflow` — it takes the error workflow's **ID**, not its name: ask the user for the ID, or leave it out and list «bind Error Workflow after import» in Validation Notes (never a placeholder). The Error Trigger workflow logs the failed node name, `execution.id` and the error message
+- [C] After the JSON: list which Credentials the user must bind manually in the n8n UI before switching the workflow to Active
+
+---
+
+## Надійність потоку й вирази (Gotchas)
+_Тези з пакета власника UKIE `n8n-workflow-architect` (згода власника 2026-12-06 [C]), лише ті, яких тут ще не було._
+
+- **[C] Швидке підтвердження вебхука.** Якщо відправник чекає відповідь кілька секунд (Telegram, Stripe, CRM), став `Webhook` з `responseMode: responseNode` → базова валідація → **надійне збереження payload** (черга / БД / Data Table) → `Respond to Webhook` **до** повільних LLM-кроків чи циклів; інакше відправник ловить таймаут і доставляє повторно (див. ідемпотентність у `references/advanced-workflows.md`). Порядок важливий: після `Respond to Webhook` workflow виконується далі, але відправник уже вважає доставку успішною й не повторить її — якщо подію не збережено до підтвердження, збій пізнішого вузла її загубить.
+- **[C] `{{ $json.x }}` читає лише вихід безпосередньо попереднього вузла.** Після `Merge`/`HTTP Request` поля ранніх кроків бери явним посиланням: `{{ $('Inbound Webhook').item.json.body.id }}`. `.item` працює лише за однозначного зв'язку items (item linking); після `Merge`, що поєднує гілки чи агрегує входи, зв'язок може зникнути → `null`/помилка — тоді `$('Node').first()` або `.all()[i]`, коли відповідність відома.
+- **[C] Вузол `Code` у режимі «Run Once for All Items» повертає масив `[{ json: { … } }]`.** Бінарні вкладення передавай полем `binary` поруч із `json`, не серіалізуй великі буфери в `json`.
 
 ---
 
@@ -334,6 +347,7 @@ Load only on demand — not proactively.
 
 ## Зміни
 _⚠ Історична примітка: окремі ранні записи нижче мають дубльовані номери версій (артефакт злиттів). Усі записи збережено; нумерацію НЕ переписано без верифікації джерел._
+- **v2.11.0** (2026-12-11) — Злито унікальні тези дубля `n8n-workflow-architect` з пакета власника UKIE (згода власника 2026-12-06 [C: слова в чаті сесії; запис — PR #190, ще не в `main`]): секція «Надійність потоку й вирази» (швидке підтвердження вебхука через `responseNode`, `$json` проти `$('Node')`, форма виходу `Code`/`binary`) і 4 правила JSON (ключі `connections` = імена вузлів, імена-дієслова, `settings.errorWorkflow`, перелік Credentials після імпорту). Уже наявне (ідемпотентність, ретраї, батчі, sub-workflow, Structured Output) не дублювалось. Лише додавання. Рев'ю Codex 2026-12-11: збереження payload до раннього підтвердження вебхука; `settings.errorWorkflow` — лише ID.
 - **v2.10.3** (2026-11-17) — Аудит екосистеми 2026-11-17 (партії 1–3): DO NOT-межа: AI-runtime без n8n → ai-core-runtime. Лише правила/межі/покажчики; поведінка незмінна.
 - **v2.10.2** (2026-10-16) — Приклад AI Agent Node більше не зашиває конкретну модель (`claude-opus-4-8` застаріла): місце моделі — посилання на клас із датованого знімка `multi-provider-ai-orchestration/references/model-snapshot-*.md` (закон не-старіння, Core Rule 11). Знайдено дослідженням `docs/reviews/2026-10-16-tools-harvest.md`.
 - **v2.10.1** (2026-09-28) — Ліцензія скіла уніфікована до **MIT** разом з усією екосистемою (директива власника). Зміна лише метаданих; поведінка й артефакт незмінні.

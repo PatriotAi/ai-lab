@@ -154,6 +154,21 @@ def frontmatter_version(skill_md: Path) -> str:
     return m.group(1) if m else "?"
 
 
+def disk_files(skill_dir: Path) -> list[str]:
+    """Інвентар файлів навички для MANIFEST.files: усе на диску, крім службового —
+    крапкових шляхів, FINGERPRINT_SKIP і *.pyc (ті самі правила, що й у відбитку вмісту;
+    інакше кеш Python після імпорту guard-а валив би verify — рев'ю Codex до PR #225)."""
+    out = []
+    for p in skill_dir.rglob("*"):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(skill_dir)
+        if any(part.startswith(".") or part in FINGERPRINT_SKIP for part in rel.parts) or rel.suffix == ".pyc":
+            continue
+        out.append(rel.as_posix())
+    return sorted(out)
+
+
 def eval_count(evals_json: Path) -> int:
     data = json.loads(evals_json.read_text(encoding="utf-8"))
     if isinstance(data, dict):
@@ -380,6 +395,23 @@ COUNTER_REGISTRY = [
 ]
 
 
+# Єдині шаблони лічильників для verify і resync (раніше дублювались і розходились — рев'ю Codex до PR #217).
+SKILL_COUNT_RE = r"(\d+)\s+(?:AI[- ])?(?:скіл|навич|skill)|[Сс]кілів:\s*(\d+)"
+EVAL_COUNT_RE = r"(\d+)\s+eval-кейс|[Ee]val-кейсів:\s*(\d+)|тест-кейси\s*\((\d+)"
+
+
+def stale_count_problems(txt: str, rel: str, n_skills: int, total_evals: int) -> list[str]:
+    """Знахідки verify щодо застарілих лічильників скілів/evals у тексті одного документа."""
+    problems = []
+    for pat, actual, label in ((SKILL_COUNT_RE, n_skills, "кількість скілів"),
+                               (EVAL_COUNT_RE, total_evals, "кількість evals")):
+        found = [g for tup in re.findall(pat, txt) for g in (tup if isinstance(tup, tuple) else (tup,)) if g]
+        stale = {v for v in found if v.isdigit() and int(v) != actual and 10 < int(v) < 1000}
+        if stale:
+            problems.append(f"{rel}: застаріла {label} {sorted(stale)} != {actual}")
+    return problems
+
+
 def restamp_counts(txt: str, n_skills: int, total_evals: int) -> str:
     """Переписує лічильники скілів і eval-кейсів тими самими шаблонами, якими їх звіряє verify
     (той самий діапазон 10 < N < 1000, щоб не чіпати номери версій, дати й дрібні числа)."""
@@ -391,8 +423,8 @@ def restamp_counts(txt: str, n_skills: int, total_evals: int) -> str:
                     out = out.replace(g, str(actual), 1)
             return out
         return re.sub(pattern, sub, t)
-    txt = fix(r"(\d+)\s+(?:AI-)?(?:скіл|навич|skill)|[Сс]кілів:\s*(\d+)", n_skills, txt)
-    return fix(r"(\d+)\s+eval-кейс|[Ee]val-кейсів:\s*(\d+)|тест-кейси\s*\((\d+)", total_evals, txt)
+    txt = fix(SKILL_COUNT_RE, n_skills, txt)
+    return fix(EVAL_COUNT_RE, total_evals, txt)
 
 
 def counter_problems(name: str, txt: str, root: Path | None = None) -> list[str]:
@@ -471,6 +503,7 @@ def verify() -> int:
             "evals hash": (sha16(evals), meta["sha256_16"]["evals/evals.json"]),
             "version": (frontmatter_version(skill_md), meta["version"]),
             "eval_cases": (n, meta["eval_cases"]),
+            "files": (disk_files(d), sorted(meta.get("files", []))),
         }
         for label, (actual, declared) in checks.items():
             if actual != declared:
@@ -494,14 +527,7 @@ def verify() -> int:
             continue
         txt = doc.read_text(encoding="utf-8", errors="replace")
         rel = doc.name
-        for pat, actual, label in (
-            (r"(\d+)\s+(?:AI-)?(?:скіл|навич|skill)|[Сс]кілів:\s*(\d+)", n_skills, "кількість скілів"),
-            (r"(\d+)\s+eval-кейс|[Ee]val-кейсів:\s*(\d+)|тест-кейси\s*\((\d+)", total_evals, "кількість evals"),
-        ):
-            found = [g for tup in re.findall(pat, txt) for g in (tup if isinstance(tup, tuple) else (tup,)) if g]
-            stale = {v for v in found if v.isdigit() and int(v) != actual and 10 < int(v) < 1000}
-            if stale:
-                problems.append(f"{rel}: застаріла {label} {sorted(stale)} != {actual}")
+        problems += stale_count_problems(txt, rel, n_skills, total_evals)
         for m_gov in re.findall(r"melania v([\d.]+)", txt):
             if mel_ver and m_gov != mel_ver:
                 problems.append(f"{rel}: governance v{m_gov} != melania {mel_ver}")
@@ -676,6 +702,8 @@ def resync() -> int:
         }
         if meta.get("version") != new["version"]: meta["version"] = new["version"]; changed_manifest = True
         if meta.get("eval_cases") != n: meta["eval_cases"] = n; changed_manifest = True
+        # Інвентар файлів — похідне від диска (до 2026-12-19 нова навичка лишалась із files: [])
+        if sorted(meta.get("files", [])) != disk_files(d): meta["files"] = disk_files(d); changed_manifest = True
         sha = meta.setdefault("sha256_16", {})
         if sha.get("SKILL.md") != new["sha_skill"]: sha["SKILL.md"] = new["sha_skill"]; changed_manifest = True
         if sha.get("evals/evals.json") != new["sha_evals"]: sha["evals/evals.json"] = new["sha_evals"]; changed_manifest = True
