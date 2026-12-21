@@ -1,6 +1,6 @@
 {
  "package": "melania-skills-ecosystem",
- "built": "2026-12-20",
+ "built": "2026-12-21",
  "governance": "melania-skill-master-administrator v2.24.2",
  "language_policy": "Ukrainian-first (code/APIs in English)",
  "skill_count": 29,
@@ -83,10 +83,10 @@
    ]
   },
   "continuation-memory": {
-   "version": "1.18.2",
+   "version": "1.19.0",
    "eval_cases": 16,
    "sha256_16": {
-    "SKILL.md": "74a95bca2db33bab",
+    "SKILL.md": "f97ab1765258d848",
     "evals/evals.json": "f02a821fb5bb97f4"
    },
    "files": [
@@ -464,5 +464,5 @@
    ]
   }
  },
- "built_fingerprint": "ddbdcfff39d36ee4"
+ "built_fingerprint": "8d594836e96381af"
 }

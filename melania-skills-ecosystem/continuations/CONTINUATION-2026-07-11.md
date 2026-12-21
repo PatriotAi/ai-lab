@@ -9,7 +9,7 @@
 ## Оновлення після перерви (v2, агностичність)
 - Правило MA: скіли модельно-агностичні; конкретика — ЛИШЕ в датованому замінному references/model-snapshot-YYYY-MM.md (живе в multi-provider = джерело істини рантайму; DRY, інші посилаються)
 - v2 виконано: multi-provider SKILL.md де-піновано (матриця→класи вузлів, COSTS→loadFromSnapshot, reasoning→caps-атрибут); rlm-harness model-fit-policy = вічний канон роль→клас→техніки; llm-api-builder знімок→покажчик + генералізовано версійні маркери thinking-секції
-- zip Юри (ailabfull20260706) ↔ диск: ідентичні (diff=1 tail-рядок) — база підтверджена
+- zip власника (ailabfull20260706) ↔ диск: ідентичні (diff=1 tail-рядок) — база підтверджена
 - Guard-аномалія РОЗКРИТА: скрипт валідує власний снапшот, не аргумент; використана власна машинна валідація (frontmatter/1024/500/UA/CHANGELOG/версія-запис) ✅×3
 ## P1 ВИКОНАНО (2026-07-11, після v2)
 - continuation-memory 1.8.3→1.9.0: 4-крокова compaction-дисципліна (flush ПЕРЕД стисненням, кеш-префікс, context editing +29/+39/−84, provider-agnostic fallback) + de-pin Opus-згадки

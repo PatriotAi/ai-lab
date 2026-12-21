@@ -104,7 +104,18 @@ def docs_lines(repo: Path) -> list[str]:
             if p.name != "README.md" and not p.is_symlink() and p.is_file() and p.resolve().is_relative_to(root)]
     if cont:
         latest = max(cont, key=lambda p: pack_key(repo, p))
-        body = [l for l in latest.read_text(encoding="utf-8").splitlines() if l.strip()][:6]
+        text = latest.read_text(encoding="utf-8")
+        body = [l for l in text.splitlines() if l.strip()][:6]
+        # Етап 5 (ідея ukie): з розділу «Чекає власника» — лише відкриті `- [ ]`, закриті не їдять токени.
+        # Блоки коду не рахуються — як у session-handoff.py strip_fences (рев'ю Codex #214).
+        bare = re.sub(r"^[ \t]*(```|~~~).*?(?:^[ \t]*\1[^\n]*$|\Z)", "", text, flags=re.M | re.S)
+        sec = re.search(r"^## Чекає власника\s*$(.*?)(?=^## |\Z)", bare, re.M | re.S)
+        waiting = [l.strip() for l in (sec.group(1) if sec else "").splitlines()
+                   if re.match(r"\s*- \[ \]\s*\S", l)]
+        if waiting:
+            body += ["Чекає власника (відкрите):", *waiting[:5]]
+            if len(waiting) > 5:
+                body.append(f"… ще {len(waiting) - 5} — у пакеті")
         # Назва файлу теж іде в контекст — сканується разом із тілом (рев'ю #149).
         flagged = scan_untrusted("\n".join([latest.name, *body]))
         if flagged:
@@ -118,14 +129,17 @@ def docs_lines(repo: Path) -> list[str]:
     return out
 
 
-def pack_key(repo: Path, p: Path) -> tuple[str, int, float]:
-    """Найсвіжіший пакет: дата з імені, потім час останнього коміту файлу, потім mtime.
+def pack_key(repo: Path, p: Path) -> tuple[str, str, int, float]:
+    """Найсвіжіший пакет: дата з імені, час `ГГхх` з імені, потім час останнього коміту файлу, потім mtime.
 
-    Кілька пакетів за день — нормальний випадок (`<дата>-<тема>.md`), тож одна абетка
-    обрала б не останній, а найбільший суфікс."""
-    m = re.match(r"(\d{4}-\d{2}-\d{2})", p.name)
+    Кілька пакетів за день — нормальний випадок (`<дата>-<ГГхх>-<тема>.md`), тож одна абетка
+    обрала б не останній, а найбільший суфікс. Час з імені — до коміту: два пакети в одному коміті
+    з однаковим mtime інакше розрізняв би лише порядок файлів у теці (рев'ю Codex #214).
+    Старе ім'я без часу (`<дата>-<тема>`) дає "" — у межах дня поступається новому формату."""
+    m = re.match(r"(\d{4}-\d{2}-\d{2})(?:-(\d{4})(?=-|\.md$))?", p.name)
     committed = git(repo, "log", "-1", "--format=%ct", "--", str(p.relative_to(repo)))
-    return (m.group(1) if m else "", int(committed) if committed.isdigit() else 0, p.stat().st_mtime)
+    return (m.group(1) if m else "", (m.group(2) or "") if m else "",
+            int(committed) if committed.isdigit() else 0, p.stat().st_mtime)
 
 
 def scan_untrusted(text: str) -> str:
