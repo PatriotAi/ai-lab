@@ -20,12 +20,12 @@ description: >
 license: MIT
 metadata:
   author: Prompt Ingeniero Ecosystem
-  version: 1.18.3
+  version: 1.18.4
   category: routing
-  last_updated: 2026-12-19
+  last_updated: 2026-12-21
 ---
 
-# Semantic Router — v1.18.3
+# Semantic Router — v1.18.4
 > Працює українською за замовчуванням (українською-перша): рішення про маршрут і пояснення — українською; перемикання лише слідом за користувачем.
 
 
@@ -243,6 +243,8 @@ Fallback на CLI — тільки при miss або помилці tool, не 
 | "token efficiency", "compress", "optimize" | ai-core-runtime | continuation-memory |
 | Complex build + memory | ai-core-runtime | continuation-memory |
 | Complex build + deploy | за платформою: vercel-mcp-connector (Vercel) · n8n-orchestrator (n8n-пайплайн) | validation-mesh |
+| "невизначеність", "нетиповий баг", "швидкозмінне API/SDK", "аудит стиків між сервісами", "самоаналіз", "дистиляція знань", "uncertainty", "epistemic" | epistemic-curiosity-evolution | source-research-harvest |
+| "brainstorm", "мозковий штурм", "генерація ідей", "PhD brainstorming", "First Principles", "TRIZ", "SCAMPER", "6 капелюхів", "сократівський діалог" | hypermind-phd-brainstorming | knowledge-synthesizer |
 
 ---
 
@@ -403,7 +405,8 @@ Load only on demand — not proactively.
 ---
 
 ## Changelog
-_Повна історія версій — `references/CHANGELOG.md` (перенесено дослівно 2026-12-19, v1.18.0); тут — лише останні 3 записи._
+_Повна історія версій — `references/CHANGELOG.md` (перенесено дослівно 2026-12-19, v1.18.0); тут — лише останні 4 записи._
+- **v1.18.4** (2026-12-21) — Skill Routing Map +2 рядки для навичок, промотованих у PR #187: `epistemic-curiosity-evolution` (невизначеність, швидкозмінні API, аудит стиків) і `hypermind-phd-brainstorming` (мозковий штурм: First Principles, TRIZ, SCAMPER). Лише додавання; закриває зауваження рев'ю #187 (−2).
 - **v1.18.3** (2026-12-19) — 3 правила редакції Muza (SKILL.md SHA256 `aed335ba…`), за повторною рецензією до PR #229: крок [2] +невизначеність, обсяг контексту, стан даних (чисті/сирі); принцип 7 +пакети під ліміт середовища (база + модулі + архів окремо); принцип 11 — спільне джерело → окремі формати окремими навичками. Уточнено джерело v1.18.1: не Muza і не рецензент — рішення команди. Evals без змін.
 - **v1.18.2** (2026-12-19) — За рев'ю Codex до PR #229: прямий запит саме перевірки («зроби security gate») — окремий Primary-рядок `safety-compliance-gate` (узгоджено з принципом 6), потреба всередині іншого процесу — гейт у Secondary; опис «НЕ для одного очевидного скіла» узгоджено з однорядковим виходом; evals — походження нових кейсів.
 - **v1.18.1** (2026-12-19) — Принципи +2: зміна поведінки не змінює навичку; просте виправлення — перевірка на місці без плану. Confidence: ≤ 0.30 при зрозумілому намірі — рутина (0 скілів), 0.31–0.49 — одне питання, незрозумілий намір — питання за будь-якої оцінки. Джерело — незалежна рецензія старшого класу до PR #229 (request-changes): правила Muza, яких НЕМАЄ в наданих текстах Muza з хешами `65b4d150…`/`aed335ba…` — імовірно, інша або новіша редакція Muza чи її evals. Evals +3 (8–10). _(Уточнення v1.18.2: джерело цих правил — не тексти Muza і не рецензент; це перелік, який рецензент згодом визнав помилковим. Правила лишено як рішення команди.)_

@@ -287,10 +287,10 @@
    ]
   },
   "semantic-router": {
-   "version": "1.18.3",
+   "version": "1.18.4",
    "eval_cases": 10,
    "sha256_16": {
-    "SKILL.md": "bb9975c07fda48fb",
+    "SKILL.md": "be71661c80273843",
     "evals/evals.json": "db7bfaf480a44ae4"
    },
    "files": [
@@ -464,5 +464,5 @@
    ]
   }
  },
- "built_fingerprint": "4fa9700b421b8015"
+ "built_fingerprint": "cca65f462f9c354f"
 }
