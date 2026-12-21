@@ -37,7 +37,7 @@ cd "$SANDBOX/project" || exit 1
 git init -q -b main . 2>/dev/null
 cp -r "$SRC" "$SANDBOX/project/security"
 # Журнал і згода з робочого репо не мають впливати на прогін.
-rm -rf "$SANDBOX/project/security/audit" "$SANDBOX/project/security/consent.md"
+rm -rf "$SANDBOX/project/security/audit" "$SANDBOX/project/security/consent.md" "$SANDBOX/project/security/consent.d"
 
 # Доказ ізоляції: якщо сюди просочився файл ai-lab — решта перевірок нічого не варта.
 if [ -e "$SANDBOX/project/CLAUDE.md" ] || [ -e "$SANDBOX/project/docs" ]; then

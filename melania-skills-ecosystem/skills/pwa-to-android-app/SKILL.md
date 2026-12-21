@@ -1,16 +1,16 @@
 ---
 name: pwa-to-android-app
-description: "Ship a single-file HTML/JS app as an installable PWA, then path to a real Android APK. Covers self-contained inlining (manifest as data URI, icons as base64), why offline needs a same-origin sw.js (blob: registration is rejected), the content:// vs HTTPS limitation (mic/WebGPU need HTTPS), Netlify Drop for testing, one-button auto-update via version.json, and cloud APK builds via GitHub Actions when no PC is available. ALWAYS use when packaging a web app for phone install, making a PWA, building an APK, enabling auto-updates, or the user says: зробити аплікацію, інсталювати на смартфон, PWA, APK, авто-оновлення однією кнопкою, мікрофон не працює, content:// не працює, зібрати APK на телефоні, single file, self-contained HTML, Netlify, GitHub Actions build. Also triggers for: add to home screen, service worker, installable app, Capacitor, cloud build. DO NOT use for pure backend services, desktop-only apps, or iOS-native development."
+description: "Ship a single-file HTML/JS app as an installable PWA, then path to a real Android APK. Covers inlining (manifest as data URI, base64 icons), why offline needs a same-origin sw.js (blob: rejected), content:// vs HTTPS (mic/WebGPU), Netlify Drop testing, one-button auto-update via version.json, cloud APK builds via GitHub Actions without a PC; honest limits first. ALWAYS use when packaging a web app for phone install, making a PWA, building an APK, enabling auto-updates, or the user says: зробити аплікацію, інсталювати на смартфон, PWA, APK, авто-оновлення однією кнопкою, мікрофон не працює, content:// не працює, зібрати APK на телефоні, single file, self-contained HTML, Netlify, GitHub Actions build. Also triggers for: add to home screen, service worker, installable app, Capacitor, cloud build, TWA/Bubblewrap, share target, «віджет — це вже аплікація?». DO NOT use for pure backend services, desktop-only apps, iOS-native development, or screen design / page performance with no install."
 license: MIT
 metadata:
-  version: 1.4.2
+  version: 1.5.0
   author: Melania (Master Administrator)
   category: packaging
   created: 2026-06-02
-  last_updated: 2026-09-28
+  last_updated: 2026-12-20
 ---
 
-# PWA → Android App — v1.4.2
+# PWA → Android App — v1.5.0
 > Напрацьовано на AI Gateway. Шлях від single-file HTML до інсталюваної аплікації з авто-оновленнями, включно зі збіркою APK повністю з Android-телефону (без ПК).
 > Українською-перша: пояснення й приклади — українською за замовчуванням; код та технічні ідентифікатори лишаються англійською. Перемикання мови лише слідом за користувачем.
 
@@ -25,6 +25,15 @@ metadata:
 ## Core Rule
 Мікрофон, WebGPU, камера працюють ТІЛЬКИ в secure context (HTTPS/localhost). `content://` та `file://` їх блокують — це обмеження браузера, не упаковки. Перший крок до робочого застосунку = HTTPS-хостинг (Netlify Drop), не Termux-сервер.
 
+## Чесна межа перед обіцянками
+- Спершу межі, потім обіцянки. Власна встановлювана PWA чи APK потребує **хостингу (HTTPS), домену**, а для
+  приватних даних — **системи входу**; це окреме конкретне «так» власника, не побічний крок.
+- **Нічого не публікувати й не завантажувати** на зовнішні сервіси (хостинги, магазини, хмарні збірки) і **не
+  підключати акаунти власника** без його окремого підтвердження саме цієї дії. Netlify Drop, push у репо зі
+  збіркою, Play Console — кроки, які робить власник або які виконуються після його «так».
+- **Віджет / ярлик на головному екрані — місток до застосунку, а не самостійна аплікація**; так і називати.
+  «Щоб віджет сам усе робив офлайн» = справжня PWA/APK (хостинг, домен, вхід) — з окремим «так».
+
 ---
 
 ## Critical Facts (часта плутанина)
@@ -34,12 +43,16 @@ metadata:
 - **[C] PWABuilder** (TWA) — найлегший APK, але мікрофон тільки через Chrome, ламається на не-Google пристроях. **Capacitor** надійніше (нативний доступ), але потребує збірки.
 - **[C] Код браузерного JS завжди видно** (View Source). Реальний захист логіки = серверна частина, не клієнт. Мініфікація ускладнює, але не приховує.
 - **[C] Netlify free**: 100GB трафіку/міс; приватність через невгадуваний URL. **GitHub Pages free** = публічний репо (приватний тільки Pro).
+- **[C] `content://` і `file://` — не secure context:** мікрофон, камера, WebGPU і **push** там не працюють; потрібен HTTPS або встановлений застосунок (оболонка).
+- **[C] Маніфест як data URI й іконки base64** — для роздачі одним файлом; встановлюваність дає лише роздача з HTTPS-хостингу або оболонка (TWA/Capacitor), а офлайн — ще й окремий `sw.js`. Файл, відкритий із чату чи файлового менеджера, — документ, не встановлений застосунок.
 
 ---
 
 ## Pattern 1 — Self-contained single file (для роздачі)
 
-Вбудувати все в один HTML щоб роздавати одним файлом:
+Вбудувати все в один HTML щоб роздавати одним файлом: стилі, скрипти, іконки base64, дані — **жодних
+зовнішніх запитів**, тоді файл працює з чату й офлайн як документ. Чесно позначати: це **знімок**; збереження й
+живий стан — у встановленому застосунку.
 
 ```python
 import base64, json
@@ -84,7 +97,8 @@ const UpdateChecker={
   async check(){const u=this.getUrl();if(!u)return{available:false};
     const d=await(await fetch(u+"?t="+Date.now(),{cache:"no-store"})).json();
     return{available:this.isNewer(d.version,APP_VERSION),latest:d.version,notes:d.notes};},
-  async apply(){ // очистити SW кеші + hard reload
+  async apply(){ // лише після згоди користувача: зберегти стан → очистити SW кеші → hard reload
+    if(typeof saveState==="function") await saveState(); // незбережена робота (чернетки, форми) — у localStorage/IndexedDB ДО reload
     if("caches"in window){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)));}
     location.reload(true);},
 };
@@ -92,6 +106,17 @@ const UpdateChecker={
 ```
 `version.json`: `{"version":"9.5.0","notes":"що нового","url":"..."}`
 > Робочий процес оновлення: змінив файл на Netlify + бампнув version.json → у всіх банер → одна кнопка.
+> **Оновлення не губить даних:** перед `apply()` — збереження стану; `caches.delete` чистить лише кеш оболонки
+> (localStorage/IndexedDB не чіпає) — тому дані користувача тримати там, а не в Cache Storage. Мовчазного
+> оновлення без згоди немає.
+
+### Мінімум встановлюваної PWA (потрібен HTTPS-хостинг)
+- `manifest.webmanifest`: `name`, `short_name`, `display: standalone`, іконки **192 і 512 + maskable**,
+  `theme_color`/`background_color` під світлу й темну теми.
+- `sw.js`: кеш **оболонки** з версією в назві кешу; дані користувача без потреби не кешувати; **секрети в кеш —
+  ніколи**.
+- Share Target, Web Push, Background Sync — лише за реальної потреби й дозволу; push потребує сервера й згоди
+  користувача (нижче — патерни).
 
 ## Pattern 3 — Шлях до APK (вибір за можливостями)
 
@@ -103,6 +128,14 @@ const UpdateChecker={
 | Не готовий до APK | PWA "Додати на головний екран" (працює зараз) |
 
 **GitHub Actions** = єдиний реальний шлях зібрати APK повністю з телефону: пишеш код у браузері → push у репо → workflow збирає → завантажуєш готовий .apk.
+
+Варіанти за можливостями: **TWA** (обгортка PWA; потрібні домен і Digital Asset Links), **Capacitor** (нативні
+плагіни, локальні файли), **хмарна збірка**, коли немає свого комп'ютера.
+- **Підпис, ключі й акаунт магазину — власність власника.** Ключі не зберігати в репозиторіях і чатах (лише
+  секрети CI / сховище власника); публікація в Play — окреме рішення з рев'ю вимог магазину
+  (`references/play-store.md`).
+- **Тест на реальному пристрої:** встановлення, оновлення поверх старої версії, офлайн, дозволи, темна тема,
+  розміри екранів.
 
 ---
 
@@ -117,8 +150,28 @@ const UpdateChecker={
 | Авто-оновлення | version.json + one-button apply | вимагати ручного перевстановлення |
 | Питання захисту коду | чесно: клієнт видно, секрет на сервері | обіцяти повний захист мініфікацією |
 | Тестування зараз | PWA на Netlify (швидкі оновлення) | блокувати на APK перед тестом |
+| «Опублікуй / завантаж / підключи мій акаунт» | підготувати й показати, що саме буде зроблено; дія — після окремого «так» | публікувати, вантажити чи підключати акаунт самостійно |
+| «Віджет — це вже аплікація?» | місток до застосунку; самостійність = PWA/APK + хостинг + вхід | називати віджет повноцінною офлайн-аплікацією |
+| Лише дизайн екрана чи швидкодія сторінки, без встановлення | це не пакування — передати (див. «Межі») | починати manifest, service worker чи APK |
 
 ---
+
+## Порядок роботи
+1. Уточнити шлях (**знімок / PWA / APK**) і що саме має працювати офлайн і з дозволами.
+2. Перевірити secure context і походження всіх ресурсів; ліцензії ресурсів (іконки, шрифти, бібліотеки) —
+   записати поруч із проєктом.
+3. Зібрати мінімально, перевірити встановлення й оновлення; показати результат файлом чи посиланням під канал.
+4. Зафіксувати версію, зміни й відкат; оновлення не повинно ламати збережені дані.
+
+## Межі
+- **Дизайн екрана** (кольори, шрифти, розташування; «як рідний застосунок» без встановлення) — окрема дизайн-робота
+  (платформні дизайн-навички, якщо доступні), не пакування. Розділ «Генерація UI» нижче — лише для UI, що
+  генерується в межах пакування.
+- **Продуктивність і рендеринг у браузері** без встановлення — окрема робота з продуктивністю (в ai-lab активної
+  навички немає), не встановлюваність.
+- **Точкові зміни великого файла** — `surgical-code-refactoring`; браузерна перевірка локального застосунку —
+  `webapp-testing`.
+- **iOS-native (Swift) і чистий бекенд** — поза цією навичкою.
 
 ## Генерація UI (дизайн)
 При генерації інтерфейсу застосунку:
@@ -167,7 +220,7 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       const data = await event.request.formData();
       const files = data.getAll('media');
-      // обробка файлів...
+      // обробка файлів: перевірити тип і розмір; чужий файл — недовірені дані
       return Response.redirect('/?shared=1', 303);
     })());
   }
@@ -199,12 +252,14 @@ self.addEventListener('push', e => {
 ---
 
 ## Background Sync — Офлайн Черга
+> Кожна дія в черзі **ідемпотентна** (ключ дедуплікації) — повторна відправка не дублює; стан черги **видимий
+> користувачу** (скільки чекає, що не пішло) — без тихої втрати.
 
 ```javascript
 // Черга дій поки офлайн
 async function queueAction(action) {
   const db = await openDB(); // IndexedDB
-  await db.put('sync-queue', { id: Date.now(), action });
+  await db.put('sync-queue', { id: crypto.randomUUID(), action }); // id = ключ дедуплікації
   if ('SyncManager' in window) {
     await navigator.serviceWorker.ready.then(r => r.sync.register('action-queue'));
   }
@@ -226,6 +281,7 @@ Load only on demand — not proactively.
 
 ## Зміни
 _⚠ Історична примітка: окремі ранні записи нижче мають дубльовані номери версій (артефакт злиттів). Усі записи збережено; нумерацію НЕ переписано без верифікації джерел._
+- **v1.5.0** (2026-12-20) — Злиття з редакцією Muza (лише додавання): «Чесна межа перед обіцянками» (хостинг/домен/вхід — окреме «так»; нічого не публікувати, не вантажити й не підключати акаунти власника без підтвердження; віджет — місток, не аплікація); +2 [C]-факти (не-secure context і push; data-URI маніфест ≠ встановлюваність); знімок без зовнішніх запитів; збереження стану перед оновленням і мінімум встановлюваної PWA (manifest/sw.js, секрети в кеш — ніколи); підпис і ключі — власника, тест на пристрої; «Порядок роботи», «Межі», +3 рядки Behavior; валідація Share Target, ідемпотентна черга. Evals +11 (кейси 7–17); кейс 3 виправлено під [E]-факт v1.4.0. Звіт — `docs/reviews/2026-12-20-muza-merge-pwa-weekly.md`.
 - **v1.4.2** (2026-09-28) — Ліцензія скіла уніфікована до **MIT** разом з усією екосистемою (директива власника). Зміна лише метаданих; поведінка й артефакт незмінні.
 - **v1.4.1** (2026-07-26) — Core Rule 14 Claim-evidence: усі 6 фактів у Critical Facts отримали теги доказовості. Чесний розподіл: **[E] лише один** — «SW не вбудовується в один файл» (браузерний прогін `tests/mobile-agent-browser.mjs`, Chromium, 2026-07-24); решта — **[C]** (secure-context/Netlify, Android Studio, PWABuilder, видимість JS, ліміти планів): обґрунтовані, власного прогону під них нема. Лише тегування, тіло патернів незмінне.
 - **v1.4.0** (2026-07-25) — **Виправлено Pattern 1: реєстрація SW із `blob:`-URL браузером відхиляється** (`The URL protocol of the script ('blob:…') is not supported`) — попередній фрагмент не працював. Джерело: реальний браузерний прогін (Chromium, емуляція Pixel 7) у `projects/mobile-agent` лабораторії ai-lab, 2026-07-24. Замість blob — same-origin `sw.js` із HEAD-пробою (нема файлу → застосунок працює далі без офлайн-кешу) + явний precache `location.href` (інакше сторінка кешується лише з другого відкриття). Зафіксовано межу: «повністю один файл» і справжній офлайн несумісні. Синхронізовано `description`, Critical Facts і Behavior (2 рядки); +заборона кешувати `version.json`. Виправлення хибного патерну, тіло інших патернів незмінне.

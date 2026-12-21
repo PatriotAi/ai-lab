@@ -1,0 +1,105 @@
+{
+  "first": {
+    "context": 101357,
+    "cache_creation": 101355,
+    "cache_read": 0
+  },
+  "rate_ascii": 0.35,
+  "rate_nonascii": 0.53,
+  "components": [
+    {
+      "key": "skill_listing",
+      "label": "перелік навичок з описами",
+      "chars": 29762,
+      "tokens": 11390
+    },
+    {
+      "key": "instructions",
+      "label": "CLAUDE.md і правила проєкту",
+      "chars": 17829,
+      "tokens": 8204
+    },
+    {
+      "key": "hook_additional_context",
+      "label": "вивід SessionStart-хука (пам'ять, картка, стан)",
+      "chars": 10319,
+      "tokens": 4477
+    },
+    {
+      "key": "agent_listing_delta",
+      "label": "перелік типів суб-агентів",
+      "chars": 4961,
+      "tokens": 1764
+    },
+    {
+      "key": "mcp_instructions_delta",
+      "label": "інструкції серверів конекторів",
+      "chars": 2167,
+      "tokens": 761
+    },
+    {
+      "key": "deferred_tools_delta",
+      "label": "перелік імен відкладених інструментів (конектори)",
+      "chars": 769,
+      "tokens": 546
+    },
+    {
+      "key": "tool_hosts_notice",
+      "label": "примітка про машини/хости",
+      "chars": 1064,
+      "tokens": 372
+    },
+    {
+      "key": "user",
+      "label": "текст першого повідомлення",
+      "chars": 799,
+      "tokens": 371
+    },
+    {
+      "key": "session_context",
+      "label": "session_context",
+      "chars": 355,
+      "tokens": 124
+    },
+    {
+      "key": "remote_session_change",
+      "label": "remote_session_change",
+      "chars": 301,
+      "tokens": 106
+    },
+    {
+      "key": "model",
+      "label": "model",
+      "chars": 156,
+      "tokens": 55
+    },
+    {
+      "key": "environment",
+      "label": "опис середовища",
+      "chars": 87,
+      "tokens": 30
+    },
+    {
+      "key": "credential_org",
+      "label": "credential_org",
+      "chars": 72,
+      "tokens": 25
+    },
+    {
+      "key": "date",
+      "label": "date",
+      "chars": 10,
+      "tokens": 4
+    },
+    {
+      "key": "auto_mode",
+      "label": "auto_mode",
+      "chars": 7,
+      "tokens": 2
+    }
+  ],
+  "system_prompt_estimate": 9607,
+  "tool_schemas_estimate": 0,
+  "messages_estimate": 28231,
+  "calibration_error": -0.7214641606235509
+}

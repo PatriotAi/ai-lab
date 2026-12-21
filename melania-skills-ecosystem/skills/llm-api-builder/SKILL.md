@@ -3,14 +3,14 @@ name: llm-api-builder
 description: "Build apps with the Claude API or Anthropic SDK. TRIGGER when code imports anthropic, @anthropic-ai/sdk, or claude_agent_sdk, or user asks to use Claude API, Anthropic SDKs, or Agent SDK. Також використовуй, коли користувач хоче: збудувати застосунок на Claude API, інтегрувати Anthropic SDK, налаштувати tool use / function calling, streaming, Batch API, structured outputs чи prompt caching. DO NOT TRIGGER when code imports openai or other AI SDK, general programming, or ML/data-science tasks. НЕ використовувати для openai чи інших не-Anthropic SDK."
 license: MIT
 metadata:
-  version: 1.5.3
+  version: 1.6.0
   author: Melania (Master Administrator)
   category: api-building
   created: 2026-06-02
-  last_updated: 2026-11-17
+  last_updated: 2026-12-13
 ---
 
-# Building LLM-Powered Applications with Claude — v1.5.3
+# Building LLM-Powered Applications with Claude — v1.6.0
 > Пояснення — українською за замовчуванням (українською-перша); код, ідентифікатори та поля API лишаються англійською. Перемикання мови лише слідом за користувачем.
 
 
@@ -203,11 +203,13 @@ metadata:
 ## 📎 Advanced Patterns (v4)
 
 Читай `references/advanced-api.md`, КОЛИ потрібні: prompt caching (до 90% економії), citations, vision, PDF, Files API, structured output, batch+tools.
+Читай `references/cost-latency-caching.md`, КОЛИ треба зменшити ціну чи затримку, перевірити, чи працює кеш, або оцінити зміну промпта/моделі: метод «ціна за виконане завдання» з baseline і eval-гейтом, порядок «безкоштовне → компроміси», 5 важелів затримки.
 Вантаж лише на вимогу — не проактивно.
 
 ---
 
 ## Зміни
+- **v1.6.0** (2026-12-13) — Нова довідка `references/cost-latency-caching.md` (ціна за виконане завдання, baseline + eval-гейт, кеш-брейкери й перевірка влучань через `usage`, 5 важелів затримки, джерело фактів API). Ідеї — Anthropic `claude-api` (Apache-2.0), переказ. harvest 2026-12-13 (`docs/reviews/2026-12-13-anthropics-skills-harvest.md`)
 - **v1.5.3** (2026-11-17) — Аудит екосистеми 2026-11-17 (партії 1–3): закон не-старіння: назви родин моделей у правилах (effort, adaptive thinking, prefill) → класи; `claude-opus-4-5` ×5 у прикладах `advanced-api.md` → `MODEL` зі знімка. Лише правила/межі/покажчики; поведінка незмінна.
 - **v1.5.2** (2026-10-16) — Вказівник на знімок моделей став не-старіючим (без зашитого «2026-07»): знімок оновлено до 2026-10 у `multi-provider-ai-orchestration`. Логіка скіла не змінена.
 - **v1.5.1** (2026-09-28) — Ліцензія скіла уніфікована до **MIT** разом з усією екосистемою (директива власника). Зміна лише метаданих; поведінка й артефакт незмінні.
