@@ -243,7 +243,7 @@ Fallback на CLI — тільки при miss або помилці tool, не 
 | "token efficiency", "compress", "optimize" | ai-core-runtime | continuation-memory |
 | Complex build + memory | ai-core-runtime | continuation-memory |
 | Complex build + deploy | за платформою: vercel-mcp-connector (Vercel) · n8n-orchestrator (n8n-пайплайн) | validation-mesh |
-| "невизначеність", "нетиповий баг", "швидкозмінне API/SDK", "аудит стиків між сервісами", "самоаналіз", "дистиляція знань", "uncertainty", "epistemic" | epistemic-curiosity-evolution | source-research-harvest |
+| "невизначеність", "нетиповий баг", "швидкозмінне API/SDK", "аудит стиків між сервісами", "uncertainty", "epistemic" (НЕ «дистиляція/синтез знань із нотаток» — це knowledge-synthesizer) | epistemic-curiosity-evolution | source-research-harvest |
 | "brainstorm", "мозковий штурм", "генерація ідей", "PhD brainstorming", "First Principles", "TRIZ", "SCAMPER", "6 капелюхів", "сократівський діалог" | hypermind-phd-brainstorming | knowledge-synthesizer |
 
 ---
