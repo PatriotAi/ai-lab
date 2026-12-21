@@ -1,5 +1,8 @@
 # Продовження: token-economy-ua — перехід у нову сесію 2026-12-11
 
+> **[УТОЧНЕНО 2026-12-21, рішення власника]** Пакет — **історія стану 2026-12-11**. Рядки нижче про згоду «запис у Ai-lab-comander» (`mcp-add_repo-write@patriotai/ai-lab-comander`) і її запис у `security/consent.md` **більше не чинні**: власник 2026-12-21 відповів **НІ** на цей дозвіл (до 2026-12-31); цей PR його не вносить, `security/consent.md` не змінено. Тому крок «Далі» (фаза P2 у `PatriotAi/Ai-lab-comander`) **не виконується з цієї сесії**: потребує нового окремого слова власника. Рядки про злиття #191/#192 — факт історії (злито 2026-12-11). Цінність пакета: запис лінії TOKEN-ECONOMY-UA (P0/P1, D1–D7), якого нема в інших пакетах `main` [E: `git grep token-economy-ua` на main порожній].
+
+
 Ціль: дві лінії: (1) проєкт TOKEN-ECONOMY-UA — презентація для укр. ШІ-спільноти про економію токенів без втрати якості з незалежною перевіркою; (2) доведення Eco-Harness (UKIE) і етапу 5 context-transfer
 Далі: TOKEN-ECONOMY-UA фаза P2 (незалежна перевірка дослідження): у `PatriotAi/Ai-lab-comander` гілка `project/token-economy-ua` — прочитати `prompts/claude-code-session.md` §5 P2, `research/2026-12-06-deep-research.md`, `work/inventory.md`; виконавці-читачі пакетами по 8–10 тверджень → `work/verification.md`; звіт в outbox мосту (гілка `bridge`) за §10
 Попередня сесія: `session_01Tu38bsMBbgQEF2XZcVyXH7` — НЕ видалена й не архівована [C: стан на момент запису пакета; звірити `get_session`]; дочитувати її лише найдешевшим виконавцем-читачем (`list_events` з `kinds`), підсумок ≤500 токенів. Архівація — за постійним правилом (`security/consent.md` § «Постійні правила»): лише після `scripts/check-archive-ready.py` 9/9 і коли нова сесія стоїть.
