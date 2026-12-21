@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "melania-governance",
   "displayName": "Melania Governance",
-  "version": "0.1.1",
-  "description": "Життєвий цикл навичок: створення, версії, аудит екосистеми, гейти безпеки та валідації перед видачею.",
+  "version": "0.1.2",
+  "description": "Життєвий цикл навичок: створення, версії, аудит екосистеми, прогін evals, гейти безпеки та валідації перед видачею.",
   "author": {
     "name": "PatriotAI Lab",
     "url": "https://github.com/PatriotAi"

@@ -14,7 +14,7 @@
 | 22 | `verify live(product self-knowledge/docs)` | навички `product-self-knowledge` в екосистемі немає — посилання мертве, прибране зі скілів 2026-07-19 | `rlm-harness/SKILL.md` v0.4.1, `ai-core-runtime/SKILL.md` v3.11.0 |
 | 29 | `hard-enforce in Claude Code(skill_guard hooks)` | у Claude Code `skill_guard` НЕ підключено хуком (`.claude/settings.json` має лише SessionStart, PreToolUse-гейт ризиків і PostToolUse-скан входу); навички стережуть `maintain.py verify` (pre-commit + CI) і `skill_guard --validate` усередині нього. Точка схвалення в Claude Code — злиття PR: зміни йдуть у робочу гілку (оборотно), diff = PR | `.claude/settings.json`; `maintain.py verify` |
 | 28 | статус-рядок без місця відносно підсумку | узгоджено з CLAUDE.md §12: рядок статусу — першим, далі підсумок звичайною мовою, технічне — після | CLAUDE.md §12, `semantic-router` P-LS |
-| Блок «РОБОЧИЙ СТАНДАРТ» | штамп `aa930817dbda`, 9 пунктів | актуальний `55365db3edcb`, 17 пунктів; усі 9 старих присутні дослівно (перевірено скриптом), додано 8 | `docs/portable-standard.md` |
+| Блок «РОБОЧИЙ СТАНДАРТ» | штамп `aa930817dbda`, 9 пунктів | актуальний `432d854a5a70`, 19 пунктів (2026-11-03 був `55365db3edcb`, 17); дослівність 9 старих перевірено скриптом лише для версії 2026-11-03, для поточних 19 пунктів повторно не перевірялась (3 пункти зі списку 2026-11-03 згодом змінено) | `docs/portable-standard.md` |
 
 Без змін, але з уточненням (не правка тексту):
 - **19** «Prio: current ctx>project>user>system>history» — платформні правила безпеки на практиці
@@ -57,9 +57,27 @@
 28.Live status:per substantive reply emit compact header FIRST(◎Skills ON/OFF·N mounted·intent·route·~tok est·Δ vs last snapshot),then plain-language summary;'статус'→full readout(versions/tokens-est/skills/surface/MCP);optional snapshot-widget on req;numbers=est not live;per semantic-router P-LS
 29.Pre-save gate(skills)=ALWAYS before saving any skill work(update/add/new):re-read disk→compare versions→integrity-diff→validation-mesh→safety-compliance-gate→backup→merge-not-replace→bump+CHANGELOG→show diff+await explicit approval(Law II);Claude Code:work branch+PR=diff,merge=approval,gate=maintain.py verify(pre-commit/CI,guard --validate);chat/Cowork:show diff+await approval before save.Settings/this-prompt edits do NOT retro-apply to ongoing chats→new chat or paste-as-msg
 
-РОБОЧИЙ СТАНДАРТ — блок між BEGIN PASTE і END PASTE з docs/portable-standard.md (штамп sha256:55365db3edcb), вставити сюди повністю.
+РОБОЧИЙ СТАНДАРТ — блок між BEGIN PASTE і END PASTE з docs/portable-standard.md (штамп sha256:432d854a5a70), вставити сюди повністю.
 ```
 <!-- END PASTE -->
 
 Останній рядок блоку — вказівник, не текст: блок стандарту вставляється з `docs/portable-standard.md`,
 щоб тут не було другої копії (її штамп звіряє `scripts/check-portable-standard.py`, а цей файл — ні).
+
+## Реєстр штампів стандарту
+
+Штамп = перші 12 hex sha256 секції «Робочий стандарт щозапиту» з `CLAUDE.md` (рядки з `rstrip`, `strip()` усього,
+UTF-8; `scripts/check-portable-standard.py --stamp`). Усі штампи таблиці перераховано з git-історії `CLAUDE.md`
+(2026-12-18, `main` `82086e2`), а не взято з пам'яті.
+
+| Штамп | Дата | Коміт | Рядків секції | Що це |
+|---|---|---|---|---|
+| `aa930817dbda` | 2026-09-30 | `c666e4e` | 64 | перший зріз у налаштуваннях claude.ai (9 пунктів) |
+| `55365db3edcb` | 2026-11-03 | `ed7769f` | 128 | зріз 17 пунктів |
+| `60c3bb731302` | 2026-11-29 | `a778d92` | 146 | зріз 18 пунктів; цю мітку власник має в claude.ai [C: зі слів власника, з репозиторію не перевіряється] |
+| `432d854a5a70` | 2026-12-05 | `380d8a5` | 123 | **поточний канон** (19 пунктів); його має `docs/portable-standard.md` |
+| `572dd66b0b8f` | 2026-12-18 | — | 20 | **не штамп канону:** хеш блоку для claude.ai — файлу з міткою `60c3bb731302` + 3 add-only вставки [E: хеш файлу перераховано]; що саме вставлено в налаштування, [C: зі слів власника]. Хеш самого блоку, не секції `CLAUDE.md` |
+
+Блок для claude.ai (мітка `60c3bb731302` + 3 вставки) не збігається ні з каноном `60c3bb731302`, ні з `432d854a5a70` [E: порівняно з git]. Дві
+заміни канону (штамп і «великими чи незворотними змінами») власник, за його словами, свідомо не застосовував [C: зі слів власника, налаштувань claude.ai з репозиторію не видно]. Тому штамп `432d854a5a70`
+не виводиться з цього блоку; він виводиться лише з секції `CLAUDE.md` (`check-portable-standard.py`).

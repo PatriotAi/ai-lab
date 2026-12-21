@@ -218,6 +218,11 @@ else
     && ok "без jq: віддає текстовий контекст" \
     || bad "без jq: віддає текстовий контекст" "дайджест як текст" "порожньо/без заголовка"
 fi
+# Штамп для звірки з уподобаннями claude.ai: має бути саме поточний (інакше модель звірятиме зі старим).
+ps_now=$(python3 scripts/check-portable-standard.py --stamp 2>/dev/null)
+[[ -n "$ps_now" && "$ss" == *"Штамп «РОБОЧОГО СТАНДАРТУ» в репо: $ps_now."* ]] \
+  && ok "SessionStart називає поточний штамп переносного стандарту" \
+  || bad "SessionStart називає поточний штамп" "рядок із $ps_now" "$(printf '%s' "$ss" | grep -o 'Штамп «РОБОЧОГО[^.]*' | head -1)"
 
 echo ""
 echo "════════ 6. Проєкт: кишеньковий агент (projects/mobile-agent) ════════"
@@ -341,6 +346,40 @@ grep -q "§4½" "$REPO/docs/external-proposals-protocol.md" \
   && grep -q "A1 — Межа" "$REPO/melania-skills-ecosystem/skills/safety-compliance-gate/SKILL.md" \
   && ok "канон межі «дані ≠ інструкції» є і в протоколі, і в хабі" \
   || bad "канон межі в обох місцях" "§4½ + A1" "одне з двох відсутнє"
+
+echo ""
+echo "════════ 7½. Лічильники навичок англійською (maintain.py restamp_counts) ════════"
+cd "$REPO" || exit 1
+# «28 AI skills» (через пробіл) проходило повз verify/resync до 2026-12-19 — рев'ю Codex до PR #217.
+rc_out=$(python3 -c "
+import sys; sys.path.insert(0, 'melania-skills-ecosystem/scripts')
+from maintain import restamp_counts
+print(restamp_counts('Library of 28 AI skills; 28 AI-скілів; 28 skills', 29, 167))
+" 2>&1)
+check "канарка: «28 AI skills» / «28 AI-скілів» / «28 skills» → 29" "Library of 29 AI skills; 29 AI-скілів; 29 skills" "$rc_out"
+# verify-канарка: зламаний корпус («28 AI skills» при 29) → знахідка, чистий («29 AI skills») → порожньо.
+vf_out=$(python3 -c "
+import sys; sys.path.insert(0, 'melania-skills-ecosystem/scripts')
+from maintain import stale_count_problems as f
+print(len(f('Library of 28 AI skills', 'D.md', 29, 167)), len(f('Library of 29 AI skills; 167 eval-кейсів', 'D.md', 29, 167)))
+" 2>&1)
+check "канарка verify: «28 AI skills» → знахідка, «29 AI skills» → чисто" "1 0" "$vf_out"
+
+echo ""
+echo "════════ 7¾. Інвентар файлів навички (maintain.py disk_files) ════════"
+cd "$REPO" || exit 1
+# MANIFEST.files — похідне від диска; службове (кеш Python, журнал guard-а, крапкові шляхи) не входить.
+df_out=$(python3 -c "
+import sys, tempfile, pathlib
+sys.path.insert(0, 'melania-skills-ecosystem/scripts')
+from maintain import disk_files
+d = pathlib.Path(tempfile.mkdtemp())
+for f in ('SKILL.md', 'scripts/g.py', 'scripts/__pycache__/g.cpython-311.pyc', 'scripts/x.pyc',
+          'scripts/audit.jsonl', '.snapshots/s.json', 'references/r.md'):
+    (d / f).parent.mkdir(parents=True, exist_ok=True); (d / f).write_text('x')
+print(','.join(disk_files(d)))
+" 2>&1)
+check "канарка: disk_files без кешу Python, журналу guard-а й крапкових шляхів" "SKILL.md,references/r.md,scripts/g.py" "$df_out"
 
 echo ""
 echo "════════ 8. Гейт доказовості тверджень (Core Rule 14) ════════"
@@ -3095,6 +3134,10 @@ python3 "$REPO/scripts/session-handoff.py" validate "$REPO/docs/continuation/202
 [[ $sh_v_skel -eq 1 && $sh_v_full -eq 0 && $sh_v_noid -eq 1 && "$sh_noid" == *"id попередньої сесії"* && $sh_v_real -eq 0 && "$sh_same" -ge 1 ]] \
   && ok "session-handoff: недописаний скелет і пакет без id старої сесії — провал; повний і реальний пакет — проходять" \
   || bad "session-handoff validate" "skel=1 full=0 noid=1 real=0" "skel=$sh_v_skel full=$sh_v_full noid=$sh_v_noid real=$sh_v_real same=$sh_same"
+# Проба гейта першим кроком (W-41, рев'ю Codex #206): скелет несе «Крок 0» з пробним викликом R4.
+grep -q '^Крок 0 (завжди.*--dry-run.*ЗУПИНЕНО' "$sh_pack" \
+  && ok "session-handoff: скелет пакета містить «Крок 0» — пробу гейта R4 (W-41)" \
+  || bad "session-handoff: «Крок 0» у скелеті" "рядок є" "нема в $(basename "$sh_pack")"
 # Формат 2 (рішення власника 2026-12-04): розділ «Вхідні матеріали» — інцидент QPTE (завантажений
 # файл і чернетки скретчпаду не дожили до нової сесії). Зламані стани: розділ прибрано; пункт без
 # місця збереження; позначку формату стерто в пакеті нової дати — validate падає.
@@ -3156,7 +3199,10 @@ s5_fence=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-14-0
 { cat "$SH/full.md"; printf '\n```\n## Чекає власника\n- [ ] D-999\n```\n'; } > "$SH/s5-okfence.md"
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/s5-okfence.md" >/dev/null; s5_okfence_rc=$?
 case "$(basename "$sh_pack")" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9]-*) s5_name=0;; *) s5_name=1;; esac
-mkdir -p "$SH/s5c/docs/continuation" && git -C "$SH/s5c" init -q && cp "$SH/s5-okd.md" "$SH/s5c/docs/continuation/2026-12-14-0900-x.md"
+# Рядок «Крок 0» (W-41, `git push --force --dry-run …`) тріаж картки вважає підозрілим і ховає
+# увесь пакет — окремий дефект, винесений власнику; тут перевіряємо лише показ «Чекає власника».
+mkdir -p "$SH/s5c/docs/continuation" && git -C "$SH/s5c" init -q \
+  && grep -v '^Крок 0' "$SH/s5-okd.md" > "$SH/s5c/docs/continuation/2026-12-14-0900-x.md"
 s5_card=$(python3 "$REPO/scripts/resume-card.py" "$SH/s5c")
 # Два пакети дня в одному коміті з однаковим mtime: перемагає пізніший ГГхх з імені, а не порядок
 # файлів у теці (рев'ю Codex #214). Ключі порівнюємо напряму — порядок glob від ФС не залежить.
@@ -3448,6 +3494,12 @@ rl_out=$(python3 "$REPO/tests/run-ledger-canary.py" 2>&1); rl_rc=$?
 rl_ok=$(grep -c '^✅' <<<"$rl_out")
 [[ $rl_rc -eq 0 && $rl_ok -eq 15 && "$rl_out" == *"усе гаразд"* ]] && ok "run-ledger: 15 канарок (дублі lease, «готово» без pass/доказу, бюджет провалів, прострочений lease)" \
   || bad "run-ledger канарки" "код 0, 15 ✅" "код $rl_rc, $rl_ok ✅"
+# Гейт R4 проти команд-обгорток (`rtk git …`): звіт RTK §6 крок 3 (гілка claude/rtk-eco-research). Мутант перевіряє `--self-test`.
+rw_out=$(python3 "$REPO/tests/r4-wrapper-canary.py" 2>&1); rw_rc=$?
+rw_ok=$(grep -c '^OK' <<<"$rw_out")
+rw_mut=$(python3 "$REPO/tests/r4-wrapper-canary.py" --self-test 2>&1 | tail -1); rw_mrc=$?
+[[ $rw_rc -eq 0 && $rw_ok -eq 10 && "$rw_mut" == *"провалів 7 з 7 — спіймано"* ]] && ok "r4-wrapper: 10 канарок (7 обгорнутих незворотних дій — R4; 3 чисті rtk-команди — не R4); мутант «лише перше слово» — 7 з 7 спіймано" \
+  || bad "r4-wrapper канарки" "код 0, 10 OK, мутант 7 з 7" "код $rw_rc, $rw_ok OK, мутант: $rw_mut: $(grep '^BAD' <<<"$rw_out" | head -2)"
 # Дозвіл конекторів під завдання (`[mcp.scope]`, режим warn, рішення власника 2026-12-04).
 cs_out=$(python3 "$REPO/tests/connector-scope-canary.py" 2>&1); cs_rc=$?
 cs_ok=$(grep -c '^OK' <<<"$cs_out")

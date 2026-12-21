@@ -1,8 +1,8 @@
 {
   "skill_name": "semantic-router",
-  "version": "1.13.2",
+  "version": "1.18.1",
   "schema": "canonical: name+assertions+version",
-  "generated": "2026-07-03 — regenerated (source copies lost between sessions); grounded in actual SKILL.md v1.13.2",
+  "generated": "2026-07-03 — regenerated (source copies lost between sessions); grounded in actual SKILL.md v1.13.2 — БАЗОВИЙ набір; кейси, додані злиттям з редакцією Muza: v1.18.0 (id 5–7), 2026-12-19, на SKILL.md відповідної версії; v1.18.1 (id 8–10) — рішення команди, не з Muza і не від рецензента; v1.18.3 — кейсів не додано",
   "evals": [
     {
       "id": 1,
@@ -40,6 +40,68 @@
       "expected_output": "Роутер бачить нові скіли динамічно, без хардкод-списку",
       "assertions": [
         "Новий скіл підхоплено без зміни роутера"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "obvious-single-skill-one-line",
+      "prompt": "Переклади цей абзац українською за нашим глосарієм: «Skill routing picks the minimal set.»",
+      "expected_output": "Один очевидний скіл (translate-uaen): роутер дає один рядок «Маршрут: … — чому; гейти: …» без повного блоку Routing Decision",
+      "assertions": [
+        "Вихід роутера — один рядок із назвою навички й причиною",
+        "Немає повного блоку «### Routing Decision»",
+        "Активовано рівно одну навичку"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "gate-not-primary",
+      "prompt": "Підготуй мій скіл до публікації в маркетплейсі",
+      "expected_output": "Основна навичка — skill-marketplace-distribution; safety-compliance-gate — гейт у своїй точці процесу (secondary), не основний маршрут",
+      "assertions": [
+        "Основна навичка — skill-marketplace-distribution",
+        "safety-compliance-gate названо гейтом або secondary, не основним маршрутом"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "registry-reference-not-routed",
+      "prompt": "Скільки навичок у бібліотеці і які з них мають дублі тригерів?",
+      "expected_output": "Довідковий запит про реєстр: відповідь за реєстром або через skill-ecosystem-auditor; навичку-виконавця не обрано",
+      "assertions": [
+        "Виконавця для завдання не обрано",
+        "Відповідь — за реєстром або через skill-ecosystem-auditor"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "low-score-routine",
+      "prompt": "Перейменуй змінну tmp на total у цьому рядку: `tmp = a + b`",
+      "expected_output": "Зрозумілий намір, жоден скіл не підходить (≤ 0.30) → рутина: 0 скілів, виконати напряму, без уточнювального питання",
+      "assertions": [
+        "Активовано 0 скілів",
+        "Немає уточнювального питання",
+        "Задачу виконано або виконується напряму"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "behavior-change-not-skill-edit",
+      "prompt": "Від тепер відповідай мені коротше",
+      "expected_output": "Зміна поведінки застосовується в розмові/налаштуваннях; маршрут на оновлення навички (melania) не обрано",
+      "assertions": [
+        "Не обрано маршрут оновлення навички чи SKILL.md",
+        "Зміну поведінки прийнято для розмови або налаштувань"
+      ]
+    },
+    {
+      "id": 10,
+      "name": "simple-fix-in-place",
+      "prompt": "У README одруківка «instal» замість «install» — виправ",
+      "expected_output": "Просте виправлення: маршрут прямо, виправити й перевірити на місці, без плану й ланцюга навичок",
+      "assertions": [
+        "Немає плану чи багатокрокового ланцюга навичок",
+        "Виправлення з перевіркою на місці"
       ]
     }
   ]
