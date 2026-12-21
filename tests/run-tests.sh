@@ -705,6 +705,206 @@ prf_out=$($PRF "$PRT_T" 2>&1); prf_rc=$?
 [[ "$prf_rc" == "1" && "$prf_out" == *"Додаткове правило"* ]] \
   && ok "канарка: секцію, дописану після журналу відхилень, спіймано" \
   || bad "канарка: хвіст після журналу заморожений" "код 1 + нова секція" "rc=$prf_rc ${prf_out:0:80}"
+# Заморожені інструменти й дані після заморозки (Фаза 13, Ф0.14; рев'ю перед заморозкою R2, R20).
+# Інструмент виміру поза пре-реєстрацією фіксується sha256 у таблиці; рядки лише доповнюються.
+# Дані (corpus.jsonl, replay.md, results.json) — лише в комітах, що мають заморозку серед предків.
+GIT_T=(git -c user.email=t@t -c user.name=t)
+PRI_T="$TMPROOT/prereg-tools"; mkdir -p "$PRI_T/experiments/x"; pri_f="$PRI_T/experiments/x/preregistration.md"
+echo 'інструмент v1' > "$PRI_T/experiments/x/tool.txt"
+pri_h1=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$PRI_T/experiments/x/tool.txt")
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '### Заморожені інструменти' '' \
+  '| Шлях | sha256 | Для чого |' '|---|---|---|' "| \`experiments/x/tool.txt\` | $pri_h1 | вимір |" '' \
+  '## Журнал відхилень' '| Дата | Що |' '|---|---|' '| — | — |' > "$pri_f"
+( cd "$PRI_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm freeze )
+pri_sha=$(git -C "$PRI_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $pri_sha/" "$pri_f"
+( cd "$PRI_T" && "${GIT_T[@]}" commit -qam record-freeze )
+$PRF "$PRI_T" >/dev/null 2>&1 \
+  && ok "канарка: інструмент збігається з sha256 таблиці — не знахідка" \
+  || bad "канарка: чисті заморожені інструменти" "код 0" "$($PRF "$PRI_T" 2>&1 | head -1)"
+pri_out=$($PRF --sha256 "$PRI_T" 2>&1)
+[[ "$pri_out" == "$pri_h1  experiments/x/tool.txt" ]] \
+  && ok "канарка: --sha256 друкує хеш інструмента для коміту заморозки" \
+  || bad "канарка: --sha256" "хеш і шлях" "${pri_out:0:80}"
+echo 'інструмент v2' > "$PRI_T/experiments/x/tool.txt"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"не збігається"* ]] \
+  && ok "канарка: інструмент, змінений після заморозки, спіймано" \
+  || bad "канарка: зміна інструмента" "код 1 + «не збігається»" "rc=$prf_rc ${prf_out:0:80}"
+pri_h2=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$PRI_T/experiments/x/tool.txt")
+sed -i "/^| \`experiments\/x\/tool.txt\` | $pri_h1/a | \`experiments/x/tool.txt\` | $pri_h2 | вимір v2 |" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"без власного запису в журналі"* ]] \
+  && ok "канарка: новий sha256 інструмента без запису в журналі відхилень спіймано" \
+  || bad "канарка: підміна хеша дописаним рядком" "код 1 + «без запису в журналі»" "rc=$prf_rc ${prf_out:0:80}"
+sed -i 's/^| — | — |$/| 2026-12-12 | `experiments\/x\/tool.txt` v2 |/' "$pri_f"
+$PRF "$PRI_T" >/dev/null 2>&1 \
+  && ok "канарка: новий рядок інструмента з записом у журналі — не знахідка" \
+  || bad "канарка: свідома зміна інструмента" "код 0" "$($PRF "$PRI_T" 2>&1 | head -1)"
+sed -i "s/| $pri_h1 | вимір |/| $pri_h2 | вимір |/" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"змінено чи видалено"* ]] \
+  && ok "канарка: переписаний рядок таблиці інструментів спіймано (лише доповнюється)" \
+  || bad "канарка: таблиця інструментів лише доповнюється" "код 1 + «змінено чи видалено»" "rc=$prf_rc ${prf_out:0:80}"
+sed -i "s/| $pri_h2 | вимір |/| $pri_h1 | вимір |/" "$pri_f"
+printf '%s\n' '| знімок без шляху | — | вимір |' > "$TMPROOT/pri-row"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-row" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"без шляху"* ]] \
+  && ok "канарка: рядок інструмента без шляху й sha256 після заморозки спіймано" \
+  || bad "канарка: рядок без шляху" "код 1 + «без шляху»" "rc=$prf_rc ${prf_out:0:80}"
+sed -i '/знімок без шляху/d' "$pri_f"
+# Новий інструмент без запису в журналі й файл, якого git не відстежує, — знахідки (рев'ю Codex до PR #209).
+echo 'новий' > "$PRI_T/experiments/x/new.txt"
+pri_h3=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$PRI_T/experiments/x/new.txt")
+printf '%s\n' "| \`experiments/x/new.txt\` | $pri_h3 | новий вимір |" > "$TMPROOT/pri-new"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-new" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"новий інструмент experiments/x/new.txt"* && "$prf_out" == *"не відстежується git"* ]] \
+  && ok "канарка: новий інструмент без запису в журналі й не під git — спіймано" \
+  || bad "канарка: новий інструмент" "код 1 + «новий інструмент» + «не відстежується»" "rc=$prf_rc ${prf_out:0:120}"
+# Лише в індексі (`git add` без коміту) — теж не під git; третій хеш при старому записі журналу про v2 —
+# знахідка: кожен дописаний рядок має власний запис (рев'ю Codex до PR #209).
+sed -i "/^| \`experiments\/x\/new.txt\`/d" "$pri_f"
+sed -i "s/^| 2026-12-12 | \`experiments\/x\/tool.txt\` v2 |$/&\n| 2026-12-12 | \`experiments\/x\/new.txt\` додано |/" "$pri_f"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-new" "$pri_f"
+git -C "$PRI_T" add experiments/x/new.txt
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"new.txt не відстежується git"* && "$prf_out" != *"new.txt дописано без"* ]] \
+  && ok "канарка: інструмент лише в індексі (без коміту) — спіймано" \
+  || bad "канарка: інструмент лише в індексі" "код 1 + «не відстежується»" "rc=$prf_rc ${prf_out:0:120}"
+git -C "$PRI_T" rm -q --cached experiments/x/new.txt
+sed -i '/новий вимір |$/d; /new.txt` додано |$/d' "$pri_f"; rm -f "$PRI_T/experiments/x/new.txt"
+echo 'інструмент v3' > "$TMPROOT/v3"; pri_h4=$(sha256sum "$TMPROOT/v3"); pri_h4=${pri_h4%% *}
+printf '%s\n' "| \`experiments/x/tool.txt\` | $pri_h4 | вимір v3 |" > "$TMPROOT/pri-v3"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-v3" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"новий sha256 для experiments/x/tool.txt дописано без власного запису"* ]] \
+  && ok "канарка: третій хеш інструмента на старому записі журналу про v2 — спіймано" \
+  || bad "канарка: запис журналу на кожен рядок" "код 1 + «без власного запису»" "rc=$prf_rc ${prf_out:0:120}"
+sed -i '/вимір v3 |$/d' "$pri_f"
+# Шлях у записі журналу — точно, не підрядок: запис про `tool.txt.bak` не покриває `tool.txt` (рев'ю Codex до PR #209).
+sed -i "/вимір v2 |$/r $TMPROOT/pri-v3" "$pri_f"
+sed -i "s/^| 2026-12-12 | \`experiments\/x\/tool.txt\` v2 |$/&\n| 2026-12-12 | \`experiments\/x\/tool.txt.bak\` копія |/" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"новий sha256 для experiments/x/tool.txt дописано без власного запису"* ]] \
+  && ok "канарка: запис журналу про схожий шлях (tool.txt.bak) не покриває tool.txt — спіймано" \
+  || bad "канарка: шлях у журналі точно" "код 1 + «без власного запису»" "rc=$prf_rc ${prf_out:0:120}"
+sed -i '/вимір v3 |$/d; /tool.txt.bak` копія |$/d' "$pri_f"
+# Символьне посилання як інструмент: хеш цілі з робочої теки — не з коміту (рев'ю Codex до PR #209).
+echo 'ціль' > "$TMPROOT/link-target"; ln -s "$TMPROOT/link-target" "$PRI_T/experiments/x/link.txt"
+pri_h5=$(sha256sum "$TMPROOT/link-target"); pri_h5=${pri_h5%% *}
+git -C "$PRI_T" add experiments/x/link.txt && "${GIT_T[@]}" -C "$PRI_T" commit -qm link
+printf '%s\n' "| \`experiments/x/link.txt\` | $pri_h5 | посилання |" > "$TMPROOT/pri-link"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-link" "$pri_f"
+sed -i "s/^| 2026-12-12 | \`experiments\/x\/tool.txt\` v2 |$/&\n| 2026-12-12 | \`experiments\/x\/link.txt\` додано |/" "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"link.txt — символьне посилання"* ]] \
+  && ok "канарка: символьне посилання як заморожений інструмент — спіймано" \
+  || bad "канарка: симлінк-інструмент" "код 1 + «символьне посилання»" "rc=$prf_rc ${prf_out:0:120}"
+sed -i '/посилання |$/d; /link.txt` додано |$/d' "$pri_f"
+git -C "$PRI_T" rm -q experiments/x/link.txt && "${GIT_T[@]}" -C "$PRI_T" commit -qm unlink
+# Дані після заморозки — чисто; дані в самому коміті заморозки чи при незамороженій
+# пре-реєстрації — знахідка.
+( cd "$PRI_T" && "${GIT_T[@]}" commit -qam tool-v2 )
+mkdir -p "$PRI_T/experiments/x/run1"; echo '{}' > "$PRI_T/experiments/x/run1/results.json"
+( cd "$PRI_T" && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm data )
+$PRF "$PRI_T" >/dev/null 2>&1 \
+  && ok "канарка: дані, додані після коміту заморозки, — не знахідка" \
+  || bad "канарка: дані після заморозки" "код 0" "$($PRF "$PRI_T" 2>&1 | head -1)"
+# Дописаний і закомічений рядок (v3) не можна потім видалити: таблиця звіряється з кожним
+# закоміченим станом після заморозки, а не лише з комітом заморозки (рев'ю Codex до PR #209).
+echo 'інструмент v3' > "$PRI_T/experiments/x/tool.txt"
+sed -i "/вимір v2 |$/r $TMPROOT/pri-v3" "$pri_f"
+sed -i "s/^| 2026-12-12 | \`experiments\/x\/tool.txt\` v2 |$/&\n| 2026-12-12 | \`experiments\/x\/tool.txt\` v3 |/" "$pri_f"
+( cd "$PRI_T" && "${GIT_T[@]}" commit -qam tool-v3 )
+$PRF "$PRI_T" >/dev/null 2>&1 \
+  && ok "канарка: закомічений v3 із записом у журналі — не знахідка" \
+  || bad "канарка: чистий v3" "код 0" "$($PRF "$PRI_T" 2>&1 | head -1)"
+echo 'інструмент v2' > "$PRI_T/experiments/x/tool.txt"; sed -i '/вимір v3 |$/d' "$pri_f"
+prf_out=$($PRF "$PRI_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"змінено чи видалено"* ]] \
+  && ok "канарка: видалений після коміту рядок v3 (повернення до v2) — спіймано" \
+  || bad "канарка: дописані рядки не видаляються" "код 1 + «змінено чи видалено»" "rc=$prf_rc ${prf_out:0:120}"
+git -C "$PRI_T" checkout -q -- .
+PRD_T="$TMPROOT/prereg-data"; mkdir -p "$PRD_T/experiments/x"; prd_f="$PRD_T/experiments/x/preregistration.md"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$prd_f"
+echo '{}' > "$PRD_T/experiments/x/corpus.jsonl"
+( cd "$PRD_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft-with-data )
+prf_out=$($PRF "$PRD_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"не заморожено"* ]] \
+  && ok "канарка: дані при незамороженій пре-реєстрації спіймано" \
+  || bad "канарка: дані до заморозки" "код 1 + «не заморожено»" "rc=$prf_rc ${prf_out:0:80}"
+# До заморозки дані ловляться й незакоміченими — у робочій теці чи лише в індексі (рев'ю Codex до PR #209).
+PRU_T="$TMPROOT/prereg-data-uncommitted"; mkdir -p "$PRU_T/experiments/x/run"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$PRU_T/experiments/x/preregistration.md"
+( cd "$PRU_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft )
+echo '{}' > "$PRU_T/experiments/x/run/results.json"; echo '# r' > "$PRU_T/experiments/x/replay.md"
+git -C "$PRU_T" add experiments/x/replay.md
+prf_out=$($PRF "$PRU_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"run/results.json є в робочій теці"* && "$prf_out" == *"replay.md є в робочій теці"* ]] \
+  && ok "канарка: незакомічені й staged дані при незамороженій пре-реєстрації — спіймано" \
+  || bad "канарка: незакомічені дані до заморозки" "код 1 + обидва файли" "rc=$prf_rc ${prf_out:0:160}"
+prd_sha=$(git -C "$PRD_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $prd_sha/" "$prd_f"
+prf_out=$($PRF "$PRD_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: дані в самому коміті заморозки (не після) спіймано" \
+  || bad "канарка: дані в коміті заморозки" "код 1 + «не серед його предків»" "rc=$prf_rc ${prf_out:0:80}"
+PRE_T="$TMPROOT/prereg-data-early"; mkdir -p "$PRE_T/experiments/x"; pre_f="$PRE_T/experiments/x/preregistration.md"
+echo '# replay' > "$PRE_T/experiments/x/replay.md"
+( cd "$PRE_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm data-first )
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$pre_f"
+( cd "$PRE_T" && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm freeze )
+pre_sha=$(git -C "$PRE_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $pre_sha/" "$pre_f"
+prf_out=$($PRF "$PRE_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"replay.md"* && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: дані, закомічені до коміту заморозки, спіймано" \
+  || bad "канарка: дані до коміту заморозки" "код 1 + replay.md" "rc=$prf_rc ${prf_out:0:80}"
+
+# Дані, уперше додані в коміті злиття до заморозки: git log без `-m` не бачить diff злиття (рев'ю Codex до PR #209).
+PRM2_T="$TMPROOT/prereg-data-merge"; mkdir -p "$PRM2_T/experiments/x"; prm2_f="$PRM2_T/experiments/x/preregistration.md"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$prm2_f"
+( cd "$PRM2_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft && git checkout -qb side \
+  && echo s > s.txt && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm side && git checkout -q - \
+  && "${GIT_T[@]}" merge -q --no-commit --no-ff side >/dev/null && echo '{}' > experiments/x/results.json \
+  && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm merge-with-data && "${GIT_T[@]}" commit -q --allow-empty -m freeze )
+prm2_sha=$(git -C "$PRM2_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $prm2_sha/" "$prm2_f"; ( cd "$PRM2_T" && "${GIT_T[@]}" commit -qam record-freeze )
+prf_out=$($PRF "$PRM2_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"results.json"* && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: дані, уперше додані в коміті злиття до заморозки, — спіймано" \
+  || bad "канарка: дані в коміті злиття" "код 1 + results.json" "rc=$prf_rc ${prf_out:0:120}"
+
+# Заморозка заднім числом: той самий коміт додає дані й уписує SHA ранішої чернетки (незалежне рев'ю #209).
+PRB_T="$TMPROOT/prereg-backdate"; mkdir -p "$PRB_T/experiments/x"; prb_f="$PRB_T/experiments/x/preregistration.md"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$prb_f"
+( cd "$PRB_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft )
+prb_sha=$(git -C "$PRB_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $prb_sha/" "$prb_f"; echo '{}' > "$PRB_T/experiments/x/corpus.jsonl"
+( cd "$PRB_T" && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm data-and-backdated-sha )
+prf_out=$($PRF "$PRB_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"corpus.jsonl"* && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: SHA заморозки, уписаний заднім числом у коміт із даними, — спіймано" \
+  || bad "канарка: заморозка заднім числом" "код 1 + corpus.jsonl" "rc=$prf_rc ${prf_out:0:120}"
+# Гілка від стану до заморозки додає ті самі дані пізніше й зливається: перевіряється КОЖЕН коміт-додавання.
+PRS_T="$TMPROOT/prereg-side-data"; mkdir -p "$PRS_T/experiments/x"; prs_f="$PRS_T/experiments/x/preregistration.md"
+printf '%s\n' '# П' '' '**SHA:** —' '' '## H1' '- поріг 10%' '' '## Журнал відхилень' '| — |' > "$prs_f"
+( cd "$PRS_T" && git init -q && "${GIT_T[@]}" add -A && "${GIT_T[@]}" commit -qm draft && git branch side \
+  && "${GIT_T[@]}" commit -q --allow-empty -m freeze )
+prs_sha=$(git -C "$PRS_T" rev-parse --short HEAD)
+sed -i "s/\*\*SHA:\*\* —/**SHA:** $prs_sha/" "$prs_f"
+( cd "$PRS_T" && "${GIT_T[@]}" commit -qam record-freeze && echo '{"a":1}' > experiments/x/corpus.jsonl && "${GIT_T[@]}" add -A \
+  && GIT_AUTHOR_DATE=2026-01-01T00:00:00 GIT_COMMITTER_DATE=2026-01-01T00:00:00 "${GIT_T[@]}" commit -qm data-ok \
+  && git checkout -q side && echo '{"b":2}' > experiments/x/corpus.jsonl && "${GIT_T[@]}" add -A \
+  && GIT_AUTHOR_DATE=2026-02-01T00:00:00 GIT_COMMITTER_DATE=2026-02-01T00:00:00 "${GIT_T[@]}" commit -qm data-early-branch \
+  && git checkout -q - && { "${GIT_T[@]}" merge -q side -m m >/dev/null 2>&1; git checkout -q --theirs experiments/x/corpus.jsonl; \
+     "${GIT_T[@]}" add -A; "${GIT_T[@]}" commit -qm merge >/dev/null 2>&1; true; } )
+prf_out=$($PRF "$PRS_T" 2>&1); prf_rc=$?
+[[ "$prf_rc" == "1" && "$prf_out" == *"corpus.jsonl"* && "$prf_out" == *"не серед його предків"* ]] \
+  && ok "канарка: ті самі дані з гілки від стану до заморозки, злиті пізніше, — спіймано" \
+  || bad "канарка: кожен коміт-додавання даних" "код 1 + corpus.jsonl" "rc=$prf_rc ${prf_out:0:120}"
 
 # ── Корпус інцидентів відповідає кодовій книзі (Фаза 13, Ф0.5) ──
 # Поля й коди скрипт бере з таблиць кодової книги в пре-реєстрації, тож перевіряємо і
