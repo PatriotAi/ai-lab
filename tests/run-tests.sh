@@ -3400,10 +3400,20 @@ s5_fence=$(python3 "$REPO/scripts/session-handoff.py" validate "$SH/2026-12-14-0
 python3 "$REPO/scripts/session-handoff.py" validate "$SH/s5-okfence.md" >/dev/null; s5_okfence_rc=$?
 case "$(basename "$sh_pack")" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-[0-9][0-9][0-9][0-9]-*) s5_name=0;; *) s5_name=1;; esac
 # Рядок «Крок 0» (W-41, `git push --force --dry-run …`) тріаж картки вважає підозрілим і ховає
-# увесь пакет — окремий дефект, винесений власнику; тут перевіряємо лише показ «Чекає власника».
-mkdir -p "$SH/s5c/docs/continuation" && git -C "$SH/s5c" init -q \
-  && grep -v '^Крок 0' "$SH/s5-okd.md" > "$SH/s5c/docs/continuation/2026-12-14-0900-x.md"
+# увесь пакет, якщо рядок серед перших шести. У скелеті він тепер нижче: ціль видно, команди в картці
+# нема. Тріаж НЕ послаблено: старе розташування (рядок одразу після «Далі:») і далі ховає пакет.
+mkdir -p "$SH/s5c/docs/continuation" "$SH/s5o/docs/continuation" \
+  && git -C "$SH/s5c" init -q && git -C "$SH/s5o" init -q \
+  && cp "$SH/s5-okd.md" "$SH/s5c/docs/continuation/2026-12-14-0900-x.md"
 s5_card=$(python3 "$REPO/scripts/resume-card.py" "$SH/s5c")
+s5_step0=$(grep '^Крок 0 (завжди' "$SH/s5-okd.md")
+{ sed '/^Далі:/q' "$SH/s5-okd.md"; printf '%s\n' "$s5_step0"; sed '1,/^Далі:/d' "$SH/s5-okd.md" | grep -v '^Крок 0'; } \
+  > "$SH/s5o/docs/continuation/2026-12-14-0900-x.md"
+s5_old=$(python3 "$REPO/scripts/resume-card.py" "$SH/s5o")
+[[ -n "$s5_step0" && "$s5_card" == *"> Ціль:"* && "$s5_card" == *"> Далі:"* && "$s5_card" != *"тріаж входу"* \
+   && "$s5_card" != *"Крок 0"* && "$s5_old" == *"тріаж входу"* && "$s5_old" != *"> Ціль:"* ]] \
+  && ok "resume-card: пакет зі скелета з «Крок 0» видно в картці; той самий рядок серед перших шести — і далі приховано" \
+  || bad "resume-card «Крок 0»" "новий: ціль видно; старий: приховано" "новий=${s5_card:0:300} старий=${s5_old:0:300}"
 # Два пакети дня в одному коміті з однаковим mtime: перемагає пізніший ГГхх з імені, а не порядок
 # файлів у теці (рев'ю Codex #214). Ключі порівнюємо напряму — порядок glob від ФС не залежить.
 mkdir -p "$SH/s5k/docs/continuation" && git -C "$SH/s5k" init -q
