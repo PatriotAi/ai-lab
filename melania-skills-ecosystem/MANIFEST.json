@@ -1,6 +1,6 @@
 {
  "package": "melania-skills-ecosystem",
- "built": "2026-12-21",
+ "built": "2026-12-26",
  "governance": "melania-skill-master-administrator v2.24.2",
  "language_policy": "Ukrainian-first (code/APIs in English)",
  "skill_count": 29,
@@ -83,11 +83,11 @@
    ]
   },
   "continuation-memory": {
-   "version": "1.19.0",
+   "version": "1.19.1",
    "eval_cases": 16,
    "sha256_16": {
-    "SKILL.md": "f97ab1765258d848",
-    "evals/evals.json": "f02a821fb5bb97f4"
+    "SKILL.md": "2f1e1f93c5c18659",
+    "evals/evals.json": "2f3e30396c9b6082"
    },
    "files": [
     "SKILL.md",
@@ -218,11 +218,11 @@
    ]
   },
   "pre-delivery-gate": {
-   "version": "1.8.0",
+   "version": "1.8.1",
    "eval_cases": 15,
    "sha256_16": {
-    "SKILL.md": "7fb564aabf24fbb3",
-    "evals/evals.json": "c4a8f528a7df1be9"
+    "SKILL.md": "b67c53137573f215",
+    "evals/evals.json": "0b91d419e01fd9d6"
    },
    "files": [
     "SKILL.md",
@@ -287,11 +287,11 @@
    ]
   },
   "semantic-router": {
-   "version": "1.18.4",
+   "version": "1.18.5",
    "eval_cases": 10,
    "sha256_16": {
-    "SKILL.md": "492e53ba109e0d73",
-    "evals/evals.json": "db7bfaf480a44ae4"
+    "SKILL.md": "72513c275425a556",
+    "evals/evals.json": "15e10630d2c1c5fa"
    },
    "files": [
     "SKILL.md",
@@ -464,5 +464,5 @@
    ]
   }
  },
- "built_fingerprint": "9fcc95dd568330a5"
+ "built_fingerprint": "91f3c8933d9c166d"
 }
